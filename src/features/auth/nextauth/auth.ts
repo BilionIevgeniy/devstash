@@ -17,6 +17,7 @@ import {
   loginEmailKey,
 } from "@/features/auth/domain/rate-limits";
 import { SIGN_IN_PATH } from "@/features/auth/domain/auth-paths";
+import { safeAuthRedirect } from "@/features/auth/domain/callback-url";
 import { getSessionVersion } from "@/features/auth/queries";
 import { credentialsSchema } from "@/features/auth/schemas";
 import { getClientIp } from "@/lib/http/client-ip";
@@ -94,6 +95,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const foreign = await getForeignSignInRedirect(user.id);
       if (foreign) return foreign;
       return user.email ? true : GITHUB_EMAIL_UNVERIFIED_URL;
+    },
+    redirect({ url, baseUrl }) {
+      return safeAuthRedirect(url, baseUrl);
     },
     async jwt({ token, user }) {
       if (user?.id) {

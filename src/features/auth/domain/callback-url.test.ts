@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { safeCallbackPath, signInHref } from "./callback-url";
+import { safeAuthRedirect, safeCallbackPath, signInHref } from "./callback-url";
+import { switchAccountHref } from "./account-switch";
 
 const DEFAULT = "/dashboard";
 
@@ -80,6 +81,33 @@ describe("safeCallbackPath", () => {
       expect(safeCallbackPath(value)).toBe(DEFAULT);
     },
   );
+});
+
+describe("safeAuthRedirect", () => {
+  const BASE = "https://devstash.test";
+
+  it.each([
+    ["/collections", "/collections"],
+    [`${BASE}/items/snippets?page=2#x`, "/items/snippets?page=2#x"],
+    [
+      "/sign-in?error=GitHubEmailUnverified",
+      "/sign-in?error=GitHubEmailUnverified",
+    ],
+    [switchAccountHref("github"), switchAccountHref("github")],
+  ])("follows the page %s on this site", (url, path) => {
+    expect(safeAuthRedirect(url, BASE)).toBe(`${BASE}${path}`);
+  });
+
+  it.each([
+    "/api/export",
+    `${BASE}/api/export`,
+    `${BASE}/%61pi/export`,
+    "https://evil.example/items",
+    "//evil.example",
+    "not a url",
+  ])("leads %s to the dashboard", (url) => {
+    expect(safeAuthRedirect(url, BASE)).toBe(`${BASE}${DEFAULT}`);
+  });
 });
 
 describe("signInHref", () => {

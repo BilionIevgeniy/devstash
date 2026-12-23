@@ -39,6 +39,23 @@ export function safeCallbackPath(value: unknown): string {
     : DASHBOARD_PATH;
 }
 
+// Where Auth.js goes after a flow of its own (its `callbackUrl` parameter or
+// cookie, the answer of the `signIn` callback): the same filter as every other
+// callback, so `/api/auth/signin/github?callbackUrl=/api/export` cannot lead
+// into a route handler; another site leads to the dashboard.
+export function safeAuthRedirect(url: string, baseUrl: string): string {
+  const path = url.startsWith("/") ? url : sameOriginPath(url, baseUrl);
+  return `${baseUrl}${safeCallbackPath(path)}`;
+}
+
+function sameOriginPath(url: string, baseUrl: string): string | null {
+  if (!URL.canParse(url)) return null;
+  const target = new URL(url);
+  return target.origin === baseUrl
+    ? `${target.pathname}${target.search}${target.hash}`
+    : null;
+}
+
 // The sign-in page that leads on to the path afterwards; the default path
 // needs no parameter.
 export function signInHref(callbackPath: string): string {
