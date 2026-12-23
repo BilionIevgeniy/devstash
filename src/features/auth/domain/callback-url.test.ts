@@ -28,6 +28,26 @@ describe("safeCallbackPath", () => {
     expect(safeCallbackPath(value)).toBe(DEFAULT);
   });
 
+  it.each([
+    "/api",
+    "/api/auth/signin/github",
+    "/API/auth/signout",
+    "/api?x=1",
+    "/x/../api/auth/signin",
+    "/x/%2E%2E/api/auth",
+    "/./api/export",
+    "/items/..",
+  ])("rejects %s, which leads to a route handler and not a page", (value) => {
+    expect(safeCallbackPath(value)).toBe(DEFAULT);
+  });
+
+  it.each(["/apis", "/items/api", "/items/a..b", "/items/.hidden"])(
+    "keeps %s, which only looks like a route handler",
+    (path) => {
+      expect(safeCallbackPath(path)).toBe(path);
+    },
+  );
+
   it.each(["/a\tb", "/a b", "/a\nb", "/\t/evil.com"])(
     "rejects whitespace and control characters in %j",
     (value) => {
