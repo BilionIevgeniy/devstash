@@ -6,7 +6,7 @@ How the size and speed of DevStash are measured, the numbers of feature 13 (perf
 
 ### Bundle size
 
-The Turbopack analyzer (Next.js 16.1 and later; `node_modules/next/dist/docs/01-app/02-guides/package-bundling.md`):
+The Turbopack analyzer (Next.js 16.1 and later; `node_modules/next/dist/docs/app/guides/package-bundling.md`):
 
 ```bash
 npx next analyze --output --snapshot <name>       # builds and saves the analysis under .next/diagnostics/analyze
