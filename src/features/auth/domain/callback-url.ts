@@ -11,6 +11,9 @@ const INTERNAL_PATH = /^\/(?!\/)[\x21-\x5b\x5d-\x7e]*$/;
 // since the browser resolves `/x/../api` to `/api`.
 const API_PATH = /^\/api(?:\/|$)/i;
 const DOT_SEGMENT = /\/\.{1,2}(?:\/|$)/;
+// What INTERNAL_PATH refuses in the raw value, once more after the decode:
+// `/%2F%2Fhost` decodes to `///host`, and `%5C` to a backslash.
+const DECODED_UNSAFE = /^\/\/|\\/;
 
 // The path once decoded, as Vercel's routing decodes it before it picks a
 // function (`/%61pi/export` reaches `/api/export` there) and as the browser
@@ -33,6 +36,7 @@ export function safeCallbackPath(value: unknown): string {
   }
   const pathname = decodedPathname(value);
   return pathname !== null &&
+    !DECODED_UNSAFE.test(pathname) &&
     !API_PATH.test(pathname) &&
     !DOT_SEGMENT.test(pathname)
     ? value

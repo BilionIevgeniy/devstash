@@ -22,6 +22,8 @@ describe("safeCallbackPath", () => {
     "/\\evil.com",
     "\\\\evil.com",
     "https://evil.com",
+    "/%2F%2Fevil.com",
+    "/%5C%5Cevil.com",
     "javascript:alert(1)",
     "dashboard",
     "",
@@ -43,6 +45,8 @@ describe("safeCallbackPath", () => {
     "/%61pi/export",
     "/%41PI/export",
     "/api%2Fexport",
+    "/%2Fapi/export",
+    "/%5Capi",
   ])("rejects %s, which leads to a route handler and not a page", (value) => {
     expect(safeCallbackPath(value)).toBe(DEFAULT);
   });
@@ -94,6 +98,10 @@ describe("safeAuthRedirect", () => {
       "/sign-in?error=GitHubEmailUnverified",
     ],
     [switchAccountHref("github"), switchAccountHref("github")],
+    [
+      "/sign-in?error=OAuthAccountNotLinked",
+      "/sign-in?error=OAuthAccountNotLinked",
+    ],
   ])("follows the page %s on this site", (url, path) => {
     expect(safeAuthRedirect(url, BASE)).toBe(`${BASE}${path}`);
   });
