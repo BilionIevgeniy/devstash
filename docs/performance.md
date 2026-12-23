@@ -6,7 +6,7 @@ How the size and speed of DevStash are measured, the numbers of feature 13 (perf
 
 ### Bundle size
 
-The Turbopack analyzer (Next.js 16.1 and later; `node_modules/next/dist/docs/01-app/02-guides/package-bundling.md`):
+The Turbopack analyzer (Next.js 16.1 and later; `node_modules/next/dist/docs/app/guides/package-bundling.md`):
 
 ```bash
 npx next analyze --output --snapshot <name>       # builds and saves the analysis under .next/diagnostics/analyze
@@ -136,3 +136,12 @@ Both on 2026-11-25, the numbers before in the morning and the ones after it minu
 - A function answers in half the time: the Atlantic was about 100 ms of it. With one read the page is done 171 ms sooner, while its first byte, the shell from the edge, did not change. The control barely moved, so it is not the network of the day
 - The first requests are not compared: before, they met a cold function and a suspended database (1766 ms and 3735 ms); after, both were warm. Seen on the way: the first read right after the deploy took 2369 ms and the first one ten minutes later 2709 ms, so the move does not cure a cold start: of the function (`/api/auth/session`, which reads no database, took 1766 ms cold), and of the database, which Neon's Free plan suspends after 5 minutes. A ping that keeps it awake is no answer: 0.25 CU around the clock is about 183 CU-hours a month, the plan has 100 per project, and when they are used up the database stops until the month ends
 - The production database's own query statistics were not read: the decision did not need them
+
+## Next.js 16.5.3 (feature 28, 2026-12-23)
+
+What the numbers above depend on, before (16.4.6) and after (16.5.3):
+
+- The route table of `next build` is the same, line for line: the same pages static (`○`), partly prerendered (`◐`) and dynamic (`ƒ`)
+- The vendored React of the App Router moved from `19.3.0-canary-278794d7-20261002` to `19.3.0-canary-89d7b2b4-20261123`; `react` in `package.json` stays 19.3.1. The lab and field numbers above were measured on the old one
+- The headers our code sets on `/`, `/sign-in` and `/dashboard` are the same on `next start` as in production on 16.4.6 (the security headers, `X-Robots-Tag`, the redirect to `/sign-in`); `Cache-Control` is Vercel's own there and is compared on the preview
+- No warning for `partialPrefetching: false`, on either version (ADR 0037, addendum of 2026-12-23)
