@@ -12,35 +12,36 @@ Rules that apply to every file:
 - Work found during a feature is done in that feature ("Found work" in `context/ai-interaction.md`); work too large or off-topic goes into the Scope of the matching spec below, or a new spec.
 - When a feature is merged, tick it in the table below and add it to `context/feature-history.md` as usual.
 
-| #   | Feature                                                                          | Priority            | Status |
-| --- | -------------------------------------------------------------------------------- | ------------------- | ------ |
-| 1   | [CI and safe migrations](../1.ci-and-safe-migrations.md)                         | MUST                | [x]    |
-| 2   | [Legal pages and privacy](../2.legal-pages-and-privacy.md)                       | MUST                | [x]    |
-| 3   | [Component tests with React Testing Library](../3.component-tests-rtl.md)        | MUST                | [x]    |
-| 4   | [Tenant isolation integration tests](../4.tenant-isolation-integration-tests.md) | MUST                | [x]    |
-| 5   | [E2E smoke tests](../5.e2e-smoke.md)                                             | MUST                | [x]    |
-| 6   | [Observability](../6.observability.md)                                           | MUST                | [x]    |
-| 7   | [URL filters and sort](../7.url-filters-and-sort.md)                             | MUST                | [x]    |
-| 8   | [Server search with debounce](../8.server-search-with-debounce.md)               | MUST                | [x]    |
-| 9   | [Hooks, forms and editor focus](../9.hooks-forms-and-editor-focus.md)            | SHOULD              | [x]    |
-| 10  | [Import and export](../10.import-export.md)                                      | MUST                | [x]    |
-| 11  | [English and German (i18n)](../11.i18n-en-de.md)                                 | SHOULD              | [x]    |
-| 12  | [Client data and infinite lists](../12.client-data-and-infinite-lists.md)        | SHOULD              | [x]    |
-| 13  | [Performance and SEO](../13.performance-and-seo.md)                              | SHOULD              | [x]    |
-| 14  | [Storybook and accessibility](../14.storybook-and-a11y.md)                       | SHOULD              | [x]    |
-| 15  | [AI output marking](../15.ai-output-marking.md)                                  | MUST, by 2026-12-02 | [x]    |
-| 16  | [Codebase hygiene](../16.codebase-hygiene.md)                                    | SHOULD              | [x]    |
-| 17  | [Security, auth and data retention](../17.security-auth-retention.md)            | MUST                | [x]    |
-| 18  | [Custom item types](../18.custom-item-types.md)                                  | MUST                | [x]    |
-| 19  | [A real shop in test mode](../19.real-shop-in-test-mode.md)                      | MUST                | [x]    |
-| 20  | [UX, accessibility and consent](../20.ux-a11y-and-consent.md)                    | SHOULD              | [x]    |
-| 21  | [Full E2E suite](../21.e2e-full.md)                                              | MUST before 22      | [x]    |
-| 22  | [CSP and Cache Components](../22.csp-and-cache-components.md)                    | SHOULD              | [x]    |
-| 23  | [Pre-show hardening](../23.pre-show-hardening.md)                                | MUST                | [x]    |
-| 24  | [Functions and database closer to the users](../24.region-closer-to-users.md)    | SHOULD              | [x]    |
-| 25  | [Final review pass](../25.final-review-pass.md)                                  | SHOULD, last        | [x]    |
-| 26  | [A theme the user can choose](../26.light-theme.md)                              | SHOULD              | [x]    |
-| 27  | [Placeholders and skeletons that match](../27.placeholder-audit.md)              | SHOULD              | [x]    |
+| #   | Feature                                                                                | Priority            | Status |
+| --- | -------------------------------------------------------------------------------------- | ------------------- | ------ |
+| 1   | [CI and safe migrations](../1.ci-and-safe-migrations.md)                               | MUST                | [x]    |
+| 2   | [Legal pages and privacy](../2.legal-pages-and-privacy.md)                             | MUST                | [x]    |
+| 3   | [Component tests with React Testing Library](../3.component-tests-rtl.md)              | MUST                | [x]    |
+| 4   | [Tenant isolation integration tests](../4.tenant-isolation-integration-tests.md)       | MUST                | [x]    |
+| 5   | [E2E smoke tests](../5.e2e-smoke.md)                                                   | MUST                | [x]    |
+| 6   | [Observability](../6.observability.md)                                                 | MUST                | [x]    |
+| 7   | [URL filters and sort](../7.url-filters-and-sort.md)                                   | MUST                | [x]    |
+| 8   | [Server search with debounce](../8.server-search-with-debounce.md)                     | MUST                | [x]    |
+| 9   | [Hooks, forms and editor focus](../9.hooks-forms-and-editor-focus.md)                  | SHOULD              | [x]    |
+| 10  | [Import and export](../10.import-export.md)                                            | MUST                | [x]    |
+| 11  | [English and German (i18n)](../11.i18n-en-de.md)                                       | SHOULD              | [x]    |
+| 12  | [Client data and infinite lists](../12.client-data-and-infinite-lists.md)              | SHOULD              | [x]    |
+| 13  | [Performance and SEO](../13.performance-and-seo.md)                                    | SHOULD              | [x]    |
+| 14  | [Storybook and accessibility](../14.storybook-and-a11y.md)                             | SHOULD              | [x]    |
+| 15  | [AI output marking](../15.ai-output-marking.md)                                        | MUST, by 2026-12-02 | [x]    |
+| 16  | [Codebase hygiene](../16.codebase-hygiene.md)                                          | SHOULD              | [x]    |
+| 17  | [Security, auth and data retention](../17.security-auth-retention.md)                  | MUST                | [x]    |
+| 18  | [Custom item types](../18.custom-item-types.md)                                        | MUST                | [x]    |
+| 19  | [A real shop in test mode](../19.real-shop-in-test-mode.md)                            | MUST                | [x]    |
+| 20  | [UX, accessibility and consent](../20.ux-a11y-and-consent.md)                          | SHOULD              | [x]    |
+| 21  | [Full E2E suite](../21.e2e-full.md)                                                    | MUST before 22      | [x]    |
+| 22  | [CSP and Cache Components](../22.csp-and-cache-components.md)                          | SHOULD              | [x]    |
+| 23  | [Pre-show hardening](../23.pre-show-hardening.md)                                      | MUST                | [x]    |
+| 24  | [Functions and database closer to the users](../24.region-closer-to-users.md)          | SHOULD              | [x]    |
+| 25  | [Final review pass](../25.final-review-pass.md)                                        | SHOULD, last        | [x]    |
+| 26  | [A theme the user can choose](../26.light-theme.md)                                    | SHOULD              | [x]    |
+| 27  | [Placeholders and skeletons that match](../27.placeholder-audit.md)                    | SHOULD              | [x]    |
+| 28  | [Next.js 16.5 with the December security release](../28.next-16-5-security-upgrade.md) | MUST, at once       | [ ]    |
 
 **Dependencies:** 4 defines the test database used by 5 and 21 · 5 needs 2 and 4 · 6 needs 2 · 7 needs 3 · 12 needs 7 and 8 · 14 needs 3 and 11 · 16 runs with no other branch open · 18 needs 17 live (the drop of the `@ignore`d columns) · 19 needs 17 (cron dispatcher, HMAC rate limits) and 18 (downgrade of custom types) · 20 needs 16 (one stats component) · 21 needs 15–20 (UI before the baselines) · 22 needs 21 · 23 needs 22 (its tests come before its refactors, commit by commit) · 24 needs 23 · 25 needs 1–24 · 26 needs 25 (its inventory) · 27 needs 26 (`e2e/placeholders.spec.ts`).
 
