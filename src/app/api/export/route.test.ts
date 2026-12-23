@@ -15,7 +15,7 @@ vi.mock("@/lib/vendors/rate-limit", () => ({
   RateLimitUnavailableError: class RateLimitUnavailableError extends Error {},
 }));
 
-import { GET } from "@/app/api/export/route";
+import { GET, HEAD } from "@/app/api/export/route";
 import { RateLimitUnavailableError } from "@/lib/vendors/rate-limit";
 
 describe("GET /api/export", () => {
@@ -70,5 +70,15 @@ describe("GET /api/export", () => {
     );
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.text()).toBe('{"version":1}');
+  });
+});
+
+describe("HEAD /api/export", () => {
+  it("answers 405 with Allow: GET and never exports", () => {
+    const response = HEAD();
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get("Allow")).toBe("GET");
+    expect(exportUserData).not.toHaveBeenCalled();
   });
 });

@@ -38,3 +38,13 @@ export async function GET() {
     return jsonError(fail("serverError"), 500);
   }
 }
+
+// Next answers a HEAD with the GET when a route has none, and the GET counts an
+// export against the rate limit before its stream starts: a link checker or a
+// browser's HEAD would use up the user's next export for a body it never reads.
+export function HEAD() {
+  return new Response(null, {
+    status: 405,
+    headers: { ...NO_STORE, Allow: "GET" },
+  });
+}
