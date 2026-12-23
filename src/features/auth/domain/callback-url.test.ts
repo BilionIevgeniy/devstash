@@ -35,18 +35,29 @@ describe("safeCallbackPath", () => {
     "/api?x=1",
     "/x/../api/auth/signin",
     "/x/%2E%2E/api/auth",
+    "/x/.%2e/api",
     "/./api/export",
     "/items/..",
+    "/api#x",
+    "/%61pi/export",
+    "/%41PI/export",
+    "/api%2Fexport",
   ])("rejects %s, which leads to a route handler and not a page", (value) => {
     expect(safeCallbackPath(value)).toBe(DEFAULT);
   });
 
-  it.each(["/apis", "/items/api", "/items/a..b", "/items/.hidden"])(
-    "keeps %s, which only looks like a route handler",
-    (path) => {
-      expect(safeCallbackPath(path)).toBe(path);
-    },
-  );
+  it.each([
+    "/apis",
+    "/items/api",
+    "/items/a..b",
+    "/items/.hidden",
+    "/items/snippets?q=/../api",
+    "/items/snippets#/../api",
+    // Decoded once it is `/%61pi`, which no router decodes again
+    "/%2561pi",
+  ])("keeps %s, which only looks like a route handler", (path) => {
+    expect(safeCallbackPath(path)).toBe(path);
+  });
 
   it.each(["/a\tb", "/a b", "/a\nb", "/\t/evil.com"])(
     "rejects whitespace and control characters in %j",
@@ -54,6 +65,10 @@ describe("safeCallbackPath", () => {
       expect(safeCallbackPath(value)).toBe(DEFAULT);
     },
   );
+
+  it("rejects a path that does not decode", () => {
+    expect(safeCallbackPath("/a%zz")).toBe(DEFAULT);
+  });
 
   it("rejects non-ASCII, which would make the redirect header throw", () => {
     expect(safeCallbackPath("/日本語")).toBe(DEFAULT);
