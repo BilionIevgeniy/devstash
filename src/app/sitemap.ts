@@ -2,9 +2,21 @@ import type { MetadataRoute } from "next";
 
 import { homePath, LOCALES } from "@/i18n/config";
 import { getSiteOrigin } from "@/lib/http/app-url";
+import {
+  CANCEL_CONTRACTS_PATH,
+  IMPRINT_PATH,
+  PRIVACY_PATH,
+  TERMS_PATH,
+} from "@/lib/http/legal-paths";
 
-// The legal pages: German and English on one URL each.
-const LEGAL_PATHS = ["/impressum", "/datenschutz", "/agb"];
+// The legal pages, German and English on one URL each, and the § 312k
+// cancellation page (ADR 0032), which is public and indexed like them.
+const LEGAL_PATHS = [
+  IMPRINT_PATH,
+  PRIVACY_PATH,
+  TERMS_PATH,
+  CANCEL_CONTRACTS_PATH,
+];
 
 // The public pages only; everything behind sign-in is noindex. Built once at
 // build time from the site's origin (getSiteOrigin), so it stays static.

@@ -11,10 +11,22 @@ test.describe("as a visitor", () => {
     expect(response.ok()).toBe(true);
     const body = await response.text();
 
-    for (const path of ["/", "/de", "/impressum", "/datenschutz"]) {
+    for (const path of [
+      "/",
+      "/de",
+      "/impressum",
+      "/datenschutz",
+      "/agb",
+      "/vertraege-kuendigen",
+    ]) {
       expect(body).toContain(`<loc>${baseURL}${path}</loc>`);
     }
     expect(body).not.toContain("/dashboard");
+
+    // The cancellation page is listed, so it must be served indexable.
+    const cancellation = await request.get("/vertraege-kuendigen");
+    expect(cancellation.ok()).toBe(true);
+    expect(cancellation.headers()["x-robots-tag"]).toBeUndefined();
   });
 
   test("robots.txt closes only the API and names the sitemap", async ({

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { NOINDEX_PATHS } from "@/lib/http/noindex-paths";
+
 import robots from "./robots";
 import sitemap from "./sitemap";
 
@@ -21,11 +23,28 @@ describe("sitemap", () => {
       `${ORIGIN}/impressum`,
       `${ORIGIN}/datenschutz`,
       `${ORIGIN}/agb`,
+      `${ORIGIN}/vertraege-kuendigen`,
     ]);
     expect(entries[1].alternates?.languages).toEqual({
       en: `${ORIGIN}/`,
       de: `${ORIGIN}/de`,
     });
+  });
+
+  // The same match as the X-Robots-Tag rule of next.config.ts (`${path}/:path*`):
+  // the prefix itself or a path below it, never `/upgrades` next to `/upgrade`.
+  it("lists no page that next.config.ts marks noindex", () => {
+    vi.stubEnv("APP_URL", ORIGIN);
+
+    for (const { url } of sitemap()) {
+      const { pathname } = new URL(url);
+      for (const prefix of NOINDEX_PATHS) {
+        expect(
+          pathname === prefix || pathname.startsWith(`${prefix}/`),
+          `${pathname} is under ${prefix}`,
+        ).toBe(false);
+      }
+    }
   });
 });
 
