@@ -29,7 +29,11 @@ export default defineConfig({
           name: "unit",
           environment: "node",
           env: NO_DATABASE,
-          include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
+          include: [
+            "src/**/*.test.ts",
+            "scripts/**/*.test.ts",
+            "eslint.config.test.ts",
+          ],
           exclude: [...configDefaults.exclude, "**/*.int.test.ts"],
         },
       },
