@@ -117,6 +117,9 @@ const internalZones = FEATURE_NAMES.map((name) => ({
   message: `${name}/_internal is private to the ${name} feature.`,
 }));
 
+export const NO_TSX_IN_HOOKS_MESSAGE =
+  "Hooks cannot import components (.tsx): a type they share lives in the hook's file or types.ts.";
+
 // Roles inside a feature point one way: domain < schemas and queries < services
 // < actions < components. A role may not import a role that sits above it.
 const intraFeatureZones = FEATURE_NAMES.flatMap((name) => {
@@ -166,22 +169,46 @@ const intraFeatureZones = FEATURE_NAMES.flatMap((name) => {
       // they share lives in the hook's file or types.ts (ADR 0007).
       target: roleFolders(name, "components/hooks"),
       from: ["./src/**/*.tsx"],
-      message:
-        "Hooks cannot import components (.tsx): a type they share lives in the hook's file or types.ts.",
+      message: NO_TSX_IN_HOOKS_MESSAGE,
     },
   ];
 });
 
+// The same rule for the hooks outside a feature: the shared ones and those of
+// a route's _components (ADR 0007).
+const hookZone = {
+  target: [
+    "./src/components/common/hooks",
+    "./src/app/**/_components/**/hooks/**/*",
+  ],
+  from: ["./src/**/*.tsx"],
+  message: NO_TSX_IN_HOOKS_MESSAGE,
+};
+
 // The domain core is pure: it may only import other domain files, types.ts files
 // and lib/utils. Packages are blocked separately with no-restricted-imports below.
 // `except` globs are matched against absolute paths, unlike `target` and `from`.
-const ROOT = process.cwd();
+const ROOT = import.meta.dirname;
+
+// A feature's private domain (_internal/domain) is domain code too.
+const DOMAIN_FILES = [
+  "src/features/*/domain/**/*.{ts,tsx}",
+  "src/features/*/_internal/domain/**/*.{ts,tsx}",
+];
+const DOMAIN_TESTS = [
+  "src/features/*/domain/**/*.test.ts",
+  "src/features/*/_internal/domain/**/*.test.ts",
+];
 
 const domainZone = {
-  target: "./src/features/*/domain/**/*",
+  target: [
+    "./src/features/*/domain/**/*",
+    "./src/features/*/_internal/domain/**/*",
+  ],
   from: ["./src/**/*"],
   except: [
     `${ROOT}/src/features/*/domain/**/*`,
+    `${ROOT}/src/features/*/_internal/domain/**/*`,
     `${ROOT}/src/features/*/types.ts`,
     `${ROOT}/src/lib/utils.{ts,tsx}`,
   ],
@@ -313,6 +340,33 @@ const I18N_LITERALS = {
     ],
   },
 };
+export const IMPURE_DOMAIN_MESSAGE =
+  "Domain files are pure: no clock, randomness, env or I/O; pass the value in from the entry point or a service.";
+const DOMAIN_PACKAGE_MESSAGE =
+  "Domain files are pure: no package imports (framework, zod, SDK or node:*).";
+export const DOMAIN_IMPURE_GLOBALS = [
+  "process",
+  "fetch",
+  "XMLHttpRequest",
+  "window",
+  "document",
+  "navigator",
+  "localStorage",
+  "sessionStorage",
+  "globalThis",
+  "crypto",
+  "performance",
+  "setTimeout",
+  "setInterval",
+  "self",
+  "location",
+  "queueMicrotask",
+  "requestAnimationFrame",
+  "setImmediate",
+  "indexedDB",
+  "WebSocket",
+];
+
 const restrictSyntax = (selectors = [], message = "") => [
   "error",
   ...SHARED_SYNTAX_BANS,
@@ -351,6 +405,7 @@ const eslintConfig = defineConfig([
             ...layerZones,
             ...internalZones,
             ...intraFeatureZones,
+            hookZone,
             domainZone,
           ],
         },
@@ -493,8 +548,8 @@ const eslintConfig = defineConfig([
     // SDKs...). Relative and "@/" imports are checked by domainZone above.
     // Colocated tests are not domain code and import vitest; they keep the
     // vendor SDK ban from the features block.
-    files: ["src/features/*/domain/**/*.{ts,tsx}"],
-    ignores: ["src/features/*/domain/**/*.test.ts"],
+    files: DOMAIN_FILES,
+    ignores: DOMAIN_TESTS,
     rules: {
       "no-restricted-imports": [
         "error",
@@ -502,12 +557,43 @@ const eslintConfig = defineConfig([
           patterns: [
             {
               regex: "^(?!\\.{1,2}/|@/).",
-              message:
-                "Domain files are pure: no package imports (framework, zod, SDK or node:*).",
+              message: DOMAIN_PACKAGE_MESSAGE,
             },
           ],
         },
       ],
+    },
+  },
+  {
+    // A domain file reads no clock, randomness, environment or outside world:
+    // `now` and every such value come in as parameters. The globals are
+    // matched by scope, so an alias or a destructuring is caught too; Date and
+    // Math stay allowed, all but their impure members, which are matched as
+    // written (`Date.now`): a deliberate detour (`const { now } = Date`) is
+    // left to the review. A dynamic import() of a package, which
+    // no-restricted-imports does not read, is refused here too.
+    files: DOMAIN_FILES,
+    ignores: DOMAIN_TESTS,
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        ...DOMAIN_IMPURE_GLOBALS.map((name) => ({
+          name,
+          message: IMPURE_DOMAIN_MESSAGE,
+        })),
+      ],
+      "no-restricted-syntax": restrictSyntax(
+        [
+          "MemberExpression[object.name='Date'][property.name='now']",
+          "CallExpression[callee.name='Date']",
+          "NewExpression[callee.name='Date'][arguments.length=0]",
+          "MemberExpression[object.name='Math'][property.name='random']",
+        ],
+        IMPURE_DOMAIN_MESSAGE,
+      ).concat({
+        selector: "ImportExpression[source.value=/^(?!\\.{1,2}\\/|@\\/)./]",
+        message: DOMAIN_PACKAGE_MESSAGE,
+      }),
     },
   },
   {

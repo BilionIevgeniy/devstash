@@ -6,15 +6,9 @@ Not Started
 
 ## Goals
 
-<!-- Goals for the current feature go here -->
-
 ## Notes
 
-<!-- Additional context, constraints or details from the spec go here -->
-
 ## Model
-
-<!-- Plan, Implementation and architecture-reviewer models, written by /feature load -->
 
 ## History
 

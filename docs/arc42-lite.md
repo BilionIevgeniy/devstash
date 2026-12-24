@@ -1,6 +1,6 @@
 # DevStash in one page (arc42-lite)
 
-A short architecture description in the [arc42](https://arc42.org/) shape, with only the sections that help a newcomer: 1 goals, 3 context, 5 building blocks, 9 decisions. The others (constraints, runtime views, deployment, concepts, quality tree, risks, glossary) are in [architecture.md](architecture.md) or will be written when the flows exist: the Stripe webhook, the upload and the AI stream.
+A short architecture description in the [arc42](https://arc42.org/) shape, with only the sections that help a newcomer: 1 goals, 3 context, 5 building blocks, 9 decisions. The others (constraints, runtime views, deployment, concepts, quality tree, risks, glossary) are in [architecture.md](architecture.md) (request flows, background work, deployment, known risks).
 
 ## 1. Introduction and goals
 
@@ -23,24 +23,26 @@ flowchart LR
   app --> gh[GitHub<br/>OAuth sign-in]
   app --> resend[Resend<br/>email]
   app --> upstash[Upstash Redis<br/>rate limits]
-  app -.-> stripe[Stripe<br/>billing]
-  app -.-> r2[Cloudflare R2<br/>files]
-  app -.-> openai[OpenAI<br/>AI features]
-  stripe -.->|webhook| app
-  dev -.->|uploads a file| r2
+  app --> stripe[Stripe<br/>billing]
+  app --> r2[Cloudflare R2<br/>files]
+  app --> openai[OpenAI<br/>AI features]
+  app --> sentry[Sentry<br/>errors, EU region]
+  stripe -->|webhook| app
+  dev -->|uploads a file| r2
 ```
 
-Solid lines exist in the code today, dashed lines are planned. The app is hosted on Vercel.
+The app is hosted on Vercel, in Frankfurt like the database ([ADR 0038](adr/0038-frankfurt-region.md)).
 
-| System        | Used for                      | Reached through                                 | Status                                                  |
-| ------------- | ----------------------------- | ----------------------------------------------- | ------------------------------------------------------- |
-| Neon Postgres | all data                      | `lib/postgres/prisma.ts` (`@prisma/adapter-pg`) | in use                                                  |
-| GitHub        | OAuth sign-in                 | NextAuth in `auth/nextauth`                     | in use                                                  |
-| Resend        | verification and reset emails | `lib/vendors/email.ts`                          | in use                                                  |
-| Upstash Redis | rate limits                   | `lib/vendors/rate-limit.ts`                     | in use                                                  |
-| Stripe        | subscriptions and webhooks    | `lib/vendors/stripe.ts`, owned by `billing`     | client, checkout and portal exist; no UI or webhook yet |
-| Cloudflare R2 | files and images              | `lib/vendors/r2.ts`, owned by `files`           | planned                                                 |
-| OpenAI        | tags, explanations            | `lib/vendors/openai.ts`, owned by `ai`          | planned                                                 |
+| System        | Used for                                           | Reached through                                 | Status                                                        |
+| ------------- | -------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------- |
+| Neon Postgres | all data                                           | `lib/postgres/prisma.ts` (`@prisma/adapter-pg`) | in use                                                        |
+| GitHub        | OAuth sign-in                                      | NextAuth in `auth/nextauth`                     | in use                                                        |
+| Resend        | verification and reset emails                      | `lib/vendors/email.ts`                          | in use                                                        |
+| Upstash Redis | rate limits                                        | `lib/vendors/rate-limit.ts`                     | in use                                                        |
+| Stripe        | subscriptions and webhooks                         | `lib/vendors/stripe.ts`, owned by `billing`     | in use (test mode)                                            |
+| Cloudflare R2 | files and images                                   | `lib/vendors/r2.ts`, owned by `files`           | in use                                                        |
+| OpenAI        | tags, summaries, explanations, prompt optimization | `lib/vendors/openai.ts`, owned by `ai`          | in use                                                        |
+| Sentry        | errors of the server and the browser               | `lib/observability/sentry.ts`                   | in use ([ADR 0016](adr/0016-error-monitoring-with-sentry.md)) |
 
 A vendor SDK is imported only inside `lib/`; what the vendor means for the product stays in the feature ([ADR 0002](adr/0002-boundaries-enforced-by-eslint.md)).
 
@@ -48,8 +50,8 @@ A vendor SDK is imported only inside `lib/`; what the vendor means for the produ
 
 ```text
 app            routes and page composition only
-features       auth, item-types, items, collections, app-shell      (built)
-               billing, files, editor, ai, search, import-export, account   (planned)
+features       by rank: auth · billing · item-types, files, editor · ai · items ·
+               collections · search, import-export · account · app-shell
 components/ui  shadcn primitives          lib   infrastructure and vendor clients
 ```
 
@@ -57,11 +59,4 @@ A feature imports only features of a lower rank. What each module owns, uses and
 
 ## 9. Architecture decisions
 
-| Decision                                                                                            | Record                                                    |
-| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Modular monolith with ranked features                                                               | [0001](adr/0001-modular-monolith-with-ranked-features.md) |
-| Boundaries are enforced by ESLint                                                                   | [0002](adr/0002-boundaries-enforced-by-eslint.md)         |
-| Every write goes through a service                                                                  | [0003](adr/0003-services-for-every-write.md)              |
-| Files go from the browser straight to R2                                                            | [0004](adr/0004-direct-upload-to-r2.md)                   |
-| Entitlements from the database; billing owns its data; Pro lasts through `past_due`; no event table | [0011](adr/0011-past-due-grace-and-no-event-table.md)     |
-| ESLint 9 because of `eslint-plugin-import`                                                          | [0006](adr/0006-eslint-9-and-eslint-plugin-import.md)     |
+Every decision that shapes the structure has a record in [docs/adr/](adr/README.md); the index there lists them with their status, so this page does not repeat it.
