@@ -1,4 +1,4 @@
-import { act, render, screen } from "../../../../../test/intl";
+import { act, render, screen } from "../../../../test/intl";
 import {
   Activity,
   StrictMode,
@@ -12,7 +12,7 @@ import {
 } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { useToastAfterCommit } from "@/components/common/hooks/dialogs/use-toast-after-commit";
+import { useToastAfterCommit } from "@/components/common/hooks/use-toast-after-commit";
 
 // What the screen shows after the save: it suspends on `answer` like a
 // refreshed page that is still streaming.
@@ -99,13 +99,16 @@ describe("useToastAfterCommit", () => {
 
   it("shows after the commit when the component stays on screen", async () => {
     const controls = controlsRef();
-    const show = vi.fn(() => formOnScreen());
+    const seen: boolean[] = [];
     render(<Host ref={controls.ref} replace={false} />);
 
-    await act(async () => controls.save(Promise.resolve("Saved"), show));
+    await act(async () =>
+      controls.save(Promise.resolve("Saved"), () =>
+        seen.push(screen.queryByText("Saved") !== null),
+      ),
+    );
 
-    expect(screen.getByText("Saved")).toBeInTheDocument();
-    expect(show).toHaveBeenCalledOnce();
+    expect(seen).toEqual([true]);
   });
 
   it("shows once the form that the commit removes is out of the page", async () => {

@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 
 import { toast } from "sonner";
 
-import { useToastAfterCommit } from "@/components/common/hooks/dialogs/use-toast-after-commit";
+import { useToastAfterCommit } from "@/components/common/hooks/use-toast-after-commit";
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { AiPromptOptimizer } from "@/features/ai/components/AiPromptOptimizer";
 import { MarkdownEditor } from "@/features/editor/components/MarkdownEditor";

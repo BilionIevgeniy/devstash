@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
-import { useToastAfterCommit } from "@/components/common/hooks/dialogs/use-toast-after-commit";
+import { useToastAfterCommit } from "@/components/common/hooks/use-toast-after-commit";
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { callAction } from "@/features/items/_internal/components/form/call-action";
 import { updateItem } from "@/features/items/actions/item";

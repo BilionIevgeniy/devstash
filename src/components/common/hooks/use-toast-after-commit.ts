@@ -11,7 +11,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 // commit. Called once the component is gone (another item opened during the
 // save), it shows at once: nothing on the screen can run ahead of it.
 //
-// One slot: a second `queue` before the commit replaces the first. The flag
+// One slot: a second `queue` before the commit replaces the first. A toast
+// whose transition never commits (its render threw) shows when its component
+// goes. The flag
 // and the flush share one layout effect, so a route hidden by <Activity> and
 // shown again (ADR 0037) neither loses a toast nor shows it twice.
 export function useToastAfterCommit(): (show: () => void) => void {
