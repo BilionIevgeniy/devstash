@@ -5,7 +5,7 @@ import {
   waitFor,
 } from "../../../../../../test/intl";
 import userEvent from "@testing-library/user-event";
-import { useImperativeHandle } from "react";
+import { useImperativeHandle, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type {
@@ -162,6 +162,21 @@ function renderForm() {
   return { onSaved };
 }
 
+// The host closes the form in onSaved, as ItemDetailView does.
+function ClosingHost() {
+  const [isEditing, setIsEditing] = useState(true);
+  if (!isEditing) return <p>Read view</p>;
+  return (
+    <ItemEditForm
+      item={ITEM}
+      detail={DETAIL}
+      canUseAi={false}
+      onCancel={() => undefined}
+      onSaved={() => setIsEditing(false)}
+    />
+  );
+}
+
 describe("ItemEditForm submit", () => {
   it("refuses content over the limit: no save, the error at the field, the focus in the editor", async () => {
     const user = userEvent.setup();
@@ -209,6 +224,24 @@ describe("ItemEditForm submit", () => {
     );
     expect(toastError).not.toHaveBeenCalled();
     expect(contentFocus).not.toHaveBeenCalled();
+  });
+
+  it("shows its toast only once the form has closed", async () => {
+    const formOnScreen: boolean[] = [];
+    toastSuccess.mockImplementation(() =>
+      formOnScreen.push(
+        screen.queryByRole("button", { name: /^(Save|Saving…)$/ }) !== null,
+      ),
+    );
+    updateItem.mockResolvedValue({ success: true, data: DETAIL, error: null });
+    const user = userEvent.setup();
+    render(<ClosingHost />);
+    await user.type(screen.getByLabelText("Title"), " v2");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Read view")).toBeInTheDocument();
+    await waitFor(() => expect(formOnScreen).toEqual([false]));
   });
 
   it("keeps Save disabled while nothing has changed, so there is nothing to refuse", () => {
