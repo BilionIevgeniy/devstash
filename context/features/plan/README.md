@@ -43,7 +43,7 @@ Rules that apply to every file:
 | 27  | [Placeholders and skeletons that match](../27.placeholder-audit.md)                    | SHOULD              | [x]    |
 | 28  | [Next.js 16.5 with the December security release](../28.next-16-5-security-upgrade.md) | MUST, at once       | [x]    |
 | 29  | [Lint guards that match the rulebook](../29.lint-guard-gaps.md)                        | SHOULD              | [x]    |
-| 30  | [Toasts wait for the edit form to close](../30.edit-toast-after-close.md)              | SHOULD              | [ ]    |
+| 30  | [Toasts wait for the edit form to close](../30.edit-toast-after-close.md)              | SHOULD              | [x]    |
 
 **Dependencies:** 4 defines the test database used by 5 and 21 · 5 needs 2 and 4 · 6 needs 2 · 7 needs 3 · 12 needs 7 and 8 · 14 needs 3 and 11 · 16 runs with no other branch open · 18 needs 17 live (the drop of the `@ignore`d columns) · 19 needs 17 (cron dispatcher, HMAC rate limits) and 18 (downgrade of custom types) · 20 needs 16 (one stats component) · 21 needs 15–20 (UI before the baselines) · 22 needs 21 · 23 needs 22 (its tests come before its refactors, commit by commit) · 24 needs 23 · 25 needs 1–24 · 26 needs 25 (its inventory) · 27 needs 26 (`e2e/placeholders.spec.ts`).
 
