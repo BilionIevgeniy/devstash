@@ -28,6 +28,8 @@ Option 3, `CancellationDeclaration`, owned by `billing`.
 - **Delivery at least once.** Each email has an idempotency key of the row and the step. Resend keeps a key for 24 hours, so an email repeated later than that can arrive twice.
 - **One confirmation per contract.** The declaration that ended the contract takes the mark from the others for the same subscription, in the same transaction. They then find it already ending, so the form still cannot flood a holder.
 - **A contract ordered after the declaration** is not touched. The order is known by the time of its consent, which is set when Checkout opens: who opens Checkout, declares and then pays loses that contract at the end of its term. Accepted as rare.
+- **A contract that ended before a late run** counts as already ending when its term ran on after the declaration: a good cause still reaches the operator, an ordinary declaration is not confirmed, since it ended nothing.
+- **A contract resumed before a late run.** When the process died between Stripe's answer and its record, and the holder resumed the contract in the portal since, the next run ends it again: the row cannot tell this from a call that never reached Stripe. The confirmation tells the holder. Accepted as rare.
 
 ### Retention
 
