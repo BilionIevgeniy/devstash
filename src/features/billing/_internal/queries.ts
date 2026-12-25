@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { ContractSnapshot } from "@/features/billing/domain/declaration";
+import type { CancellationDeclaration } from "@/generated/prisma/client";
 import { prisma } from "@/lib/postgres/prisma";
 
 export async function getStripeCustomerId(
@@ -12,19 +14,47 @@ export async function getStripeCustomerId(
   return subscription?.stripeCustomerId ?? null;
 }
 
-/** The live subscription of a user, for a cancellation; null when none runs. */
-export async function getLiveSubscriptionRef(
+/** The subscription row a cancellation decides on; null when there is none. */
+export async function getContractSnapshot(
   userId: string,
-): Promise<{ customerId: string; subscriptionId: string } | null> {
-  const row = await prisma.subscription.findUnique({
+): Promise<ContractSnapshot | null> {
+  return prisma.subscription.findUnique({
     where: { userId },
-    select: { stripeCustomerId: true, stripeSubscriptionId: true },
+    select: {
+      status: true,
+      cancelAtPeriodEnd: true,
+      currentPeriodEnd: true,
+      stripeCustomerId: true,
+      stripeSubscriptionId: true,
+      withdrawalWaiverAt: true,
+    },
   });
-  if (!row?.stripeCustomerId || !row.stripeSubscriptionId) return null;
-  return {
-    customerId: row.stripeCustomerId,
-    subscriptionId: row.stripeSubscriptionId,
-  };
+}
+
+/** A stored § 312k declaration (ADR 0040). */
+export type DeclarationRow = CancellationDeclaration;
+
+// By id, not by user: the address of a declaration may have no account. Called
+// by the worker that has just claimed the row.
+export async function getDeclaration(
+  id: string,
+): Promise<DeclarationRow | null> {
+  return prisma.cancellationDeclaration.findUnique({ where: { id } });
+}
+
+// A cross-user read for the daily job only (ADR 0030, rule 4 of
+// architecture-rules.md): the declarations nobody works on, the oldest first.
+// The claim checks the same condition again.
+export async function getDueDeclarationIds(now: Date): Promise<string[]> {
+  const rows = await prisma.cancellationDeclaration.findMany({
+    where: {
+      handedOverAt: null,
+      OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }],
+    },
+    orderBy: { declaredAt: "asc" },
+    select: { id: true },
+  });
+  return rows.map(({ id }) => id);
 }
 
 /** A row the daily reconciliation compares with Stripe. */

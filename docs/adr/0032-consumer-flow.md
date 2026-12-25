@@ -142,3 +142,7 @@ This record is the design and our reading of the law. It is not legal advice: a 
   - the reading of the signed-out form;
   - the wording of the consent;
   - the downgrade terms.
+
+## Amendment (2026-12-25, ADR 0040)
+
+"No declaration table" no longer holds: a signed-out declaration is stored before the answer and deleted when it is finished, because `after()` loses it with the process. The one entry point with a second call now stores (the limit check and the insert, one service) and then works in `after()`. A failure of the deferred work is retried by the daily cron and goes to the operator after the second attempt, not after the first ([ADR 0040](0040-stored-cancellation-declaration.md)).

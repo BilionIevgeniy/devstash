@@ -4,6 +4,10 @@ import { Resend } from "resend";
 import { fail, ok, type OperationResult } from "@/lib/errors/action-result";
 import { logger } from "@/lib/observability/logger";
 
+// The SDK sets no limit of its own: a stalled send would hold its caller until
+// the platform ends the function, and the daily cron's other jobs with it.
+const SEND_TIMEOUT_MS = 10_000;
+
 interface Email {
   to: string;
   subject: string;
@@ -30,7 +34,10 @@ export async function sendEmail({
   try {
     const { error } = await new Resend(apiKey).emails.send(
       { from, to, subject, html, text },
-      idempotencyKey ? { idempotencyKey } : undefined,
+      {
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      },
     );
     if (error) {
       await logger.error("Resend rejected an email", { error });

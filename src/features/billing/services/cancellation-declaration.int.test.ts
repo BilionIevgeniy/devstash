@@ -1,0 +1,440 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  seedTenants,
+  type Tenants,
+} from "../../../../test/integration/fixtures";
+import { snapshotTenant } from "../../../../test/integration/snapshot";
+import {
+  claimDeclaration,
+  insertDeclaration,
+  LeaseLostError,
+  recordStep,
+} from "@/features/billing/_internal/services/declaration-store";
+import { DECLARATION_LEASE_MS } from "@/features/billing/domain/declaration";
+import { getContractState } from "@/features/billing/queries";
+import type { CancellationDeclarationInput } from "@/features/billing/schemas";
+import {
+  acceptCancellationDeclaration,
+  finishDeclarations,
+  processCancellationDeclaration,
+} from "@/features/billing/services/cancellation-declaration";
+import { OPERATOR } from "@/lib/legal/operator";
+import { prisma } from "@/lib/postgres/prisma";
+import { sendEmail } from "@/lib/vendors/email";
+import { consumeRateLimit } from "@/lib/vendors/rate-limit";
+import { getStripe } from "@/lib/vendors/stripe";
+
+// Stripe and the emails are mocked; the rows are real. What a killed process
+// leaves behind is made by writing the steps it had done and no more.
+let t: Tenants;
+const DECLARED_AT = new Date("2026-12-25T10:00:00.000Z");
+const NOT_SENT = {
+  success: false,
+  data: null,
+  error: "emailSendFailed",
+} as const;
+
+// The fake holds what Stripe would: whether the subscription is set to end.
+function fakeStripe({ isEnding = false } = {}) {
+  let ending = isEnding;
+  const update = vi.fn(async () => {
+    ending = true;
+    return {};
+  });
+  const retrieve = vi.fn(async (id: string) => ({
+    id,
+    customer: "cus_test_pro",
+    status: "active",
+    cancel_at_period_end: ending,
+    start_date: 1_790_000_000,
+    metadata: {},
+    items: { data: [{ current_period_end: 1_800_000_000 }] },
+  }));
+  vi.mocked(getStripe).mockReturnValue({
+    subscriptions: { update, retrieve },
+  } as unknown as ReturnType<typeof getStripe>);
+  return { update };
+}
+
+function declare(
+  email: string,
+  input: Partial<CancellationDeclarationInput> = {},
+) {
+  return insertDeclaration(
+    { name: "Ada", email, kind: "ordinary", ...input },
+    "en",
+    DECLARED_AT,
+  );
+}
+
+const forGoodCause = { kind: "extraordinary", reason: "Moved" } as const;
+
+function daysLater(days: number): Date {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+}
+
+function runCron(now = new Date()) {
+  return finishDeclarations({ now, deadline: Date.now() + 60_000 });
+}
+
+const recipients = () => vi.mocked(sendEmail).mock.calls.map(([m]) => m.to);
+const rows = () => prisma.cancellationDeclaration.findMany();
+
+// The mark a worker writes before it calls Stripe, its lease run out since.
+async function markAsAttempted(id: string, userId = t.b.userId) {
+  await prisma.cancellationDeclaration.update({
+    where: { id },
+    data: {
+      attempts: 1,
+      leaseUntil: new Date(Date.now() - 1),
+      userId,
+      subscriptionId: "sub_test_pro",
+      periodEnd: new Date("2027-01-10T00:00:00.000Z"),
+    },
+  });
+}
+
+function setEnding() {
+  return prisma.subscription.update({
+    where: { userId: t.b.userId },
+    data: { cancelAtPeriodEnd: true },
+  });
+}
+
+beforeEach(async () => {
+  t = await seedTenants();
+  vi.mocked(sendEmail).mockClear();
+});
+
+describe("acceptCancellationDeclaration", () => {
+  const input = { name: "Ada", email: "nobody@example.com", ...forGoodCause };
+
+  it("stores the declaration, with or without an account", async () => {
+    const result = await acceptCancellationDeclaration(
+      input,
+      null,
+      "de",
+      DECLARED_AT,
+    );
+
+    expect(result.success).toBe(true);
+    expect(await rows()).toMatchObject([
+      { ...input, locale: "de", declaredAt: DECLARED_AT, attempts: 0 },
+    ]);
+  });
+
+  it("stores nothing for a refused request", async () => {
+    vi.mocked(consumeRateLimit).mockResolvedValueOnce({
+      success: false,
+      remaining: 0,
+      reset: DECLARED_AT.getTime() + 60_000,
+    });
+
+    const result = await acceptCancellationDeclaration(
+      input,
+      null,
+      "de",
+      DECLARED_AT,
+    );
+
+    expect(result.error).toBe("tooManyAttempts");
+    expect(await rows()).toEqual([]);
+  });
+});
+
+describe("processCancellationDeclaration", () => {
+  it("ends the account's subscription, confirms it and deletes the row", async () => {
+    const { update } = fakeStripe();
+    const id = await declare(t.b.email);
+
+    await expect(processCancellationDeclaration(id, new Date())).resolves.toBe(
+      "finished",
+    );
+
+    expect(update).toHaveBeenCalledOnce();
+    expect((await getContractState(t.b.userId)).status).toBe("cancelling");
+    expect(recipients()).toEqual([t.b.email]);
+    expect(vi.mocked(sendEmail).mock.calls[0][0].idempotencyKey).toBe(
+      `cancellation/${id}/confirmation`,
+    );
+    expect(await rows()).toEqual([]);
+  });
+
+  it("touches nobody else's contract, and forgets an address with none", async () => {
+    const { update } = fakeStripe();
+    const before = await snapshotTenant(t.b.userId);
+
+    for (const email of [t.a.email, "nobody@example.com"]) {
+      const id = await declare(email);
+      await processCancellationDeclaration(id, new Date());
+    }
+
+    expect(update).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(await snapshotTenant(t.b.userId)).toEqual(before);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("confirms nothing for a contract already ending, but tells the operator of good cause", async () => {
+    const { update } = fakeStripe({ isEnding: true });
+    await setEnding();
+    await processCancellationDeclaration(await declare(t.b.email), new Date());
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await processCancellationDeclaration(
+      await declare(t.b.email, forGoodCause),
+      new Date(),
+    );
+
+    expect(update).not.toHaveBeenCalled();
+    expect(recipients()).toEqual([OPERATOR.email]);
+  });
+
+  it("never carries the visitor's words to the holder, only to the operator", async () => {
+    fakeStripe();
+    const id = await declare(t.b.email, {
+      kind: "extraordinary",
+      name: "Visit https://evil.test",
+      reason: "Sign in at https://evil.test",
+    });
+
+    await processCancellationDeclaration(id, new Date());
+
+    const [holder, operator] = vi
+      .mocked(sendEmail)
+      .mock.calls.map(([mail]) => mail);
+    expect(holder.text + holder.html).not.toContain("evil.test");
+    expect(operator.text).toContain("Sign in at https://evil.test");
+  });
+
+  it("lets only one of two workers at once have the row", async () => {
+    const { update } = fakeStripe();
+    const id = await declare(t.b.email);
+
+    const outcomes = await Promise.all([
+      processCancellationDeclaration(id, new Date()),
+      processCancellationDeclaration(id, new Date()),
+    ]);
+
+    expect(outcomes.sort()).toEqual(["finished", "skipped"]);
+    expect(update).toHaveBeenCalledOnce();
+    expect(sendEmail).toHaveBeenCalledOnce();
+  });
+
+  it("confirms once when two declarations for one contract run at once", async () => {
+    const { update } = fakeStripe();
+    const answer = Promise.withResolvers<object>();
+    update.mockReturnValue(answer.promise);
+    const ids = [
+      await declare(t.b.email),
+      await declare(t.b.email, forGoodCause),
+    ];
+
+    const running = ids.map((id) =>
+      processCancellationDeclaration(id, new Date()),
+    );
+    // Both have written their mark and wait for Stripe.
+    await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    answer.resolve({});
+
+    expect(await Promise.all(running)).toEqual(["finished", "finished"]);
+    expect(recipients().sort()).toEqual([OPERATOR.email, t.b.email].sort());
+    expect(await rows()).toEqual([]);
+  });
+
+  it("lets a worker that lost its lease write nothing", async () => {
+    const id = await declare(t.b.email);
+    const start = new Date();
+    const first = await claimDeclaration(id, start);
+    const second = await claimDeclaration(
+      id,
+      new Date(start.getTime() + DECLARATION_LEASE_MS + 1),
+    );
+
+    expect(second).not.toBeNull();
+    await expect(
+      recordStep(first!, { confirmedAt: new Date() }),
+    ).rejects.toBeInstanceOf(LeaseLostError);
+    expect((await rows())[0].confirmedAt).toBeNull();
+  });
+});
+
+describe("finishDeclarations", () => {
+  it("finishes a declaration whose work never ran", async () => {
+    const { update } = fakeStripe();
+    await declare(t.b.email, forGoodCause);
+
+    const report = await runCron();
+
+    expect(report).toMatchObject({
+      counts: { finished: 1, left: 0 },
+      stoppedEarly: false,
+    });
+    expect(update).toHaveBeenCalledOnce();
+    expect(recipients()).toEqual([t.b.email, OPERATOR.email]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("confirms what a run killed after Stripe's answer had ended", async () => {
+    const { update } = fakeStripe({ isEnding: true });
+    await markAsAttempted(await declare(t.b.email));
+    await setEnding();
+
+    await runCron();
+
+    expect(update).not.toHaveBeenCalled();
+    expect(recipients()).toEqual([t.b.email]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("asks Stripe again when the killed run had not reached it", async () => {
+    const { update } = fakeStripe();
+    await markAsAttempted(await declare(t.b.email));
+
+    await runCron();
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(recipients()).toEqual([t.b.email]);
+  });
+
+  it("still tells the operator when the account was deleted since", async () => {
+    fakeStripe();
+    await markAsAttempted(await declare(t.b.email, forGoodCause));
+    await prisma.user.delete({ where: { id: t.b.userId } });
+
+    await runCron();
+
+    expect(recipients()).toEqual([OPERATOR.email]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("goes by the marked account, not by the address's new one", async () => {
+    const { update } = fakeStripe();
+    // The address of the declaration is B's by now; the mark names a user who
+    // is gone and a subscription that is not B's.
+    const id = await declare(t.b.email);
+    await markAsAttempted(id, "deleted-user");
+    const before = await snapshotTenant(t.b.userId);
+
+    await runCron();
+
+    expect(update).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(await snapshotTenant(t.b.userId)).toEqual(before);
+  });
+
+  it("confirms one of several declarations for the same contract", async () => {
+    fakeStripe();
+    for (let i = 0; i < 3; i += 1) {
+      await markAsAttempted(await declare(t.b.email));
+    }
+
+    const report = await runCron();
+
+    expect(report.counts.finished).toBe(3);
+    expect(recipients()).toEqual([t.b.email]);
+  });
+
+  it("still tells the operator when the contract ended before the late run", async () => {
+    fakeStripe();
+    await declare(t.b.email, forGoodCause);
+    await prisma.subscription.update({
+      where: { userId: t.b.userId },
+      data: {
+        status: "canceled",
+        stripeSubscriptionId: null,
+        currentPeriodEnd: new Date("2026-12-26T00:00:00.000Z"),
+      },
+    });
+
+    await runCron();
+
+    expect(recipients()).toEqual([OPERATOR.email]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("leaves a row somebody works on alone", async () => {
+    const id = await declare(t.b.email);
+    await claimDeclaration(id, new Date());
+
+    const report = await runCron();
+
+    expect(report.counts).toMatchObject({ finished: 0, failed: 0 });
+    expect(await rows()).toHaveLength(1);
+  });
+
+  it("stops before its time is up and says what is left", async () => {
+    await declare(t.b.email);
+
+    const report = await finishDeclarations({
+      now: new Date(),
+      deadline: Date.now() + 1_000,
+    });
+
+    expect(report).toMatchObject({ counts: { left: 1 }, stoppedEarly: true });
+    expect((await rows())[0].attempts).toBe(0);
+  });
+});
+
+describe("a declaration that fails", () => {
+  it("repeats only the email that did not go out", async () => {
+    const { update } = fakeStripe();
+    const id = await declare(t.b.email, forGoodCause);
+    // The holder's address is refused; the operator still hears of it.
+    vi.mocked(sendEmail).mockResolvedValueOnce(NOT_SENT);
+
+    await expect(processCancellationDeclaration(id, new Date())).resolves.toBe(
+      "failed",
+    );
+    expect(recipients()).toEqual([t.b.email, OPERATOR.email]);
+
+    vi.mocked(sendEmail).mockClear();
+    await processCancellationDeclaration(id, daysLater(1));
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(recipients()).toEqual([t.b.email]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("goes to the operator once after the second attempt, then is left alone and deleted after 30 days", async () => {
+    const { update } = fakeStripe();
+    update.mockRejectedValue(new Error("Stripe is down"));
+    const id = await declare(t.b.email);
+
+    await processCancellationDeclaration(id, new Date());
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await expect(
+      processCancellationDeclaration(id, daysLater(1)),
+    ).resolves.toBe("handedOver");
+    const [notice] = vi.mocked(sendEmail).mock.calls[0];
+    expect(notice.to).toBe(OPERATOR.email);
+    expect(notice.text).toContain(t.b.email);
+
+    await runCron(daysLater(2));
+    expect(sendEmail).toHaveBeenCalledOnce();
+    expect(await rows()).toHaveLength(1);
+
+    const report = await runCron(daysLater(31));
+    expect(report.counts.purged).toBe(1);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("tries the hand-over again when its email did not go out", async () => {
+    const { update } = fakeStripe();
+    const id = await declare(t.b.email);
+    await prisma.cancellationDeclaration.update({
+      where: { id },
+      data: { attempts: 2 },
+    });
+    vi.mocked(sendEmail).mockResolvedValueOnce(NOT_SENT);
+
+    await expect(processCancellationDeclaration(id, new Date())).resolves.toBe(
+      "failed",
+    );
+    await expect(
+      processCancellationDeclaration(id, daysLater(1)),
+    ).resolves.toBe("handedOver");
+    expect(update).not.toHaveBeenCalled();
+  });
+});
