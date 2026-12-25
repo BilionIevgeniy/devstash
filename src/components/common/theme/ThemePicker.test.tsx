@@ -1,7 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { forgetTheme } from "@/components/common/hooks/use-theme";
+import { forgetTheme } from "@/components/common/hooks/storage/use-theme";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 import { render, screen } from "../../../../test/intl";

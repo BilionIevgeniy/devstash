@@ -1,4 +1,4 @@
-import { act, renderHook } from "../../../../test/intl";
+import { act, renderHook } from "../../../../../test/intl";
 import { describe, expect, it, vi } from "vitest";
 
 import type { OperationResult } from "@/lib/errors/action-result";
@@ -10,7 +10,7 @@ const { toast, rethrow } = vi.hoisted(() => ({
 vi.mock("sonner", () => ({ toast }));
 vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
 
-import { useSubmitDialog } from "@/components/common/hooks/use-submit-dialog";
+import { useSubmitDialog } from "@/components/common/hooks/dialogs/use-submit-dialog";
 
 const FAIL_CODE = "collectionSaveFailed";
 

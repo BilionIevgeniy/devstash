@@ -2,7 +2,7 @@
 
 import { useLayoutEffect } from "react";
 
-import { useResolvedTheme } from "@/components/common/hooks/use-theme";
+import { useResolvedTheme } from "@/components/common/hooks/storage/use-theme";
 import { DARK_CLASS } from "@/lib/theme";
 
 // Keeps the class of <html> on the theme after the inline script set it

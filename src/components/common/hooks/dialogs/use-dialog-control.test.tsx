@@ -1,10 +1,10 @@
-import { act, renderHook } from "../../../../test/intl";
+import { act, renderHook } from "../../../../../test/intl";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   useDialogControl,
   type DialogControl,
-} from "@/components/common/hooks/use-dialog-control";
+} from "@/components/common/hooks/dialogs/use-dialog-control";
 import { fail, ok, type OperationResult } from "@/lib/errors/action-result";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));

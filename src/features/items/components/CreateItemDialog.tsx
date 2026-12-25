@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import {
   useDialogControl,
   type DialogControl,
-} from "@/components/common/hooks/use-dialog-control";
+} from "@/components/common/hooks/dialogs/use-dialog-control";
 import { useRemountOnReveal } from "@/components/common/hooks/use-remount-on-reveal";
 import { ListLoadError } from "@/components/common/lists/ListLoadError";
 import { Button } from "@/components/ui/button";

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { DialogControl } from "@/components/common/hooks/use-dialog-control";
+import type { DialogControl } from "@/components/common/hooks/dialogs/use-dialog-control";
 
 type CollectionDialog = "edit" | "delete";
 

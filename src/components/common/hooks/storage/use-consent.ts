@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { createStorageStore } from "@/components/common/hooks/storage-store";
+import { createStorageStore } from "@/components/common/hooks/storage/storage-store";
 import {
   CONSENT_STORAGE_KEY,
   parseConsent,

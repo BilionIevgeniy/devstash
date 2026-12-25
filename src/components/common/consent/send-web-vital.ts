@@ -2,7 +2,7 @@ import "client-only";
 
 import type { useReportWebVitals } from "next/web-vitals";
 
-import { readConsent } from "@/components/common/hooks/use-consent";
+import { readConsent } from "@/components/common/hooks/storage/use-consent";
 import { pageGroup, WEB_VITAL_NAMES } from "@/lib/observability/web-vitals";
 
 type Metric = Parameters<Parameters<typeof useReportWebVitals>[0]>[0];

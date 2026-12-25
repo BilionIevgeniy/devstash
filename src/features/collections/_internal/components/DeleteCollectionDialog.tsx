@@ -14,7 +14,7 @@ import {
 import {
   useDialogControl,
   type DialogControl,
-} from "@/components/common/hooks/use-dialog-control";
+} from "@/components/common/hooks/dialogs/use-dialog-control";
 import { deleteCollection } from "@/features/collections/actions/collection";
 import { useSyncItemQueries } from "@/features/items/components/hooks/use-item-queries";
 import type { CollectionSummary } from "@/features/collections/types";

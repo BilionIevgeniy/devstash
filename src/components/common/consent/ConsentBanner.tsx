@@ -1,6 +1,9 @@
 "use client";
 
-import { setConsent, useConsent } from "@/components/common/hooks/use-consent";
+import {
+  setConsent,
+  useConsent,
+} from "@/components/common/hooks/storage/use-consent";
 
 import { ConsentBannerView } from "./ConsentBannerView";
 

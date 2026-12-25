@@ -2,7 +2,7 @@ import { useState, type ReactNode, type SubmitEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { useDialogControl } from "@/components/common/hooks/use-dialog-control";
+import { useDialogControl } from "@/components/common/hooks/dialogs/use-dialog-control";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
