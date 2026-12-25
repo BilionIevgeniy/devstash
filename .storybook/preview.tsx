@@ -3,7 +3,7 @@ import { useLayoutEffect, useState, type ReactNode } from "react";
 import { sb } from "storybook/test";
 
 import { geistMono, geistSans } from "@/app/fonts";
-import { setTheme } from "@/components/common/hooks/use-theme";
+import { setTheme } from "@/components/common/hooks/storage/use-theme";
 import { AppToaster } from "@/components/common/providers/AppToaster";
 import { ThemeSync } from "@/components/common/theme/ThemeSync";
 import { createQueryClient } from "@/components/common/providers/query-client";

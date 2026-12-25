@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 
 import { toast } from "sonner";
 
+import { useToastAfterCommit } from "@/components/common/hooks/use-toast-after-commit";
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { AiPromptOptimizer } from "@/features/ai/components/AiPromptOptimizer";
 import { MarkdownEditor } from "@/features/editor/components/MarkdownEditor";
@@ -34,6 +35,7 @@ export function PromptContent({
   const t = useTranslations("items.toasts");
   const errorText = useErrorText();
   const syncItems = useSyncItemQueries();
+  const queueToast = useToastAfterCommit();
   async function handleAccept(optimized: string) {
     const saved = await callAction(
       () => replaceItemContent(itemId, optimized),
@@ -42,8 +44,12 @@ export function PromptContent({
     );
     if (!saved) return null;
     await syncItems({ kind: "saved", detail: saved });
-    toast.success(t("promptUpdated"));
-    return () => onSaved(saved);
+    // Run in the optimizer's transition with its reset; the toast waits for
+    // that commit, so it never shows while the accept bar is still there.
+    return () => {
+      onSaved(saved);
+      queueToast(() => toast.success(t("promptUpdated")));
+    };
   }
 
   return (

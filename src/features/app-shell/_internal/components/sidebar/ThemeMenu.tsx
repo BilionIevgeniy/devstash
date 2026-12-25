@@ -1,6 +1,9 @@
 import { useTranslations } from "next-intl";
 
-import { setTheme, useTheme } from "@/components/common/hooks/use-theme";
+import {
+  setTheme,
+  useTheme,
+} from "@/components/common/hooks/storage/use-theme";
 import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,

@@ -7,7 +7,7 @@ import { act, render, screen } from "../../../../test/intl";
 const useReportWebVitals = vi.hoisted(() => vi.fn());
 vi.mock("next/web-vitals", () => ({ useReportWebVitals }));
 
-import { forgetConsent } from "@/components/common/hooks/use-consent";
+import { forgetConsent } from "@/components/common/hooks/storage/use-consent";
 import { CONSENT_STORAGE_KEY } from "@/lib/consent";
 
 import { ConsentRoot } from "./ConsentRoot";

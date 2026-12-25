@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { useResolvedTheme } from "@/components/common/hooks/use-theme";
+import { useResolvedTheme } from "@/components/common/hooks/storage/use-theme";
 import { Toaster } from "@/components/ui/sonner";
 
 // The toast region of a provider layout ((app), (auth) and MarketingFrame),

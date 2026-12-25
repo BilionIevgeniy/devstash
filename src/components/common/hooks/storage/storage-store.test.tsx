@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStorageStore } from "@/components/common/hooks/storage-store";
+import { createStorageStore } from "@/components/common/hooks/storage/storage-store";
 
 const KEY = "storage-store-test";
 

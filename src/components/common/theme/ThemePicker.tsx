@@ -1,6 +1,9 @@
 "use client";
 
-import { setTheme, useTheme } from "@/components/common/hooks/use-theme";
+import {
+  setTheme,
+  useTheme,
+} from "@/components/common/hooks/storage/use-theme";
 
 import { ThemePickerView } from "./ThemePickerView";
 

@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
+import { useToastAfterCommit } from "@/components/common/hooks/use-toast-after-commit";
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { callAction } from "@/features/items/_internal/components/form/call-action";
 import { updateItem } from "@/features/items/actions/item";
@@ -47,6 +48,7 @@ export function useItemSave(
   const errorText = useErrorText();
   const syncItems = useSyncItemQueries();
   const [isSaving, startSaving] = useTransition();
+  const queueToast = useToastAfterCommit();
 
   /** aiGenerated: what the form claims came from the AI unchanged (ADR 0027). */
   function save(values: ItemFormValues, aiGenerated: AiGeneratedClaims) {
@@ -61,11 +63,13 @@ export function useItemSave(
 
       // The cached detail and rows take the saved text before the form closes.
       await syncItems({ kind: "saved", detail: saved });
-      toast.success(t("saved"));
       // After the await this is no longer part of the transition, so it is
       // wrapped again: the form closes in the commit that brings the refreshed
-      // page.
-      startSaving(() => onSaved(saved));
+      // page, and the toast waits for that commit (useToastAfterCommit).
+      startSaving(() => {
+        onSaved(saved);
+        queueToast(() => toast.success(t("saved")));
+      });
     });
   }
 

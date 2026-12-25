@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useDialogControl } from "@/components/common/hooks/use-dialog-control";
+import { useDialogControl } from "@/components/common/hooks/dialogs/use-dialog-control";
 import { DeleteConfirmFooter } from "@/components/common/DeleteConfirmFooter";
 import {
   AlertDialog,

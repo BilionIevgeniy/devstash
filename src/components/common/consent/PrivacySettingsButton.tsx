@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { reopenConsent } from "@/components/common/hooks/use-consent";
+import { reopenConsent } from "@/components/common/hooks/storage/use-consent";
 import { cn } from "@/lib/utils";
 
 // Withdrawing is as easy as agreeing (ADR 0034): one click in the footer of

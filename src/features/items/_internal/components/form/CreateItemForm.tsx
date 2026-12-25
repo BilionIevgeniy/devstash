@@ -9,7 +9,7 @@ import {
   type SubmitEvent,
 } from "react";
 
-import type { SubmitRun } from "@/components/common/hooks/use-submit-dialog";
+import type { SubmitRun } from "@/components/common/hooks/dialogs/use-submit-dialog";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { CollectionSelect } from "@/features/items/_internal/components/fields/CollectionSelect";

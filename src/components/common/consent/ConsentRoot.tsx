@@ -1,6 +1,6 @@
 "use client";
 
-import { useConsent } from "@/components/common/hooks/use-consent";
+import { useConsent } from "@/components/common/hooks/storage/use-consent";
 
 import { ConsentBanner } from "./ConsentBanner";
 import { WebVitalsReporter } from "./WebVitalsReporter";

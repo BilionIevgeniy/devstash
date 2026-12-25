@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useSubmitDialog } from "@/components/common/hooks/use-submit-dialog";
+import { useSubmitDialog } from "@/components/common/hooks/dialogs/use-submit-dialog";
 
 /** A dialog opened from elsewhere: it has no trigger of its own. */
 export interface DialogControl {

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   forgetConsent,
   setConsent,
-} from "@/components/common/hooks/use-consent";
+} from "@/components/common/hooks/storage/use-consent";
 
 import { forgetSentWebVitals, sendWebVital } from "./send-web-vital";
 

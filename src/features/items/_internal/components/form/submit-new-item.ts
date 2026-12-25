@@ -1,6 +1,6 @@
 import "client-only";
 
-import type { SubmitRun } from "@/components/common/hooks/use-submit-dialog";
+import type { SubmitRun } from "@/components/common/hooks/dialogs/use-submit-dialog";
 import type { UploadedFile } from "@/features/files/types";
 import { createItem } from "@/features/items/actions/item";
 import type { ItemChange } from "@/features/items/components/item-queries";

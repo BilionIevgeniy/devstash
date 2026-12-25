@@ -5,9 +5,9 @@ import {
   setTheme,
   useResolvedTheme,
   useTheme,
-} from "@/components/common/hooks/use-theme";
+} from "@/components/common/hooks/storage/use-theme";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
-import { act, renderHook } from "../../../../test/intl";
+import { act, renderHook } from "../../../../../test/intl";
 
 // Storage, other tabs and the back-forward cache are proved in
 // storage-store.test.tsx; this file proves the theme's own rules.
