@@ -40,7 +40,7 @@ src/
   instrumentation*.ts  start Sentry on the server and in the browser; Next.js reads them from the src root
 prisma/           schema, migrations, seed
 scripts/          one-off database scripts
-.storybook/       Storybook: main.ts (framework, React Compiler pass), preview.tsx (theme on <html>, providers, a11y check, mocks of Server Actions); ADR 0026
+.storybook/       Storybook: main.ts (framework, React Compiler pass), preview.tsx (theme on <html>, providers, a11y check, mocks of Server Actions), storybook.lock (written by the Storybook CLI only); ADR 0026
 test/             shared test helpers: the providers of the app (app-providers.tsx), the test wrapper (intl.tsx), stubs
 context/          the rulebooks (architecture-rules.md, coding-standards.md), the current feature and the history
 docs/             this guide and audit reports

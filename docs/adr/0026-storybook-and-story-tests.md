@@ -32,8 +32,9 @@ The component tests (`dom`, jsdom) prove behaviour, but jsdom has no layout and 
 
 ## Amendment (2026-12-25, Storybook 11)
 
-All four packages (`storybook`, `@storybook/nextjs-vite`, `@storybook/addon-a11y`, `@storybook/addon-vitest`) are at 11.1.0; no story and no configuration changed. Their peer ranges allow only their own major, so they are uninstalled and installed together: Dependabot's group raised `storybook` alone and `npm ci` refused it.
+All four packages (`storybook`, `@storybook/nextjs-vite`, `@storybook/addon-a11y`, `@storybook/addon-vitest`) are at 11.1.0; no story and no setting changed. Their peer ranges allow only their own major, so they are uninstalled and installed together: Dependabot's group raised `storybook` alone and `npm ci` refused it.
 
-- The framework no longer installs `@joshwooding/vite-plugin-react-docgen-typescript`, so the accepted `glob` finding of "Consequences" is gone
+- The framework no longer installs `@joshwooding/vite-plugin-react-docgen-typescript`, so the `glob` finding accepted in "Consequences", the one through Storybook, is gone
 - The props in the Controls panel come from Storybook's own server-side docgen (`features.docgenServer`, on by default)
 - `storybook dev` no longer opens a browser by itself
+- Storybook writes `.storybook/storybook.lock` (its version, two dates and a checksum) when it is missing. It is committed as its header asks, and only the CLI edits it
