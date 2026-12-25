@@ -49,3 +49,10 @@ A GitHub account has no verified email in Auth.js's eyes either, so the stale-re
 ## Amendment (2026-11-24, feature 23)
 
 One deadline for all jobs let a slow one take the time of the ones after it. Each job now has its own `budgetMs` (5, 10, 10 and 20 seconds, 45 in all), and its deadline is the sum of the budgets up to its own, from the start of the run: what a job leaves over goes to the next ones, and one that overruns between two of its checks takes it from them. `purgeStaleRegistrations` checks its deadline before each user, not before each page of 100: one page of deletions could pass the 60 seconds of the function, and no job after it ran.
+
+## Amendment (2026-12-25, ADR 0040)
+
+A fifth job, `cancellation-declarations` (`billing/services/cancellation-declaration.ts`), runs second and finishes the § 312k declarations a lost instance or a failure left open. The budgets are now 5, 10, 8, 7 and 15 seconds, still 45 in all. It starts no declaration in the last 5 seconds of its time.
+
+- **Rule 4:** its read (`getDueDeclarationIds` in `billing/_internal/queries.ts`) and its purge (`purgeHandedOver`) span users; each row is then claimed and worked on by its id.
+- **Retention:** a finished declaration is deleted at once, one handed to the operator 30 days later (`billing/domain/declaration.ts`).

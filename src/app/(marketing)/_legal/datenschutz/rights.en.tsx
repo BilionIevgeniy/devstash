@@ -91,7 +91,7 @@ export const RIGHTS_EN: LegalSection[] = [
     heading: "Changes",
     body: (
       <p>
-        As of November 2026. If we change service providers or functions, we
+        As of December 2026. If we change service providers or functions, we
         update this notice.
       </p>
     ),

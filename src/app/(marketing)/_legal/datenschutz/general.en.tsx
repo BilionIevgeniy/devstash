@@ -68,11 +68,14 @@ export const GENERAL_EN: LegalSection[] = [
           <strong>Cancellation:</strong> when you cancel through “Verträge hier
           kündigen” without signing in, we process your name, email address and
           the type and reason of the cancellation to end the subscription of the
-          account with that address and to confirm the cancellation. We do not
-          keep the declaration in a table of its own; afterwards it exists only
-          in the confirmation emails and at Stripe. A cancellation for good
-          cause goes to our email address with its reason. Legal basis: Art. 6
-          (1) c GDPR (§ 312k BGB).
+          account with that address and to confirm the cancellation. We store
+          the declaration until it is carried out, normally for a few seconds,
+          and then delete it. If we cannot carry it out automatically, we finish
+          it by hand and delete it 30 days after it was handed over, even if the
+          account has been deleted in the meantime. Afterwards it exists only in
+          the emails about it and at Stripe. A cancellation for good cause goes
+          to our email address with its reason. Legal basis: Art. 6 (1) c GDPR
+          (§ 312k BGB).
         </li>
         <li>
           <strong>Security and abuse protection:</strong> we limit sign-ins,
