@@ -15,6 +15,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/vertraege-kuendigen" },
 };
 
+// Its Server Actions take this too, with the work after their answer: shorter
+// than the lease of a declaration (DECLARATION_LEASE_MS, ADR 0040).
+export const maxDuration = 60;
+
 // The one page of the legal group that reads the request (ADR 0032): the
 // session, so a signed-in user cancels their own contract without typing it.
 // The read sits under Suspense, so the title and the lead are the static

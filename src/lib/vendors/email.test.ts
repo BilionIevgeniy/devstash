@@ -41,7 +41,7 @@ describe("sendEmail", () => {
     expect(resend).toHaveBeenCalledWith("key");
     expect(send).toHaveBeenCalledExactlyOnceWith(
       { from: "DevStash <noreply@example.com>", ...EMAIL },
-      undefined,
+      { signal: expect.any(AbortSignal) },
     );
   });
 
@@ -50,9 +50,7 @@ describe("sendEmail", () => {
 
     expect(send).toHaveBeenCalledWith(
       expect.not.objectContaining({ idempotencyKey: "contract-1" }),
-      {
-        idempotencyKey: "contract-1",
-      },
+      expect.objectContaining({ idempotencyKey: "contract-1" }),
     );
   });
 

@@ -1,10 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  getUserIdByEmail: vi.fn(),
   getUserProfile: vi.fn(),
-  getLiveSubscriptionRef: vi.fn(),
-  getContractState: vi.fn(),
+  getContractSnapshot: vi.fn(),
   syncSubscription: vi.fn(),
   updateSubscription: vi.fn(),
   sendEmail: vi.fn(),
@@ -18,14 +16,10 @@ const { Unavailable } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/auth/queries", () => ({
-  getUserIdByEmail: mocks.getUserIdByEmail,
   getUserProfile: mocks.getUserProfile,
 }));
 vi.mock("@/features/billing/_internal/queries", () => ({
-  getLiveSubscriptionRef: mocks.getLiveSubscriptionRef,
-}));
-vi.mock("@/features/billing/queries", () => ({
-  getContractState: mocks.getContractState,
+  getContractSnapshot: mocks.getContractSnapshot,
 }));
 vi.mock("@/features/billing/_internal/services/subscription-sync", () => ({
   syncSubscription: mocks.syncSubscription,
@@ -44,35 +38,29 @@ vi.mock("@/lib/observability/logger", () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
 
-import {
-  cancelOwnSubscription,
-  processCancellationDeclaration,
-} from "@/features/billing/services/cancellation";
+import { cancelOwnSubscription } from "@/features/billing/services/cancellation";
 import { checkCancellationLimit } from "@/features/billing/services/cancellation-limits";
 import { OPERATOR } from "@/lib/legal/operator";
-import { logger } from "@/lib/observability/logger";
 
 const NOW = new Date("2026-11-18T10:00:00.000Z");
-const PERIOD_END = "2026-12-18T00:00:00.000Z";
-const DECLARATION = {
-  name: "Ada Lovelace",
-  email: "ada@example.com",
-  kind: "ordinary" as const,
+const LIVE = {
+  status: "active",
+  cancelAtPeriodEnd: false,
+  currentPeriodEnd: new Date("2026-12-18T00:00:00.000Z"),
+  stripeCustomerId: "cus_1",
+  stripeSubscriptionId: "sub_1",
+  withdrawalWaiverAt: null,
 };
+const ENDING = { ...LIVE, cancelAtPeriodEnd: true };
 const ALLOWED = { success: true, remaining: 1, reset: 0 };
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.getUserIdByEmail.mockResolvedValue("user-1");
   mocks.getUserProfile.mockResolvedValue({ email: "ada@example.com" });
-  mocks.getLiveSubscriptionRef.mockResolvedValue({
-    customerId: "cus_1",
-    subscriptionId: "sub_1",
-  });
   // Running before the cancellation, ending after it.
-  mocks.getContractState
-    .mockResolvedValueOnce({ status: "live", periodEnd: PERIOD_END })
-    .mockResolvedValue({ status: "cancelling", periodEnd: PERIOD_END });
+  mocks.getContractSnapshot
+    .mockResolvedValueOnce(LIVE)
+    .mockResolvedValue(ENDING);
   mocks.isRateLimitConfigured.mockReturnValue(true);
   mocks.sendEmail.mockResolvedValue({ success: true, data: null, error: null });
   mocks.consumeRateLimit.mockResolvedValue(ALLOWED);
@@ -93,10 +81,14 @@ describe("cancelOwnSubscription", () => {
       error: null,
       data: { declaredAt: NOW.toISOString() },
     });
-    expect(mocks.updateSubscription).toHaveBeenCalledWith("sub_1", {
-      cancel_at_period_end: true,
+    expect(mocks.updateSubscription).toHaveBeenCalledWith(
+      "sub_1",
+      { cancel_at_period_end: true },
+      { timeout: 5_000, maxNetworkRetries: 1 },
+    );
+    expect(mocks.syncSubscription).toHaveBeenCalledWith("cus_1", "sub_1", {
+      request: { timeout: 5_000, maxNetworkRetries: 1 },
     });
-    expect(mocks.syncSubscription).toHaveBeenCalledWith("cus_1", "sub_1");
     expect(mocks.sendEmail.mock.calls[0][0].to).toBe("ada@example.com");
     expect(mocks.sendEmail.mock.calls[0][0].text).toContain(
       "December 18, 2026",
@@ -105,9 +97,9 @@ describe("cancelOwnSubscription", () => {
 
   it("still confirms it when the sync after Stripe's answer fails", async () => {
     mocks.syncSubscription.mockRejectedValue(new Error("connection lost"));
-    mocks.getContractState
+    mocks.getContractSnapshot
       .mockReset()
-      .mockResolvedValueOnce({ status: "live", periodEnd: PERIOD_END })
+      .mockResolvedValueOnce(LIVE)
       .mockRejectedValue(new Error("connection lost"));
 
     const result = await cancelOwnSubscription(
@@ -124,10 +116,7 @@ describe("cancelOwnSubscription", () => {
   });
 
   it("refuses when no subscription runs", async () => {
-    mocks.getContractState.mockReset().mockResolvedValue({
-      status: "none",
-      periodEnd: null,
-    });
+    mocks.getContractSnapshot.mockReset().mockResolvedValue(null);
 
     const result = await cancelOwnSubscription(
       "user-1",
@@ -141,10 +130,7 @@ describe("cancelOwnSubscription", () => {
   });
 
   it("does nothing more for a contract that already ends", async () => {
-    mocks.getContractState.mockReset().mockResolvedValue({
-      status: "cancelling",
-      periodEnd: PERIOD_END,
-    });
+    mocks.getContractSnapshot.mockReset().mockResolvedValue(ENDING);
 
     const result = await cancelOwnSubscription(
       "user-1",
@@ -159,10 +145,7 @@ describe("cancelOwnSubscription", () => {
   });
 
   it("tells the operator about good cause on a contract already ending", async () => {
-    mocks.getContractState.mockReset().mockResolvedValue({
-      status: "cancelling",
-      periodEnd: PERIOD_END,
-    });
+    mocks.getContractSnapshot.mockReset().mockResolvedValue(ENDING);
 
     await cancelOwnSubscription(
       "user-1",
@@ -188,10 +171,7 @@ describe("cancelOwnSubscription", () => {
       );
 
     beforeEach(() => {
-      mocks.getContractState.mockReset().mockResolvedValue({
-        status: "cancelling",
-        periodEnd: PERIOD_END,
-      });
+      mocks.getContractSnapshot.mockReset().mockResolvedValue(ENDING);
     });
 
     it("fails when the operator's notice, its only carrier, does not go out", async () => {
@@ -292,104 +272,5 @@ describe("checkCancellationLimit", () => {
     await expect(
       checkCancellationLimit("a@b.c", null, NOW),
     ).resolves.toMatchObject({ success: true });
-  });
-});
-
-describe("processCancellationDeclaration", () => {
-  it("cancels the account's subscription and confirms to the address on file", async () => {
-    await processCancellationDeclaration(DECLARATION, "de", NOW);
-
-    expect(mocks.updateSubscription).toHaveBeenCalled();
-    expect(mocks.sendEmail.mock.calls[0][0].subject).toBe(
-      "Deine Kündigung von DevStash Pro",
-    );
-  });
-
-  it("does nothing for an address with no account", async () => {
-    mocks.getUserIdByEmail.mockResolvedValue(null);
-
-    await processCancellationDeclaration(DECLARATION, "en", NOW);
-
-    expect(mocks.updateSubscription).not.toHaveBeenCalled();
-    expect(mocks.sendEmail).not.toHaveBeenCalled();
-  });
-
-  it("sends nothing to an account with no running contract", async () => {
-    mocks.getContractState.mockReset().mockResolvedValue({
-      status: "none",
-      periodEnd: null,
-    });
-
-    await processCancellationDeclaration(DECLARATION, "en", NOW);
-
-    expect(mocks.updateSubscription).not.toHaveBeenCalled();
-    expect(mocks.sendEmail).not.toHaveBeenCalled();
-  });
-
-  it("never carries the visitor's words to the holder, only to the operator", async () => {
-    await processCancellationDeclaration(
-      {
-        ...DECLARATION,
-        kind: "extraordinary",
-        name: "Visit https://evil.test",
-        reason: "Sign in at https://evil.test",
-      },
-      "en",
-      NOW,
-    );
-
-    const [holder, operator] = mocks.sendEmail.mock.calls.map(
-      (call) => call[0],
-    );
-    expect(holder.text).not.toContain("evil.test");
-    expect(holder.html).not.toContain("evil.test");
-    expect(operator.to).toBe(OPERATOR.email);
-    expect(operator.text).toContain("Sign in at https://evil.test");
-  });
-
-  it("hands a failed declaration to the operator, never losing it", async () => {
-    mocks.updateSubscription.mockRejectedValue(new Error("Stripe is down"));
-
-    await expect(
-      processCancellationDeclaration(DECLARATION, "en", NOW),
-    ).rejects.toThrow("Stripe is down");
-
-    const notice = mocks.sendEmail.mock.calls[0][0];
-    expect(notice.to).toBe(OPERATOR.email);
-    expect(notice.text).toContain("ada@example.com");
-  });
-
-  it("reports an operator notice that did not go out", async () => {
-    mocks.updateSubscription.mockRejectedValue(new Error("Stripe is down"));
-    mocks.sendEmail.mockResolvedValue({
-      success: false,
-      data: null,
-      error: "emailSendFailed",
-    });
-
-    await expect(
-      processCancellationDeclaration(DECLARATION, "en", NOW),
-    ).rejects.toThrow();
-
-    expect(logger.error).toHaveBeenCalledWith(
-      "Notifying the operator failed",
-      expect.anything(),
-    );
-  });
-
-  it("tells the operator about good cause filed against a contract already ending", async () => {
-    mocks.getContractState.mockReset().mockResolvedValue({
-      status: "cancelling",
-      periodEnd: PERIOD_END,
-    });
-
-    await processCancellationDeclaration(
-      { ...DECLARATION, kind: "extraordinary", reason: "Moved" },
-      "en",
-      NOW,
-    );
-
-    expect(mocks.sendEmail).toHaveBeenCalledOnce();
-    expect(mocks.sendEmail.mock.calls[0][0].to).toBe(OPERATOR.email);
   });
 });

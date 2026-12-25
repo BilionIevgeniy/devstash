@@ -10,11 +10,11 @@ import {
   cancellationDeclarationSchema,
   ownCancellationSchema,
 } from "@/features/billing/schemas";
+import { cancelOwnSubscription } from "@/features/billing/services/cancellation";
 import {
-  cancelOwnSubscription,
+  acceptCancellationDeclaration,
   processCancellationDeclaration,
-} from "@/features/billing/services/cancellation";
-import { checkCancellationLimit } from "@/features/billing/services/cancellation-limits";
+} from "@/features/billing/services/cancellation-declaration";
 import { isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { fail, ok, type ActionResult } from "@/lib/errors/action-result";
 import { firstIssue } from "@/lib/errors/validation";
@@ -56,30 +56,33 @@ export async function cancelOwnContract(
   }
 }
 
-// § 312k BGB, signed out: the submission is the declaration. The answer is the
-// same whether or not the address has an account; the work runs in after(),
-// the one entry point with a second call (ADR 0032), so its timing says
-// nothing either.
+// § 312k BGB, signed out: the submission is the declaration. It is stored before
+// the answer, the same way for every address, and worked on in after(), the one
+// entry point with a second call (ADR 0032): the timing says nothing about an
+// account, and what a lost instance leaves open the daily cron finishes
+// (ADR 0040).
 export async function declareCancellation(
   input: unknown,
 ): Promise<DeclarationResult> {
   const parsed = cancellationDeclarationSchema.safeParse(input);
   if (!parsed.success) return firstIssue(parsed.error);
 
-  const declaredAt = new Date();
   try {
-    const limit = await checkCancellationLimit(
-      parsed.data.email,
+    const now = new Date();
+    const accepted = await acceptCancellationDeclaration(
+      parsed.data,
       getClientIp(await headers()),
-      declaredAt,
+      await requestLocale(),
+      now,
     );
-    if (!limit.success) return limit;
+    if (!accepted.success) return accepted;
+
+    after(() => processCancellationDeclaration(accepted.data.id, new Date()));
+    return ok({ declaredAt: now.toISOString() });
   } catch (error) {
-    await logger.error("Checking a cancellation's limits failed", { error });
+    await logger.error("Accepting a cancellation declaration failed", {
+      error,
+    });
     return fail("generic");
   }
-
-  const locale = await requestLocale();
-  after(() => processCancellationDeclaration(parsed.data, locale, declaredAt));
-  return ok({ declaredAt: declaredAt.toISOString() });
 }

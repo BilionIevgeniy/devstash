@@ -69,11 +69,14 @@ export const GENERAL_DE: LegalSection[] = [
           <strong>Kündigung:</strong> Wenn Sie über „Verträge hier kündigen“
           ohne Anmeldung kündigen, verarbeiten wir Name, E-Mail-Adresse, Art und
           Grund der Kündigung, um das Abonnement des Kontos zu dieser Adresse zu
-          beenden und die Kündigung zu bestätigen. Wir speichern die Erklärung
-          nicht in einer eigenen Tabelle; sie steht danach nur in den
-          Bestätigungs-E-Mails und bei Stripe. Eine außerordentliche Kündigung
-          geht mit ihrem Grund an unsere E-Mail-Adresse. Rechtsgrundlage: Art. 6
-          Abs. 1 lit. c DSGVO (§ 312k BGB).
+          beenden und die Kündigung zu bestätigen. Wir speichern die Erklärung,
+          bis sie ausgeführt ist, in der Regel wenige Sekunden, und löschen sie
+          dann. Lässt sie sich nicht automatisch ausführen, bearbeiten wir sie
+          von Hand und löschen sie 30 Tage nach der Übergabe, auch wenn das
+          Konto inzwischen gelöscht wurde. Danach steht sie nur in den E-Mails
+          dazu und bei Stripe. Eine außerordentliche Kündigung geht mit ihrem
+          Grund an unsere E-Mail-Adresse. Rechtsgrundlage: Art. 6 Abs. 1 lit. c
+          DSGVO (§ 312k BGB).
         </li>
         <li>
           <strong>Sicherheit und Missbrauchsschutz:</strong> Wir begrenzen
