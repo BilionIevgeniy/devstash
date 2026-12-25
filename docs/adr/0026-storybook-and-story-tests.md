@@ -29,3 +29,11 @@ The component tests (`dom`, jsdom) prove behaviour, but jsdom has no layout and 
 - A first run after a story imports a dependency Vite has not seen yet can fail once while Vite re-bundles; a run from an empty cache (CI) scans every story first and is not affected
 - Out on purpose: stories for every component, publishing Storybook, visual regression of components (feature 21 takes screenshots of pages), a design-system package. They are reconsidered when a second reader or consumer appears
 - Accepted: three moderate `npm audit` findings in a dev-only build dependency of the framework (`@joshwooding/vite-plugin-react-docgen-typescript` 0.7 → `glob` 13, GHSA-3g3m-2fjr-6pw4), with no fixed version in Storybook 10.6.7 (Watch in `context/todo-before-live.md`)
+
+## Amendment (2026-12-25, Storybook 11)
+
+All four packages (`storybook`, `@storybook/nextjs-vite`, `@storybook/addon-a11y`, `@storybook/addon-vitest`) are at 11.1.0; no story and no configuration changed. Their peer ranges allow only their own major, so they are uninstalled and installed together: Dependabot's group raised `storybook` alone and `npm ci` refused it.
+
+- The framework no longer installs `@joshwooding/vite-plugin-react-docgen-typescript`, so the accepted `glob` finding of "Consequences" is gone
+- The props in the Controls panel come from Storybook's own server-side docgen (`features.docgenServer`, on by default)
+- `storybook dev` no longer opens a browser by itself
