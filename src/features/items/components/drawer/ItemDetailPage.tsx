@@ -2,10 +2,12 @@
 import { useTranslations } from "next-intl";
 
 import { useParams, useRouter } from "next/navigation";
+import { startTransition } from "react";
 import { toast } from "sonner";
 
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { useRemountOnReveal } from "@/components/common/hooks/use-remount-on-reveal";
+import { useToastAfterCommit } from "@/components/common/hooks/use-toast-after-commit";
 import { systemTypeNameForSlug } from "@/features/item-types/domain/item-type";
 import { ItemDetailSkeleton } from "@/features/items/_internal/components/drawer/ItemDetailSkeleton";
 import { ItemDetailView } from "@/features/items/_internal/components/drawer/ItemDetailView";
@@ -42,6 +44,7 @@ export function ItemDetailPage({
   const router = useRouter();
   const errorText = useErrorText();
   const syncItems = useSyncItemQueries();
+  const queueToast = useToastAfterCommit();
   // Monaco's cleanup disposes the editor while the route is hidden, and it
   // does not come back on its own: the view mounts anew on return (ADR 0037).
   const revealKey = useRemountOnReveal();
@@ -62,8 +65,12 @@ export function ItemDetailPage({
     }
 
     await syncItems({ kind: "removed", id });
-    toast.success(t("deleted"));
-    router.replace(listHref);
+    // The toast waits for the list: it joins the navigation's transition and
+    // shows once this page has left the screen (useToastAfterCommit).
+    startTransition(() => {
+      router.replace(listHref);
+      queueToast(() => toast.success(t("deleted")));
+    });
     // The shared layout (the sidebar's counts) is not fetched again on a
     // navigation; the router runs this refresh after the replace, on the list.
     router.refresh();
