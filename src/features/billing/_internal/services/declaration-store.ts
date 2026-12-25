@@ -9,6 +9,10 @@ import {
 } from "@/features/billing/domain/declaration";
 import type { CancellationDeclarationInput } from "@/features/billing/schemas";
 import type { Locale } from "@/i18n/config";
+import {
+  LOCKED_TRANSACTION,
+  lockForTransaction,
+} from "@/lib/postgres/advisory-lock";
 import { prisma } from "@/lib/postgres/prisma";
 
 // The writes of a stored § 312k declaration (ADR 0040). They are scoped by the
@@ -93,26 +97,32 @@ export async function recordStep(
 
 // Of several declarations for one contract only one ended it and is confirmed:
 // the others lose their mark in the same transaction, so their next run finds a
-// contract already ending. The write needs the row's own mark, so two workers
-// at once cannot both win.
+// contract already ending. The write needs the row's own mark, so of two workers
+// at once only one wins; the other still holds its lease and goes on as for a
+// contract already ending. The lock keeps them from waiting for each other.
 export async function recordCancelled(
   row: DeclarationRow,
   periodEnd: Date | null,
 ): Promise<DeclarationRow> {
   const effect: DeclarationEffect = "cancelled";
   const { subscriptionId } = row;
-  await prisma.$transaction(async (tx) => {
+  const won = await prisma.$transaction(async (tx) => {
+    await lockForTransaction(tx, `cancellation:${subscriptionId}`);
     const { count } = await tx.cancellationDeclaration.updateMany({
       where: { ...held(row), subscriptionId },
       data: { effect, periodEnd },
     });
-    if (count === 0) throw new LeaseLostError();
+    if (count === 0) return false;
     await tx.cancellationDeclaration.updateMany({
       where: { subscriptionId, effect: null, id: { not: row.id } },
       data: { subscriptionId: null, userId: null, periodEnd: null },
     });
-  });
-  return { ...row, effect, periodEnd };
+    return true;
+  }, LOCKED_TRANSACTION);
+  if (won) return { ...row, effect, periodEnd };
+  // Throws when it was the lease that was lost, not the mark.
+  const already: DeclarationEffect = "already";
+  return recordStep(row, { userId: row.userId, effect: already, periodEnd });
 }
 
 /** A finished declaration is deleted: its emails and Stripe carry the rest. */

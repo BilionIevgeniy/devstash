@@ -22,7 +22,21 @@ const marked = { declaredAt: DECLARED_AT, subscriptionId: "sub_1" };
 describe("contractStep, first run", () => {
   it.each([
     ["no subscription row", null, "none"],
-    ["a status that is not Pro", { ...LIVE, status: "canceled" }, "none"],
+    [
+      "a contract over before the declaration",
+      {
+        ...LIVE,
+        status: "canceled",
+        stripeSubscriptionId: null,
+        currentPeriodEnd: new Date("2026-12-24T00:00:00.000Z"),
+      },
+      "none",
+    ],
+    [
+      "a contract that ended between the declaration and a late run",
+      { ...LIVE, status: "canceled", stripeSubscriptionId: null },
+      "already",
+    ],
     ["a running contract", LIVE, "cancel"],
     ["a contract already ending", ENDING, "already"],
     [

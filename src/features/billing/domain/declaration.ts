@@ -72,9 +72,16 @@ export function contractStep(
   if (declaration.subscriptionId) {
     return resumedStep(declaration.subscriptionId, contract);
   }
+  const { declaredAt } = declaration;
+  if (!contract || isOrderedAfter(contract, declaredAt)) return "none";
   const { status } = contractStateFor(contract);
-  if (!contract || status === "none") return "none";
-  if (isOrderedAfter(contract, declaration.declaredAt)) return "none";
+  if (status === "none") {
+    // Over by now, but its term ran on after the declaration: it was made in
+    // time, so a good cause still reaches the operator.
+    const { currentPeriodEnd } = contract;
+    const ranOn = currentPeriodEnd !== null && currentPeriodEnd > declaredAt;
+    return ranOn ? "already" : "none";
+  }
   return status === "cancelling" ? "already" : "cancel";
 }
 

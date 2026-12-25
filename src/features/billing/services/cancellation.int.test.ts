@@ -51,7 +51,7 @@ describe("cancelOwnSubscription", () => {
     expect(update).toHaveBeenCalledWith(
       "sub_test_pro",
       { cancel_at_period_end: true },
-      undefined,
+      { timeout: 5_000, maxNetworkRetries: 1 },
     );
     expect((await getContractState(t.b.userId)).status).toBe("cancelling");
   });

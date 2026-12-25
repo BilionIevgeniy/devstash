@@ -84,9 +84,11 @@ describe("cancelOwnSubscription", () => {
     expect(mocks.updateSubscription).toHaveBeenCalledWith(
       "sub_1",
       { cancel_at_period_end: true },
-      undefined,
+      { timeout: 5_000, maxNetworkRetries: 1 },
     );
-    expect(mocks.syncSubscription).toHaveBeenCalledWith("cus_1", "sub_1", {});
+    expect(mocks.syncSubscription).toHaveBeenCalledWith("cus_1", "sub_1", {
+      request: { timeout: 5_000, maxNetworkRetries: 1 },
+    });
     expect(mocks.sendEmail.mock.calls[0][0].to).toBe("ada@example.com");
     expect(mocks.sendEmail.mock.calls[0][0].text).toContain(
       "December 18, 2026",

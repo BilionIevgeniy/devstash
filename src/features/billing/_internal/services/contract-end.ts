@@ -13,6 +13,14 @@ import { logger } from "@/lib/observability/logger";
 import { sendEmail } from "@/lib/vendors/email";
 import { getStripe, type StripeRequestOptions } from "@/lib/vendors/stripe";
 
+// The SDK waits 80 seconds a call, longer than the 60 the page's functions
+// live: a stalled call must end in time for its caller to report it. With the
+// sync's read and one retry each this is 20 seconds at most.
+export const PAGE_REQUEST: StripeRequestOptions = {
+  timeout: 5_000,
+  maxNetworkRetries: 1,
+};
+
 /** The subscription to end, with the end of its term as the row had it. */
 export interface EndingContract {
   userId: string;
@@ -27,7 +35,7 @@ export interface EndingContract {
 // (ADR 0032). Asking Stripe twice changes nothing.
 export async function endWithTerm(
   contract: EndingContract,
-  request?: StripeRequestOptions,
+  request: StripeRequestOptions = PAGE_REQUEST,
 ): Promise<Date | null> {
   await getStripe().subscriptions.update(
     contract.subscriptionId,
@@ -43,7 +51,7 @@ export async function endWithTerm(
 // when the row names another subscription by now.
 async function syncedPeriodEnd(
   { userId, customerId, subscriptionId, periodEnd }: EndingContract,
-  request?: StripeRequestOptions,
+  request: StripeRequestOptions,
 ): Promise<Date | null> {
   try {
     await syncSubscription(customerId, subscriptionId, { request });

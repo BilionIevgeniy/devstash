@@ -221,6 +221,27 @@ describe("processCancellationDeclaration", () => {
     expect(sendEmail).toHaveBeenCalledOnce();
   });
 
+  it("confirms once when two declarations for one contract run at once", async () => {
+    const { update } = fakeStripe();
+    const answer = Promise.withResolvers<object>();
+    update.mockReturnValue(answer.promise);
+    const ids = [
+      await declare(t.b.email),
+      await declare(t.b.email, forGoodCause),
+    ];
+
+    const running = ids.map((id) =>
+      processCancellationDeclaration(id, new Date()),
+    );
+    // Both have written their mark and wait for Stripe.
+    await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    answer.resolve({});
+
+    expect(await Promise.all(running)).toEqual(["finished", "finished"]);
+    expect(recipients().sort()).toEqual([OPERATOR.email, t.b.email].sort());
+    expect(await rows()).toEqual([]);
+  });
+
   it("lets a worker that lost its lease write nothing", async () => {
     const id = await declare(t.b.email);
     const start = new Date();
@@ -312,6 +333,24 @@ describe("finishDeclarations", () => {
 
     expect(report.counts.finished).toBe(3);
     expect(recipients()).toEqual([t.b.email]);
+  });
+
+  it("still tells the operator when the contract ended before the late run", async () => {
+    fakeStripe();
+    await declare(t.b.email, forGoodCause);
+    await prisma.subscription.update({
+      where: { userId: t.b.userId },
+      data: {
+        status: "canceled",
+        stripeSubscriptionId: null,
+        currentPeriodEnd: new Date("2026-12-26T00:00:00.000Z"),
+      },
+    });
+
+    await runCron();
+
+    expect(recipients()).toEqual([OPERATOR.email]);
+    expect(await rows()).toEqual([]);
   });
 
   it("leaves a row somebody works on alone", async () => {

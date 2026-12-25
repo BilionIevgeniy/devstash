@@ -12,6 +12,7 @@ import {
   confirmToHolder,
   endWithTerm,
   notifyOperator,
+  PAGE_REQUEST,
 } from "@/features/billing/_internal/services/contract-end";
 import {
   claimDeclaration,
@@ -36,9 +37,7 @@ import type { CronContext, CronJobReport } from "@/lib/http/cron";
 import { logger } from "@/lib/observability/logger";
 import type { StripeRequestOptions } from "@/lib/vendors/stripe";
 
-// The SDK waits 80 seconds, longer than the function lives. After the answer
-// there is time for one retry of a short failure; the cron shares its minute.
-const AFTER_REQUEST = { timeout: 5_000, maxNetworkRetries: 1 };
+// No retry, unlike PAGE_REQUEST: the cron's jobs share one minute.
 const CRON_REQUEST = { timeout: 5_000, maxNetworkRetries: 0 };
 // The cron starts no declaration in the last part of its time: one takes a few
 // calls to Stripe and to the email vendor.
@@ -172,7 +171,13 @@ async function handOver(claimed: DeclarationRow): Promise<DeclarationOutcome> {
     },
     idempotencyKey: `cancellation/${row.id}/hand-over`,
   });
-  if (!isSent) return "failed";
+  if (!isSent) {
+    // Tried again every day with no end, so this is where it is seen.
+    await logger.error("Handing over a cancellation declaration failed", {
+      declarationId: row.id,
+    });
+    return "failed";
+  }
   await recordStep(claimed, { handedOverAt: new Date() });
   return "handedOver";
 }
@@ -185,6 +190,9 @@ async function work(
   if (row.attempts <= DECLARATION_MAX_ATTEMPTS) {
     try {
       if (await runSteps(row, request)) return "finished";
+      await logger.error("A cancellation declaration has an email left", {
+        declarationId: row.id,
+      });
     } catch (error) {
       if (error instanceof LeaseLostError) throw error;
       await logger.error("Processing a cancellation declaration failed", {
@@ -203,7 +211,7 @@ async function work(
 export async function processCancellationDeclaration(
   id: string,
   now: Date,
-  request: StripeRequestOptions = AFTER_REQUEST,
+  request: StripeRequestOptions = PAGE_REQUEST,
 ): Promise<DeclarationOutcome> {
   try {
     const row = await claimDeclaration(id, now);
