@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { deleteExpiredTokens } = vi.hoisted(() => ({
-  deleteExpiredTokens: vi.fn(),
-}));
+const { deleteExpiredTokens, finishDeclarations, reconcileSubscriptions } =
+  vi.hoisted(() => ({
+    deleteExpiredTokens: vi.fn(),
+    finishDeclarations: vi.fn(),
+    reconcileSubscriptions: vi.fn(),
+  }));
 vi.mock("@/features/auth/services/retention", () => ({ deleteExpiredTokens }));
 vi.mock("@/features/account/services/retention", () => ({
   purgeStaleRegistrations: vi.fn(async () => ({
@@ -16,17 +19,17 @@ vi.mock("@/features/items/services/upload-sweep", () => ({
     stoppedEarly: false,
   })),
 }));
+vi.mock("@/features/billing/services/cancellation-declaration", () => ({
+  finishDeclarations,
+}));
 vi.mock("@/features/billing/services/reconciliation", () => ({
-  reconcileSubscriptions: vi.fn(async () => ({
-    counts: { checked: 1, corrected: 0, missingRow: 0 },
-    stoppedEarly: false,
-  })),
+  reconcileSubscriptions,
 }));
 vi.mock("@/lib/observability/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(async () => {}) },
 }));
 
-import { GET } from "@/app/api/cron/daily/route";
+import { GET, maxDuration } from "@/app/api/cron/daily/route";
 
 const SECRET = "a-cron-secret-of-32-characters-x";
 
@@ -43,6 +46,14 @@ describe("GET /api/cron/daily", () => {
     vi.clearAllMocks();
     vi.stubEnv("CRON_SECRET", SECRET);
     deleteExpiredTokens.mockResolvedValue({ deleted: 3 });
+    finishDeclarations.mockResolvedValue({
+      counts: { finished: 1 },
+      stoppedEarly: false,
+    });
+    reconcileSubscriptions.mockResolvedValue({
+      counts: { checked: 1, corrected: 0, missingRow: 0 },
+      stoppedEarly: false,
+    });
   });
 
   afterEach(() => {
@@ -75,6 +86,14 @@ describe("GET /api/cron/daily", () => {
         },
       },
     });
+  });
+
+  it("plans 45 seconds in all, 15 below its maxDuration", async () => {
+    await call(`Bearer ${SECRET}`);
+
+    const [{ now, deadline }] = reconcileSubscriptions.mock.calls[0];
+    expect(deadline - now.getTime()).toBe(45_000);
+    expect(maxDuration).toBe(60);
   });
 
   it("answers 500 when a job failed, so the run shows as failed", async () => {

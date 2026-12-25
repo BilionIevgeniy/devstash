@@ -25,6 +25,7 @@ vi.mock("@/lib/vendors/rate-limit", () => {
   const allowed = async () => ({ success: true, remaining: 99, reset: 0 });
   return {
     RateLimitUnavailableError,
+    isRateLimitConfigured: vi.fn(() => true),
     consumeRateLimit: vi.fn(allowed),
     consumeIpRateLimit: vi.fn(allowed),
     resetRateLimit: vi.fn(async () => {}),

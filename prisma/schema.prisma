@@ -67,6 +67,37 @@ model Subscription {
   updatedAt DateTime @updatedAt
 }
 
+// A signed-out § 312k BGB declaration, stored before its answer and deleted once
+// it is finished (ADR 0040). Not related to User: the address may have no
+// account, and a declaration outlives the account it names.
+model CancellationDeclaration {
+  id         String   @id @default(cuid())
+  email      String
+  name       String
+  kind       String
+  // Only for a cancellation for good cause: the operator decides on it.
+  reason     String?
+  locale     String
+  declaredAt DateTime
+
+  // Who works on the row: nobody else takes it before leaseUntil.
+  attempts   Int       @default(0)
+  leaseUntil DateTime?
+
+  // The steps. userId and subscriptionId are written before the call to Stripe:
+  // a later run knows from them that the call may have happened.
+  userId             String?
+  subscriptionId     String?
+  effect             String?
+  periodEnd          DateTime?
+  confirmedAt        DateTime?
+  operatorNotifiedAt DateTime?
+  handedOverAt       DateTime?
+
+  @@index([declaredAt])
+  @@index([subscriptionId])
+}
+
 model Account {
   id                String  @id @default(cuid())
   userId            String

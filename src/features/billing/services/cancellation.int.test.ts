@@ -6,15 +6,12 @@ import {
 import { snapshotTenant } from "../../../../test/integration/snapshot";
 import { getUserIdByEmail } from "@/features/auth/queries";
 import { getContractState } from "@/features/billing/queries";
-import {
-  cancelOwnSubscription,
-  processCancellationDeclaration,
-} from "@/features/billing/services/cancellation";
+import { cancelOwnSubscription } from "@/features/billing/services/cancellation";
 import { getStripe } from "@/lib/vendors/stripe";
 
 // Stripe is mocked; the rows are real. A cancellation picks its subscription
-// from the caller's own row (signed in) or the account of the given email
-// (signed out), and must never reach another user's.
+// from the caller's own row and must never reach another user's; the signed-out
+// declaration has its own file (cancellation-declaration.int.test.ts).
 let t: Tenants;
 const NOW = new Date("2026-11-18T10:00:00.000Z");
 
@@ -51,9 +48,11 @@ describe("cancelOwnSubscription", () => {
     );
 
     expect(result.success).toBe(true);
-    expect(update).toHaveBeenCalledWith("sub_test_pro", {
-      cancel_at_period_end: true,
-    });
+    expect(update).toHaveBeenCalledWith(
+      "sub_test_pro",
+      { cancel_at_period_end: true },
+      undefined,
+    );
     expect((await getContractState(t.b.userId)).status).toBe("cancelling");
   });
 
@@ -69,22 +68,6 @@ describe("cancelOwnSubscription", () => {
     );
 
     expect(result.error).toBe("noLiveContract");
-    expect(update).not.toHaveBeenCalled();
-    expect(await snapshotTenant(t.b.userId)).toEqual(before);
-  });
-});
-
-describe("processCancellationDeclaration", () => {
-  it("cancels only the subscription of the given address", async () => {
-    const { update } = stripeWith();
-    const before = await snapshotTenant(t.b.userId);
-
-    await processCancellationDeclaration(
-      { name: "A", email: t.a.email, kind: "ordinary" },
-      "en",
-      NOW,
-    );
-
     expect(update).not.toHaveBeenCalled();
     expect(await snapshotTenant(t.b.userId)).toEqual(before);
   });
