@@ -5,6 +5,7 @@ import {
   DOMAIN_IMPURE_GLOBALS,
   IMPURE_DOMAIN_MESSAGE,
   NO_TSX_IN_HOOKS_MESSAGE,
+  RAW_TEXT_IN_SCHEMA_MESSAGE,
 } from "./eslint.config.mjs";
 
 // The guards of eslint.config.mjs that are a glob over a folder: a glob that
@@ -180,3 +181,32 @@ describe.each(HOOK_FOLDERS)("hooks in %s", (folder) => {
     expect(reports).toEqual([]);
   });
 });
+
+describe.each(["src/features/items", "src/features/items/_internal"])(
+  "schemas in %s",
+  (folder) => {
+    const file = `${folder}/schemas.ts`;
+
+    it.each([
+      ["z.string", "z.string().trim()"],
+      ["z.string over two lines", "z\n  .string()"],
+      ["z.coerce.string", "z.coerce.string()"],
+    ])("refuse %s", async (_what, schema) => {
+      const reports = await lint(
+        file,
+        `import { z } from "zod";\n\nexport const probe = ${schema};\n`,
+      );
+      expect(reports).toEqual([
+        { rule: "no-restricted-syntax", message: RAW_TEXT_IN_SCHEMA_MESSAGE },
+      ]);
+    });
+
+    it("allow a text that says whether it is stored", async () => {
+      const reports = await lint(
+        file,
+        'import { storedText, unstoredText } from "@/lib/stored-text";\n\nexport const probe = [storedText("titleRequired").trim(), unstoredText()];\n',
+      );
+      expect(reports).toEqual([]);
+    });
+  },
+);

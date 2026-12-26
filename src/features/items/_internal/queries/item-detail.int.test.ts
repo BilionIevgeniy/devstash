@@ -33,6 +33,10 @@ describe("reads of one item by id", () => {
     await expect(
       getItemDetailOfType(t.a.userId, t.b.items.note, "notes"),
     ).resolves.toBeNull();
+    // A slug Postgres cannot hold names no type instead of failing the query.
+    await expect(
+      getItemDetailOfType(t.b.userId, t.b.items.note, "no\u0000tes"),
+    ).resolves.toBeNull();
   });
 
   it("getItemFileKey, the read before a delete", async () => {

@@ -3,6 +3,7 @@
   "serverError": "Something went wrong",
   "invalidInput": "Invalid input",
   "invalidRequest": "Invalid request",
+  "textHasNul": "This text contains a character that can't be saved (NUL). Remove it and try again.",
   "invalidSignature": "Invalid signature",
   "signedOut": "You need to be signed in",
   "unauthorized": "Unauthorized",

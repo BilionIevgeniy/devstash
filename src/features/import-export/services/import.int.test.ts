@@ -213,3 +213,40 @@ describe("across tenants", () => {
     expect(await snapshotTenant(t.a.userId)).toEqual(before);
   });
 });
+
+// Postgres refuses U+0000, and the batch reads by title and by name run before
+// the first create: such a record must be refused before them (ADR 0020).
+describe("a record with a text Postgres cannot hold", () => {
+  const refused = [
+    { title: expect.any(String), reason: { error: "textHasNul" } },
+  ];
+
+  it("fails alone among the items", async () => {
+    const result = await importUserItems(t.b.userId, [
+      { type: "note", title: "Bad\u0000title", content: "a" },
+      { type: "note", title: "Bad content", content: "a\u0000b" },
+      { type: "note", title: "Good after bad", content: "a" },
+    ]);
+    expect(result).toMatchObject({
+      status: "ok",
+      data: { created: 1, failed: [...refused, ...refused] },
+    });
+  });
+
+  it("fails alone among the collections and the types", async () => {
+    await expect(
+      importUserCollections(t.b.userId, [
+        { id: "c1", name: "Bad\u0000name" },
+        { id: "c2", name: "Good collection" },
+      ]),
+    ).resolves.toMatchObject({
+      status: "ok",
+      data: { summary: { created: 1, failed: refused } },
+    });
+    await expect(
+      importUserTypes(t.b.userId, [
+        { name: "Bad\u0000type", icon: "Code", color: "#3b82f6" },
+      ]),
+    ).resolves.toMatchObject({ status: "ok", data: { failed: refused } });
+  });
+});

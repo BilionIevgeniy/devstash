@@ -8,6 +8,7 @@ import {
 import type { ItemDetailRecord } from "@/features/items/types";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/postgres/prisma";
+import { isStorableText } from "@/lib/utils";
 
 // The reads of one item that hand out the object key, which never leaves the
 // server.
@@ -65,6 +66,8 @@ export async function getItemDetailOfType(
   id: string,
   typeSlug: string,
 ): Promise<ItemDetailRecord | null> {
+  // The slug is the URL's own text; one Postgres cannot hold names no type.
+  if (!isStorableText(typeSlug)) return null;
   const item = await prisma.item.findFirst({
     where: { id, userId, type: { slug: typeSlug } },
     select: itemDetailSelect,

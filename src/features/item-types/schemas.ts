@@ -6,11 +6,11 @@ import {
   TYPE_ICON_NAMES,
   TYPE_NAME_MAX,
 } from "@/features/item-types/domain/custom-type";
+import { storedText } from "@/lib/stored-text";
 
 export const customTypeIdSchema = z.cuid2("invalidTypeId");
 
-const typeName = z
-  .string("typeNameRequired")
+const typeName = storedText("typeNameRequired")
   .trim()
   .min(1, "typeNameRequired")
   .max(TYPE_NAME_MAX, "typeNameTooLong")

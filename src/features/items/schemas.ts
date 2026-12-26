@@ -33,6 +33,7 @@ import {
 import { PINNED_ITEM_SORTS } from "@/features/items/domain/list/pinned-items";
 import type { ErrorCode } from "@/i18n/error-codes";
 import { parsePage } from "@/lib/pagination";
+import { storedText, unstoredText } from "@/lib/stored-text";
 
 // One code per kind: the kind is a word inside the sentence.
 const UPLOAD_FIRST = {
@@ -59,8 +60,7 @@ function emptyToNull(value: string): string | null {
 }
 
 function optionalText(max: number, message: ErrorCode) {
-  return z
-    .string()
+  return storedText()
     .trim()
     .max(max, message)
     .transform(emptyToNull)
@@ -69,8 +69,7 @@ function optionalText(max: number, message: ErrorCode) {
 }
 
 // Not trimmed: leading whitespace is part of code. Only a blank field is null.
-const optionalContent = z
-  .string()
+const optionalContent = storedText()
   .max(CONTENT_MAX, "contentTooLong")
   .transform((value) => (value.trim() === "" ? null : value))
   .nullable()
@@ -78,13 +77,11 @@ const optionalContent = z
 
 // A whole new content, such as an accepted AI rewrite: never blank, since it
 // replaces what the user wrote.
-export const itemContentSchema = z
-  .string("invalidContent")
+export const itemContentSchema = storedText("invalidContent")
   .max(CONTENT_MAX, "contentTooLong")
   .refine((value) => value.trim() !== "", "contentEmpty");
 
-const optionalUrl = z
-  .string()
+const optionalUrl = storedText()
   .trim()
   .max(URL_MAX, "urlTooLong")
   .transform(emptyToNull)
@@ -94,14 +91,14 @@ const optionalUrl = z
 
 // Counted after duplicates are dropped, so a tag typed twice is not refused.
 const tagList = z
-  .array(z.string().trim().min(1, "tagEmpty").max(TAG_MAX, "tagTooLong"))
+  .array(storedText().trim().min(1, "tagEmpty").max(TAG_MAX, "tagTooLong"))
   .transform((tags) => [...new Set(tags)])
-  .pipe(z.array(z.string()).max(TAGS_MAX, "tooManyTags"));
+  .pipe(z.array(unstoredText()).max(TAGS_MAX, "tooManyTags"));
 
 const collectionIdList = z
   .array(z.cuid2("invalidCollectionId"))
   .transform((ids) => [...new Set(ids)])
-  .pipe(z.array(z.string()).max(COLLECTIONS_MAX, "tooManyCollections"));
+  .pipe(z.array(unstoredText()).max(COLLECTIONS_MAX, "tooManyCollections"));
 
 // What a save claims came from the AI unchanged (ADR 0027). Trusted: it can
 // mark only the caller's own item; the service keeps a claim only on a value
@@ -111,7 +108,7 @@ const aiGeneratedClaimsSchema = z
     description: z.boolean("invalidRequest").default(false),
     content: z.boolean("invalidRequest").default(false),
     tags: z
-      .array(z.string("invalidRequest").trim().max(TAG_MAX, "invalidRequest"))
+      .array(storedText("invalidRequest").trim().max(TAG_MAX, "invalidRequest"))
       .max(TAGS_MAX, "invalidRequest")
       .default([]),
   })
@@ -120,8 +117,7 @@ const aiGeneratedClaimsSchema = z
 // A field left out is not changed; null clears it. The tags and the collections
 // are always sent and replace the old ones as a whole.
 export const updateItemSchema = z.object({
-  title: z
-    .string()
+  title: storedText()
     .trim()
     .min(1, "titleRequired")
     .max(TITLE_MAX, "titleTooLong"),
@@ -140,9 +136,8 @@ export type UpdateItemInput = z.infer<typeof updateItemSchema>;
 // had. The service confirms the object itself; the name is shown and goes
 // into the download header, so it is bounded here.
 const uploadedFile = z.object({
-  key: z.string().min(1).max(512),
-  name: z
-    .string()
+  key: storedText().min(1).max(512),
+  name: storedText()
     .trim()
     .min(1, "fileNameRequired")
     .max(FILE_NAME_MAX, "fileNameTooLong"),
@@ -155,8 +150,7 @@ export const createItemSchema = updateItemSchema
   .extend({
     // A system type's name or one of the caller's custom types; the service
     // finds which, and refuses another user's (getUserItemTypeByName).
-    typeName: z
-      .string("chooseItemType")
+    typeName: storedText("chooseItemType")
       .trim()
       .min(1, "chooseItemType")
       .max(TYPE_NAME_MAX, "chooseItemType"),
@@ -209,8 +203,7 @@ const itemListSortSchema = z
 
 // Only the shape is checked. A well-formed tag the user has no item with still
 // filters, and the page says that nothing matches.
-const listTagSchema = z
-  .string()
+const listTagSchema = storedText()
   .trim()
   .min(1)
   .max(TAG_MAX)
@@ -236,8 +229,7 @@ export const pinnedItemSortSchema = z.enum(PINNED_ITEM_SORTS).catch("newest");
 // The query of a next page of /favorites or of a /pinned group (ADR 0025).
 // The sort falls back to the default like the page's URL does; a cursor that
 // was not made for that sort is refused (400), never sent to the database.
-const cursorTextSchema = z
-  .string("invalidRequest")
+const cursorTextSchema = unstoredText("invalidRequest")
   .max(2048, "invalidRequest")
   .optional();
 
@@ -253,8 +245,7 @@ export const favoritePageQuerySchema = z
 
 export const pinnedPageQuerySchema = z
   .object({
-    typeId: z
-      .string("invalidRequest")
+    typeId: storedText("invalidRequest")
       .min(1, "invalidRequest")
       .max(64, "invalidRequest"),
     sort: pinnedItemSortSchema,

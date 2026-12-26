@@ -373,6 +373,12 @@ const restrictSyntax = (selectors = [], message = "") => [
   ...selectors.map((selector) => ({ selector, message })),
 ];
 
+// A text in a schema says whether Postgres stores or compares it: past the
+// schema, U+0000 is a query that throws. lib/pagination.ts reads a text too, but
+// hands on a number.
+export const RAW_TEXT_IN_SCHEMA_MESSAGE =
+  "Use storedText() for text that reaches Postgres, unstoredText() for any other (@/lib/stored-text).";
+
 // Size limits ("Size limits" in context/coding-standards.md), counted without
 // blank lines and comments. UI code (components with their hooks, pages) gets
 // 80 lines per function, since JSX is long but flat; every other role gets 50.
@@ -540,6 +546,18 @@ const eslintConfig = defineConfig([
           "MemberExpression[object.name='Prisma'][property.name='raw']",
         ],
         "A raw read file only reads, through the prisma.$queryRaw tagged template (ADR 0018, ADR 0031).",
+      ),
+    },
+  },
+  {
+    files: ["src/features/**/schemas.ts"],
+    rules: {
+      "no-restricted-syntax": restrictSyntax(
+        [
+          "CallExpression[callee.property.name='string'][callee.object.name='z']",
+          "CallExpression[callee.property.name='string'][callee.object.property.name='coerce']",
+        ],
+        RAW_TEXT_IN_SCHEMA_MESSAGE,
       ),
     },
   },

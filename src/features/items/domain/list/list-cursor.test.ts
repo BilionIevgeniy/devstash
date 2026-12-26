@@ -122,6 +122,7 @@ describe("decodeListCursor with a tampered cursor", () => {
     ["no sort", encode('{"v":["a"]}')],
     ["a sort that is no text", encode('{"s":5,"v":["a"]}')],
     ["no values", encode('{"s":"newest"}')],
+    ["a text Postgres cannot hold", encodeListCursor("newest", ["a\u0000"])],
     ["values that are no list", encode('{"s":"newest","v":"a"}')],
   ])("refuses %s", (_what, cursor) => {
     expect(decodeListCursor(cursor, "newest", ["text"])).toBeNull();

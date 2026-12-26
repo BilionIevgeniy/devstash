@@ -24,6 +24,7 @@ import {
 import { toErrorRef, type ErrorCode, type ErrorRef } from "@/i18n/error-codes";
 import { fail, type Failure } from "@/lib/errors/action-result";
 import { firstIssue } from "@/lib/errors/validation";
+import { unstoredText } from "@/lib/stored-text";
 
 const UNSUPPORTED_VERSION = "unsupportedExportVersion" satisfies ErrorCode;
 const NOT_AN_EXPORT = "notAnExport" satisfies ErrorCode;
@@ -78,8 +79,7 @@ export const importBatchSchema = z
   .max(IMPORT_BATCH_MAX_RECORDS, "invalidImportBatch");
 
 const importedCollectionSchema = createCollectionSchema.extend({
-  id: z
-    .string("collectionHasNoId")
+  id: unstoredText("collectionHasNoId")
     .min(1, "collectionHasNoId")
     .max(100, "collectionHasNoId"),
 });

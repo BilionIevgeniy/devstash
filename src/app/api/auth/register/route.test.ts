@@ -69,6 +69,21 @@ describe("POST /api/auth/register", () => {
     );
   });
 
+  // Past the schema a new address would throw at the insert (500) and an
+  // existing one would not (201): the difference names who has an account.
+  it("refuses a name Postgres cannot store before it looks at the address", async () => {
+    const response = await call({ ...INPUT, name: "A\u0000da" });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      success: false,
+      data: null,
+      error: "textHasNul",
+    });
+    expect(consumeIpRateLimit).not.toHaveBeenCalled();
+    expect(registerAccount).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["no JSON", "{"],
     ["a short password", { ...INPUT, password: "x", confirmPassword: "x" }],
