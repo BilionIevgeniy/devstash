@@ -6,11 +6,14 @@ import {
   CANCELLATION_NAME_MAX,
   CANCELLATION_REASON_MAX,
 } from "@/features/billing/domain/cancellation";
+import { storedText, unstoredText } from "@/lib/stored-text";
 
 export const planSchema = z.enum(["monthly", "yearly"]);
 export type Plan = z.infer<typeof planSchema>;
 
-export const checkoutSessionIdSchema = z.string().startsWith("cs_").max(255);
+export const checkoutSessionIdSchema = unstoredText()
+  .startsWith("cs_")
+  .max(255);
 
 // The order step (ADR 0032): an order is refused unless the terms and the
 // § 356 (5) BGB consent were both ticked.
@@ -21,7 +24,7 @@ export const checkoutOrderSchema = z.object({
 });
 const cancellationFields = {
   kind: z.enum(CANCELLATION_KINDS),
-  reason: z.string().trim().max(CANCELLATION_REASON_MAX).optional(),
+  reason: storedText().trim().max(CANCELLATION_REASON_MAX).optional(),
 };
 
 // § 312k (2) BGB: a cancellation for good cause states its reason.
@@ -48,8 +51,7 @@ export type OwnCancellationInput = z.infer<typeof ownCancellationSchema>;
 export const cancellationDeclarationSchema = z
   .object({
     ...cancellationFields,
-    name: z
-      .string()
+    name: storedText()
       .trim()
       .min(1, "cancellationNameRequired")
       .max(CANCELLATION_NAME_MAX),

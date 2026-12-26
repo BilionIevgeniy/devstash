@@ -359,6 +359,7 @@ describe("parseItemListParams", () => {
       DEFAULTS,
     );
     expect(parseItemListParams({ tag: "   ", page: "0" })).toEqual(DEFAULTS);
+    expect(parseItemListParams({ tag: "a\u0000" })).toEqual(DEFAULTS);
     expect(parseItemListParams({ tag: "x".repeat(TAG_MAX + 1) })).toEqual(
       DEFAULTS,
     );
@@ -494,5 +495,16 @@ describe("the limits of an upload and of the AI claims", () => {
     expect(
       pinnedPageQuerySchema.safeParse({ typeId: "", sort: "newest" }).success,
     ).toBe(false);
+  });
+});
+
+describe("pinnedPageQuerySchema", () => {
+  it("refuses a type id Postgres cannot hold", () => {
+    expect(pinnedPageQuerySchema.safeParse({ typeId: "t1" }).success).toBe(
+      true,
+    );
+    expect(pinnedPageQuerySchema.safeParse({ typeId: "\u0000" }).success).toBe(
+      false,
+    );
   });
 });

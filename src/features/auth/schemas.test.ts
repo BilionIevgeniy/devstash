@@ -50,6 +50,12 @@ describe("emailSchema", () => {
     },
   );
 
+  // The email is unstoredText: the format is what keeps U+0000 from Postgres.
+  it("rejects U+0000 as an invalid address", () => {
+    const result = emailSchema.safeParse("a\u0000b@example.com");
+    expect(messagesAt(result, "")).toContain("invalidEmail");
+  });
+
   it("rejects an address longer than SMTP can deliver to", () => {
     const local = "a".repeat(64);
     const domain = `${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(63)}.dev`;

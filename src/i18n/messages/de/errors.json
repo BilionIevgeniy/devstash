@@ -3,6 +3,7 @@
   "serverError": "Etwas ist schiefgelaufen",
   "invalidInput": "Ungültige Eingabe",
   "invalidRequest": "Ungültige Anfrage",
+  "textHasNul": "Dieser Text enthält ein Zeichen, das nicht gespeichert werden kann (NUL). Entferne es und versuche es erneut.",
   "invalidSignature": "Ungültige Signatur",
   "signedOut": "Du musst angemeldet sein",
   "unauthorized": "Nicht angemeldet",

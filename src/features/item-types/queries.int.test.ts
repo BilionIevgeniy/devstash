@@ -52,6 +52,10 @@ describe("getItemTypeBySlug", () => {
     ).resolves.toMatchObject({ id: customTypeOfB });
     await expect(getItemTypeBySlug(t.a.userId, "recipes")).resolves.toBeNull();
   });
+
+  it("finds nothing for a slug Postgres cannot hold", async () => {
+    await expect(getItemTypeBySlug(t.a.userId, "\u0000")).resolves.toBeNull();
+  });
 });
 
 describe("getSidebarItemTypes", () => {

@@ -8,9 +8,10 @@ import {
   passwordByteLength,
 } from "@/features/auth/domain/password-reset";
 import { EMAIL_MAX, NAME_MAX } from "@/features/auth/domain/registration";
+import { storedText, unstoredText } from "@/lib/stored-text";
 
-export const emailSchema = z
-  .string()
+// `z.email` leaves no room for U+0000.
+export const emailSchema = unstoredText()
   .trim()
   .toLowerCase()
   .max(EMAIL_MAX, "invalidEmail")
@@ -18,8 +19,7 @@ export const emailSchema = z
 
 // A new password is bounded in bytes, which is what bcrypt reads. The issue is
 // a too_big one, so firstIssue fills the `{max}` of its message.
-const newPasswordSchema = z
-  .string()
+const newPasswordSchema = unstoredText()
   .min(MIN_PASSWORD_LENGTH, "passwordTooShort")
   .superRefine((password, ctx) => {
     if (passwordByteLength(password) <= MAX_PASSWORD_BYTES) return;
@@ -35,12 +35,12 @@ const newPasswordSchema = z
 
 export const credentialsSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
+  password: unstoredText().min(1).max(MAX_PASSWORD_LENGTH),
 });
 
 export const signInSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, "passwordRequired"),
+  password: unstoredText().min(1, "passwordRequired"),
 });
 
 // Never fails: a bad value becomes the default path, not a sign-in error.
@@ -54,14 +54,13 @@ export const accountSwitchReasonSchema = z
 
 export const registerSchema = z
   .object({
-    name: z
-      .string()
+    name: storedText()
       .trim()
       .min(1, "nameRequired")
       .max(NAME_MAX, "profileNameTooLong"),
     email: emailSchema,
     password: newPasswordSchema,
-    confirmPassword: z.string(),
+    confirmPassword: unstoredText(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "passwordsDoNotMatch",
@@ -70,9 +69,8 @@ export const registerSchema = z
 
 export const confirmEmailSchema = z.object({
   email: emailSchema,
-  token: z.string().min(1),
-  password: z
-    .string()
+  token: unstoredText().min(1),
+  password: unstoredText()
     .min(1, "passwordRequired")
     .max(MAX_PASSWORD_LENGTH, "passwordTooLong"),
 });
@@ -80,9 +78,9 @@ export const confirmEmailSchema = z.object({
 export const resetPasswordSchema = z
   .object({
     email: emailSchema,
-    token: z.string().min(1),
+    token: unstoredText().min(1),
     password: newPasswordSchema,
-    confirmPassword: z.string(),
+    confirmPassword: unstoredText(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "passwordsDoNotMatch",
@@ -91,9 +89,9 @@ export const resetPasswordSchema = z
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, "currentPasswordRequired"),
+    currentPassword: unstoredText().min(1, "currentPasswordRequired"),
     newPassword: newPasswordSchema,
-    confirmPassword: z.string(),
+    confirmPassword: unstoredText(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "passwordsDoNotMatch",
@@ -102,6 +100,6 @@ export const changePasswordSchema = z
 
 // The query string of the emailed links.
 export const emailLinkParamsSchema = z.object({
-  token: z.string().min(1),
+  token: unstoredText().min(1),
   email: emailSchema,
 });

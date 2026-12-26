@@ -14,3 +14,9 @@ export function getInitials(name: string): string {
     .slice(0, 2)
     .toUpperCase();
 }
+
+// Postgres text cannot hold U+0000: a query with one throws. Here and not in
+// stored-text.ts, since domain files import only this file of lib.
+export function isStorableText(text: string): boolean {
+  return !text.includes("\u0000");
+}

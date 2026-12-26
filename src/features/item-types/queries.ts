@@ -17,7 +17,7 @@ import type {
 } from "@/features/item-types/types";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/postgres/prisma";
-import { compareNames } from "@/lib/utils";
+import { compareNames, isStorableText } from "@/lib/utils";
 
 export const itemTypeSelect = {
   id: true,
@@ -59,6 +59,8 @@ export const getItemTypeBySlug = cache(async function getItemTypeBySlug(
   userId: string,
   slug: string,
 ): Promise<ItemTypeInfo | null> {
+  // The slug is the URL's own text; one Postgres cannot hold names no type.
+  if (!isStorableText(slug)) return null;
   const type = await prisma.itemType.findFirst({
     where: { slug, OR: [{ isSystem: true, userId: null }, { userId }] },
     select: itemTypeSelect,

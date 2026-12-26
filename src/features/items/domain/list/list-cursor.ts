@@ -4,6 +4,8 @@
 // since. The sort is part of the cursor, so one made for A-Z is refused for
 // Newest instead of reaching the database as a title where a date belongs.
 
+import { isStorableText } from "@/lib/utils";
+
 /** What each value of a cursor is: an ISO date or a plain text. */
 export type CursorKind = "date" | "text";
 
@@ -38,10 +40,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 function isKind(value: unknown, kind: CursorKind): value is string {
   if (typeof value !== "string" || value.length === 0) return false;
-  return (
-    kind === "text" ||
-    (ISO_DATE.test(value) && !Number.isNaN(Date.parse(value)))
-  );
+  if (kind === "text") return isStorableText(value);
+  return ISO_DATE.test(value) && !Number.isNaN(Date.parse(value));
 }
 
 function isBody(value: unknown): value is CursorBody {
