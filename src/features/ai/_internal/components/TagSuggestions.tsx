@@ -11,6 +11,7 @@ import {
   DISMISS_CLASS,
   SUGGESTION_FRAME_CLASS,
 } from "@/features/ai/_internal/components/suggestion-classes";
+import { takeFocusFrom } from "@/features/ai/_internal/components/take-focus";
 import { aiMarkProps } from "@/features/ai/domain/marking";
 import { cn } from "@/lib/utils";
 
@@ -24,11 +25,11 @@ interface TagSuggestionsProps {
   fallbackFocusRef: RefObject<HTMLButtonElement | null>;
 }
 
-// The Generate button is disabled while it waits, which drops its focus, so a
-// new answer moves the focus to the first badge, or back to the button when
-// there is none. Accepting or dismissing removes the focused button with its
-// badge, so the focus moves on to the badge that takes its place, or back to
-// the button after the last one, instead of falling to the dialog.
+// A new answer moves the focus from the Generate button to the first badge, or
+// leaves it on the button when there is none. Accepting or dismissing removes
+// the focused button with its badge, so the focus moves on to the badge that
+// takes its place, or back to the button after the last one, instead of falling
+// to the dialog.
 export function TagSuggestions({
   tags,
   answerId,
@@ -44,7 +45,7 @@ export function TagSuggestions({
     if (answerId === 0) return;
     const first =
       listRef.current?.querySelector<HTMLButtonElement>("[data-accept]");
-    (first ?? fallbackFocusRef.current)?.focus();
+    takeFocusFrom(fallbackFocusRef.current, first ?? fallbackFocusRef.current);
   }, [answerId, fallbackFocusRef]);
 
   useEffect(() => {

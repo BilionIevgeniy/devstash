@@ -25,15 +25,23 @@ export function useAiSuggestion<T>(
   const [announcement, setAnnouncement] = useState("");
   // Counts the answers, so what shows one takes the focus once per answer.
   const [answerId, setAnswerId] = useState(0);
-  const [isPending, startTransition] = useTransition();
+  // Its own state, not a transition's: React holds the end of every async
+  // transition until the last one is over, so tags would wait for a summary.
+  const [isPending, setIsPending] = useState(false);
+  // Carries the redirect of a signed-out caller to the router.
+  const [, startTransition] = useTransition();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const mountedRef = useMountedRef();
   const errorText = useErrorText();
 
   function ask(input: AiSuggestionInput) {
+    setIsPending(true);
     startTransition(async () => {
       try {
         const result = await action(input);
+        // In one commit with the answer: Accept is enabled when it takes the
+        // focus.
+        setIsPending(false);
         if (!mountedRef.current) return;
         if (!result.success) {
           toast.error(errorText(result));
@@ -44,6 +52,7 @@ export function useAiSuggestion<T>(
       } catch (error) {
         // A signed-out caller's redirect arrives here too, and must go on.
         unstable_rethrow(error);
+        setIsPending(false);
         if (mountedRef.current) toast.error(errorText("aiUnavailable"));
       }
     });
