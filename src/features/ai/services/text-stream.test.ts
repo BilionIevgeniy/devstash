@@ -13,10 +13,7 @@ vi.mock("@/lib/observability/sentry", () => ({
 }));
 vi.mock("@/lib/vendors/rate-limit", () => ({ consumeRateLimit }));
 vi.mock("@/features/billing/queries", () => ({ getEntitlements }));
-vi.mock("@/lib/vendors/openai", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/vendors/openai")>()),
-  streamText,
-}));
+vi.mock("@/lib/vendors/openai", () => ({ streamText }));
 
 import { AI_FAILURE_CODES } from "@/features/ai/domain/messages";
 import { EXPLAIN_SETTINGS } from "@/features/ai/domain/model";
@@ -25,7 +22,10 @@ import {
   startTextStream,
   type TextStreamOperation,
 } from "@/features/ai/services/text-stream";
-import { AiOutputError } from "@/lib/vendors/openai";
+import {
+  AiOutputError,
+  failedResponseError,
+} from "@/lib/vendors/openai-errors";
 
 const allowed = { success: true, remaining: 10, reset: Date.now() };
 const request: TextStreamOperation = {
@@ -35,6 +35,14 @@ const request: TextStreamOperation = {
   instructions: "Answer.",
   input: "<item>x</item>",
 };
+
+// The type of the event lists no spend code, though the API documents them.
+function outOfCredit() {
+  return failedResponseError({
+    code: "insufficient_quota" as "server_error",
+    message: "x",
+  });
+}
 
 // The text of a stream, the way the browser reads it.
 async function readAll(stream: ReadableStream<Uint8Array>): Promise<string> {
@@ -186,6 +194,8 @@ describe("startTextStream", () => {
     });
   });
 
+  // Half an answer must never read as a whole one: the optimizer would offer
+  // to save it over the prompt.
   it("ends the stream with an error when the answer stops midway", async () => {
     streamText.mockImplementation(async function* () {
       yield "It ";
@@ -196,6 +206,21 @@ describe("startTextStream", () => {
 
     if (result.status !== "ok") throw new Error(result.status);
     await expect(readAll(result.stream)).rejects.toThrow();
+  });
+
+  it("logs spent credit as the outage it is, also midway", async () => {
+    streamText.mockImplementation(async function* () {
+      yield "Half";
+      throw outOfCredit();
+    });
+
+    const result = await startTextStream("user-1", request, client.signal);
+
+    if (result.status !== "ok") throw new Error("no stream");
+    await expect(readAll(result.stream)).rejects.toThrow();
+    expect(vi.mocked(console.error).mock.calls.join()).toContain(
+      "OpenAI credit or spend limit reached",
+    );
   });
 
   it("logs a failure midway before it ends the stream, while the function is still running", async () => {

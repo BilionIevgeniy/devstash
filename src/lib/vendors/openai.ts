@@ -3,10 +3,7 @@ import "server-only";
 import OpenAI, {
   APIConnectionError,
   APIConnectionTimeoutError,
-  AuthenticationError,
-  InternalServerError,
-  PermissionDeniedError,
-  RateLimitError,
+  APIUserAbortError,
 } from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import type { ResponseUsage } from "openai/resources/responses/responses";
@@ -14,33 +11,14 @@ import { ZodError, type ZodType } from "zod";
 
 import { sha256Hex } from "@/lib/hash";
 import { logger } from "@/lib/observability/logger";
+import {
+  AiOutputError,
+  failedResponseError,
+  type AiOutputReason,
+} from "@/lib/vendors/openai-errors";
 
 export type AiEffort = "none" | "low";
 export type AiVerbosity = "low" | "medium";
-
-/** What a failed call means for the user; null when it means nothing specific. */
-export type AiErrorKind =
-  "busy" | "unavailable" | "timeout" | "refused" | "failed";
-
-export type AiOutputReason =
-  | "max_output_tokens"
-  | "content_filter"
-  | "refusal"
-  | "empty"
-  | "parse_failed"
-  | "other";
-
-// The model answered, but with nothing usable: cut short, filtered, refused,
-// or not in the requested shape.
-export class AiOutputError extends Error {
-  readonly reason: AiOutputReason;
-
-  constructor(reason: AiOutputReason, options?: ErrorOptions) {
-    super(`The model gave no usable output (${reason})`, options);
-    this.name = "AiOutputError";
-    this.reason = reason;
-  }
-}
 
 export interface StructuredRequest<T> {
   /** A short name for the logs, such as "auto-tags". */
@@ -53,7 +31,7 @@ export interface StructuredRequest<T> {
   effort: AiEffort;
   verbosity: AiVerbosity;
   maxOutputTokens: number;
-  /** Per attempt; the client retries once, so the worst case is about twice. */
+  /** Per attempt. The client retries once; twice this bounds the whole call. */
   timeoutMs: number;
   userId: string;
 }
@@ -76,15 +54,6 @@ export interface TextStreamRequest {
   /** Aborts the call: the caller's deadlines and the client going away. */
   signal: AbortSignal;
 }
-
-// 429 codes that a retry cannot fix: only we can, by adding credit or raising
-// the limit.
-const SPEND_ERROR_CODES = new Set([
-  "insufficient_quota",
-  "credit_balance_exhausted",
-  "organization_spend_limit_exceeded",
-  "project_spend_limit_exceeded",
-]);
 
 let client: OpenAI | undefined;
 
@@ -119,31 +88,60 @@ function logUsage(
   });
 }
 
+// One deadline over every attempt and the waits between them: the SDK obeys a
+// Retry-After of up to a minute, and the user's Save queues behind this call.
+// The SDK does not say what the attempt before the wait answered, so a spend
+// error with a long Retry-After reads as a timeout.
+async function withinDeadline<T>(
+  ms: number,
+  call: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), ms);
+  try {
+    return await call(deadline.signal);
+  } catch (error) {
+    if (deadline.signal.aborted && error instanceof APIUserAbortError) {
+      throw new APIConnectionTimeoutError();
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // store: false and safety_identifier are set here, so no caller can forget
 // them: OpenAI keeps no response, and can trace abuse to one hashed user.
 async function parseResponse<T>(request: StructuredRequest<T>) {
   try {
-    return await getOpenAI().responses.parse(
-      {
-        model: request.model,
-        instructions: request.instructions,
-        input: request.input,
-        reasoning: { effort: request.effort },
-        text: {
-          format: zodTextFormat(request.schema, request.schemaName),
-          verbosity: request.verbosity,
+    return await withinDeadline(request.timeoutMs * 2, (signal) =>
+      getOpenAI().responses.parse(
+        {
+          model: request.model,
+          instructions: request.instructions,
+          input: request.input,
+          reasoning: { effort: request.effort },
+          text: {
+            format: zodTextFormat(request.schema, request.schemaName),
+            verbosity: request.verbosity,
+          },
+          max_output_tokens: request.maxOutputTokens,
+          store: false,
+          safety_identifier: sha256Hex(request.userId),
         },
-        max_output_tokens: request.maxOutputTokens,
-        store: false,
-        safety_identifier: sha256Hex(request.userId),
-      },
-      { timeout: request.timeoutMs },
+        { timeout: request.timeoutMs, signal },
+      ),
     );
   } catch (error) {
     // The SDK parses the text with the schema, so a malformed answer throws
     // here, outside the SDK's own errors.
     if (error instanceof SyntaxError || error instanceof ZodError) {
       throw new AiOutputError("parse_failed", { cause: error });
+    }
+    // Node's fetch says "terminated" when the connection drops in the middle
+    // of the body, and the SDK passes that on as it is.
+    if (error instanceof TypeError && error.message === "terminated") {
+      throw new APIConnectionError({ cause: error });
     }
     throw error;
   }
@@ -191,9 +189,11 @@ function openStream(request: TextStreamRequest) {
   );
 }
 
-// The answer's text as it is written. Throws AiOutputError when the model
-// stops short, fails, refuses or writes nothing, the SDK's errors when the
-// call fails, and APIUserAbortError when `signal` aborts it.
+// The answer's text as it is written. Only `response.completed` says it is
+// whole: the SDK ends the loop without an error when the body just stops.
+// Throws AiOutputError when the model stops short, refuses or writes nothing,
+// the SDK's errors when the call fails, before the text or in the middle of
+// it, and APIUserAbortError when `signal` aborts it.
 export async function* streamText(
   request: TextStreamRequest,
 ): AsyncGenerator<string> {
@@ -212,45 +212,12 @@ export async function* streamText(
           toOutputReason(event.response.incomplete_details?.reason),
         );
       case "response.failed":
-      case "error":
-        throw new AiOutputError("other");
+        throw failedResponseError(event.response.error);
       case "response.completed":
         logUsage(request.operation, request.model, event.response.usage);
-        break;
+        if (!wroteText) throw new AiOutputError("empty");
+        return;
     }
   }
-  if (!wroteText) throw new AiOutputError("empty");
-}
-
-export function isAiSpendError(error: unknown): boolean {
-  return (
-    error instanceof RateLimitError &&
-    (SPEND_ERROR_CODES.has(error.code ?? "") ||
-      SPEND_ERROR_CODES.has(error.type ?? ""))
-  );
-}
-
-// The order matters: a timeout is a connection error, a spend error a 429.
-export function aiErrorKind(error: unknown): AiErrorKind | null {
-  if (error instanceof AiOutputError) {
-    return error.reason === "refusal" || error.reason === "content_filter"
-      ? "refused"
-      : "failed";
-  }
-  if (error instanceof APIConnectionTimeoutError) return "timeout";
-  if (isAiSpendError(error)) return "unavailable";
-  if (error instanceof RateLimitError) return "busy";
-  if (
-    error instanceof AuthenticationError ||
-    error instanceof PermissionDeniedError
-  ) {
-    return "unavailable";
-  }
-  if (
-    error instanceof InternalServerError ||
-    error instanceof APIConnectionError
-  ) {
-    return "busy";
-  }
-  return null;
+  throw new AiOutputError("interrupted");
 }

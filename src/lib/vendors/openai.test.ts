@@ -1,10 +1,4 @@
-import {
-  APIConnectionError,
-  APIConnectionTimeoutError,
-  AuthenticationError,
-  InternalServerError,
-  RateLimitError,
-} from "openai";
+import { RateLimitError } from "openai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -23,12 +17,8 @@ vi.mock("openai", async (importOriginal) => {
   };
 });
 
-import {
-  aiErrorKind,
-  AiOutputError,
-  generateStructured,
-  streamText,
-} from "@/lib/vendors/openai";
+import { generateStructured, streamText } from "@/lib/vendors/openai";
+import { aiErrorKind } from "@/lib/vendors/openai-errors";
 import { sha256Hex } from "@/lib/hash";
 
 const schema = z.object({ tags: z.array(z.string()) });
@@ -102,7 +92,10 @@ describe("generateStructured", () => {
     });
     expect(body).not.toHaveProperty("temperature");
     expect(body.safety_identifier).not.toContain("user-1");
-    expect(options).toEqual({ timeout: 10_000 });
+    expect(options).toEqual({
+      timeout: 10_000,
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("throws on an answer cut short", async () => {
@@ -156,59 +149,6 @@ describe("generateStructured", () => {
     parse.mockRejectedValue(error);
 
     await expect(generateStructured(request)).rejects.toBe(error);
-  });
-});
-
-describe("aiErrorKind", () => {
-  it.each([
-    ["credit_balance_exhausted"],
-    ["project_spend_limit_exceeded"],
-    ["organization_spend_limit_exceeded"],
-  ])("takes the 429 %s for an outage only we can fix", (code) => {
-    const error = new RateLimitError(429, { code }, "Limit", headers());
-
-    expect(aiErrorKind(error)).toBe("unavailable");
-  });
-
-  it("takes an insufficient_quota type for an outage too", () => {
-    const error = new RateLimitError(
-      429,
-      { type: "insufficient_quota" },
-      "Quota",
-      headers(),
-    );
-
-    expect(aiErrorKind(error)).toBe("unavailable");
-  });
-
-  it("takes a plain 429 for a busy service", () => {
-    const error = new RateLimitError(429, {}, "Slow down", headers());
-
-    expect(aiErrorKind(error)).toBe("busy");
-  });
-
-  it.each([
-    ["a timeout", new APIConnectionTimeoutError(), "timeout"],
-    [
-      "a bad key",
-      new AuthenticationError(401, {}, "Bad key", headers()),
-      "unavailable",
-    ],
-    [
-      "a server error",
-      new InternalServerError(503, {}, "Down", headers()),
-      "busy",
-    ],
-    ["a lost connection", new APIConnectionError({ message: "Reset" }), "busy"],
-    ["a refusal", new AiOutputError("refusal"), "refused"],
-    ["a filtered answer", new AiOutputError("content_filter"), "refused"],
-    ["an answer cut short", new AiOutputError("max_output_tokens"), "failed"],
-  ])("classifies %s", (_name, error, kind) => {
-    expect(aiErrorKind(error)).toBe(kind);
-  });
-
-  it("knows nothing of other errors", () => {
-    expect(aiErrorKind(new Error("Upstash is down"))).toBeNull();
   });
 });
 
@@ -296,8 +236,6 @@ describe("streamText", () => {
       },
       "max_output_tokens",
     ],
-    ["a failed answer", { type: "response.failed", response: {} }, "other"],
-    ["an error event", { type: "error", message: "boom" }, "other"],
     ["a refusal", { type: "response.refusal.delta", delta: "No." }, "refusal"],
   ])("throws on %s, after the text before it", async (_, event, reason) => {
     stream.mockReturnValue(
@@ -312,6 +250,32 @@ describe("streamText", () => {
     await expect(reading).rejects.toMatchObject({ reason });
     expect(chunks).toEqual(["It "]);
   });
+
+  it("gives a failed answer the code OpenAI sent", async () => {
+    stream.mockReturnValue(
+      events({
+        type: "response.failed",
+        response: { error: { code: "rate_limit_exceeded", message: "x" } },
+      }),
+    );
+
+    const error: unknown = await collect().catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ code: "rate_limit_exceeded" });
+    expect(aiErrorKind(error)).toBe("busy");
+  });
+
+  it.each([
+    ["with text", [{ type: "response.output_text.delta", delta: "Half" }]],
+    ["with none", []],
+  ])(
+    "does not take a stream that just stops for whole, %s",
+    async (_, list) => {
+      stream.mockReturnValue(events(...list));
+
+      await expect(collect()).rejects.toMatchObject({ reason: "interrupted" });
+    },
+  );
 
   it("throws on an answer with no text", async () => {
     stream.mockReturnValue(events(completed));

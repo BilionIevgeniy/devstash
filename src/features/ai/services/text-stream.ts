@@ -4,7 +4,10 @@ import {
   checkAiAccess,
   type AiRefusal,
 } from "@/features/ai/_internal/services/access";
-import { failedCall } from "@/features/ai/_internal/services/failed-call";
+import {
+  failedCall,
+  logFailedCall,
+} from "@/features/ai/_internal/services/failed-call";
 import {
   createStreamDeadlines,
   type StreamDeadlines,
@@ -14,7 +17,8 @@ import { AI_MODEL, type AiStreamSettings } from "@/features/ai/domain/model";
 import { STREAM_END_MARK } from "@/features/ai/domain/text-stream";
 import { fail, type Failure } from "@/lib/errors/action-result";
 import { logger } from "@/lib/observability/logger";
-import { AiOutputError, streamText } from "@/lib/vendors/openai";
+import { streamText } from "@/lib/vendors/openai";
+import { AiOutputError } from "@/lib/vendors/openai-errors";
 
 export type TextStreamStart =
   | { status: "refused"; refusal: AiRefusal }
@@ -97,7 +101,7 @@ function textStream(
         // Logged before the stream ends: once it has errored the response is
         // over, and a serverless instance can freeze with the event unsent.
         if (!deadlines.clientGone()) {
-          await logger.error(`${label} stopped mid-answer`, { error });
+          await logFailedCall(error, `${label} stopped mid-answer`);
         }
         controller.error(error);
       }

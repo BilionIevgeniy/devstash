@@ -9,10 +9,7 @@ const { consumeRateLimit, generateStructured, getEntitlements } = vi.hoisted(
 );
 vi.mock("@/lib/vendors/rate-limit", () => ({ consumeRateLimit }));
 vi.mock("@/features/billing/queries", () => ({ getEntitlements }));
-vi.mock("@/lib/vendors/openai", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/vendors/openai")>()),
-  generateStructured,
-}));
+vi.mock("@/lib/vendors/openai", () => ({ generateStructured }));
 
 import {
   AUTO_TAG_CONTENT_MAX,
@@ -20,7 +17,7 @@ import {
 } from "@/features/ai/domain/input";
 import { AI_FAILURE_CODES } from "@/features/ai/domain/messages";
 import { suggestTags } from "@/features/ai/services/auto-tags";
-import { AiOutputError } from "@/lib/vendors/openai";
+import { AiOutputError } from "@/lib/vendors/openai-errors";
 
 const allowed = { success: true, remaining: 10, reset: Date.now() };
 const input = {
