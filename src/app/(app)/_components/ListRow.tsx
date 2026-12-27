@@ -10,7 +10,7 @@ export const LIST_ROW_HEIGHT = "h-9 max-md:h-11";
 // For what wraps a row, the drawer trigger or a link, so both act the same. The
 // ring is inset: the rows touch, and a neighbour would paint over an outer one.
 export const LIST_ROW_WRAPPER =
-  "block min-w-0 flex-1 rounded-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  "block min-w-0 flex-1 rounded-none focus-visible:outline-hidden forced-colors:focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 interface ListRowProps {
   icon: ReactNode;

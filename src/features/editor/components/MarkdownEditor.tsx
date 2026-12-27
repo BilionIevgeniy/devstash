@@ -100,7 +100,7 @@ export function MarkdownEditor({
       onValueChange={setTab}
       className={cn(
         FRAME_CLASS,
-        "gap-0 transition-[color,box-shadow] has-[textarea:focus-visible]:border-ring has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-ring/50",
+        "gap-0 transition-[color,box-shadow] has-[textarea:focus-visible]:border-ring has-[textarea:focus-visible]:outline-hidden has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-ring/50",
       )}
     >
       <EditorHeader value={value} copyLabel={t("copyContent")}>

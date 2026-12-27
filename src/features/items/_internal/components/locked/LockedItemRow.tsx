@@ -22,7 +22,7 @@ export function LockedItemRow({ children, className }: LockedItemRowProps) {
       href={UPGRADE_PATH}
       title={t("label")}
       className={cn(
-        "rounded-lg opacity-75 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "rounded-lg opacity-75 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
     >

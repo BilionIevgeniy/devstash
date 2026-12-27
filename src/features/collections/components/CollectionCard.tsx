@@ -34,7 +34,7 @@ export function CollectionCard({
         <Heading className="truncate font-medium">
           <Link
             href={`/collections/${collection.id}`}
-            className="outline-none after:absolute after:-inset-px after:-left-1 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="outline-none after:absolute focus-visible:after:outline-hidden after:-inset-px after:-left-1 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {collection.name}
           </Link>

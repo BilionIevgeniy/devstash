@@ -87,7 +87,7 @@ export function FileRow({ item }: FileRowProps) {
     >
       <ItemDrawerTrigger
         item={item}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-none px-4 focus-visible:ring-inset"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-none px-4 focus-visible:ring-inset forced-colors:focus-visible:-outline-offset-2"
       >
         {file ? (
           <FileTypeIcon

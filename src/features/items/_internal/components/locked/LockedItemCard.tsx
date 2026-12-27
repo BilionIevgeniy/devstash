@@ -26,7 +26,7 @@ export function LockedItemCard({ item, children }: LockedItemCardProps) {
       <Link
         href={UPGRADE_PATH}
         aria-label={t("named", { title: item.title })}
-        className="absolute inset-0 flex items-center justify-center rounded-lg px-10 text-center text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute inset-0 flex items-center justify-center rounded-lg px-10 text-center text-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t("label")}
       </Link>

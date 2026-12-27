@@ -56,7 +56,7 @@ export function DropZone({ kind, disabled, onFile }: DropZoneProps) {
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          "flex cursor-pointer flex-col items-center gap-1 rounded-md border border-dashed px-4 py-6 text-center text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "flex cursor-pointer flex-col items-center gap-1 rounded-md border border-dashed px-4 py-6 text-center text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
           isDragging && "border-primary bg-accent",
           disabled && "cursor-not-allowed opacity-50",
         )}

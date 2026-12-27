@@ -247,10 +247,23 @@ const WRITE_IN_QUERIES_SELECTORS = [
   "MemberExpression[object.object.name=/^(prisma|tx)$/][property.name=/^(create|update|upsert|delete)/]",
   "MemberExpression[object.name='prisma'][property.name=/^\\$(transaction|executeRaw|queryRaw)/]",
 ];
+// A focus ring is a box-shadow, which forced colors (Windows contrast themes)
+// take away, as they do a background (the focused item of a menu).
+// `outline-none` beside it leaves no mark there, and a bare
+// `outline-hidden` draws one that never changes. Read per string: classes split
+// over the arguments of cn() are left to the review. A mark drawn by a
+// pseudo-element (`after:ring`) has its outline there, so it is not matched.
+const LOST_FOCUS_MARK = String.raw`/^(?=[\s\S]*(^|\s)((?!after:|before:)\S*:)?outline-none(\s|$)|[\s\S]*(^|\s)outline-hidden(\s|$))(?=[\s\S]*(^|\s)(?!\S*(after|before):)\S*(focus|data-selected)\S*:(ring(?!-0)|bg-))/`;
+export const LOST_FOCUS_MARK_MESSAGE =
+  "A ring or a background is not drawn in forced colors: use focus-visible:outline-hidden (or the condition of the mark) instead of outline-none or a bare outline-hidden.";
 // Shared building blocks have one home each (ADR 0021). A later block that sets
 // no-restricted-syntax replaces the rule for its files, so every block builds
 // it through restrictSyntax, which always puts these bans first.
 const SHARED_SYNTAX_BANS = [
+  ...["Literal[value=%s]", "TemplateElement[value.raw=%s]"].map((node) => ({
+    selector: node.replace("%s", LOST_FOCUS_MARK),
+    message: LOST_FOCUS_MARK_MESSAGE,
+  })),
   {
     selector:
       "MemberExpression[computed=true][property.value=0][object.type='MemberExpression'][object.property.name='issues']",
