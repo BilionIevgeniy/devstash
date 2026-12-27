@@ -10,6 +10,7 @@ import {
   type DialogControl,
 } from "@/components/common/hooks/dialogs/use-dialog-control";
 import { useRemountOnReveal } from "@/components/common/hooks/use-remount-on-reveal";
+import { createPartLoader } from "@/components/common/lazy/part-loader";
 import { ListLoadError } from "@/components/common/lists/ListLoadError";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,25 +33,15 @@ const IDLE_FALLBACK_MS = 1500;
 
 type FormComponent = typeof CreateItemFormComponent;
 
-// The form is its own chunk (docs/performance.md). One promise per page, so
-// every dialog and every preload share it; a failed load forgets it, so Try
-// again fetches anew. A plain import() rather than next/dynamic: lazy() would
-// suspend on its first render even with the chunk already here, flashing the
-// skeleton, and would throw a failed chunk to the page's error boundary.
-let formPromise: Promise<FormComponent> | null = null;
-let loadedForm: FormComponent | null = null;
-
-function loadForm(): Promise<FormComponent> {
-  formPromise ??=
-    import("@/features/items/_internal/components/form/CreateItemForm").then(
-      (mod) => (loadedForm = mod.CreateItemForm),
-      (error: unknown) => {
-        formPromise = null;
-        throw error;
-      },
-    );
-  return formPromise;
-}
+// The form is its own chunk (docs/performance.md). One loader per page, so
+// every dialog and every preload share it. A plain import() held in state
+// rather than next/dynamic: lazy() would suspend on its first render even with
+// the chunk already here, flashing the skeleton.
+const formLoader = createPartLoader<FormComponent>("createForm", () =>
+  import("@/features/items/_internal/components/form/CreateItemForm").then(
+    (mod) => mod.CreateItemForm,
+  ),
+);
 
 function whenIdle(callback: () => void): () => void {
   if (typeof requestIdleCallback === "function") {
@@ -67,13 +58,15 @@ function whenIdle(callback: () => void): () => void {
 // A failure counts only for the attempt it belongs to: a load that fails
 // after its dialog closed would otherwise greet the next open as an error.
 function useCreateItemForm(isOpen: boolean) {
-  const [form, setForm] = useState<FormComponent | null>(() => loadedForm);
+  const [form, setForm] = useState<FormComponent | null>(() =>
+    formLoader.getLoaded(),
+  );
   const [hasFailed, setHasFailed] = useState(false);
   const attempt = useRef(0);
 
   function load(reportFailure: boolean) {
     const started = attempt.current;
-    loadForm().then(
+    formLoader.load().then(
       (loaded) => setForm(() => loaded),
       () => {
         if (reportFailure && attempt.current === started) setHasFailed(true);
@@ -86,7 +79,7 @@ function useCreateItemForm(isOpen: boolean) {
     const show = (loaded: FormComponent) => setForm(() => loaded);
     if (isOpen) {
       const started = attempt.current;
-      loadForm().then(show, () => {
+      formLoader.load().then(show, () => {
         if (attempt.current === started) setHasFailed(true);
       });
       return () => {
@@ -94,7 +87,7 @@ function useCreateItemForm(isOpen: boolean) {
       };
     }
     return whenIdle(() => {
-      loadForm().then(show, () => {});
+      formLoader.load().then(show, () => {});
     });
   }, [form, isOpen]);
 

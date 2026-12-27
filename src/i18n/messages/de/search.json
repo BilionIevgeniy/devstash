@@ -11,5 +11,6 @@
   "showMore": "Weitere Ergebnisse anzeigen",
   "showMoreKind": "mehr anzeigen",
   "locked": "Verlängere dein Abo, um ihn zu öffnen",
-  "loadingSearch": "Suche wird geladen"
+  "loadingSearch": "Suche wird geladen",
+  "loadFailed": "Die Suche konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal. Klappt es weiterhin nicht, lade die Seite neu."
 }

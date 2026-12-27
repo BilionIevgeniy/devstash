@@ -21,5 +21,7 @@
   "code": "Code",
   "copyContent": "Inhalt kopieren",
   "copyCode": "Code kopieren",
-  "loadFailed": "Der Code-Editor konnte nicht geladen werden. Lade die Seite neu, um es noch einmal zu versuchen."
+  "loadFailed": "Der Code-Editor konnte nicht geladen werden. Lade die Seite neu, um es noch einmal zu versuchen.",
+  "previewLoading": "Vorschau wird geladen …",
+  "previewLoadFailed": "Die Vorschau konnte nicht geladen werden, deshalb siehst du den Quelltext. Prüfe deine Verbindung und versuch es noch einmal. Klappt es weiterhin nicht, lade die Seite neu; nicht gespeicherter Text geht dabei verloren."
 }

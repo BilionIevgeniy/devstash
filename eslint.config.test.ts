@@ -7,6 +7,7 @@ import {
   LOST_FOCUS_MARK_MESSAGE,
   NO_TSX_IN_HOOKS_MESSAGE,
   RAW_TEXT_IN_SCHEMA_MESSAGE,
+  THROWING_CHUNK_MESSAGE,
 } from "./eslint.config.mjs";
 
 // The guards of eslint.config.mjs that are a glob over a folder: a glob that
@@ -260,5 +261,50 @@ describe("a focus ring", () => {
     ],
   ])("allows %s", async (_what, value) => {
     expect(await classes(value)).toEqual([]);
+  });
+});
+
+describe("a lazy part whose failed chunk would be thrown at the page", () => {
+  const FILE = "src/features/search/components/GuardProbe.tsx";
+
+  it.each([
+    [
+      "a bare dynamic()",
+      'import dynamic from "next/dynamic";\nexport const Probe = dynamic(() => import("./probe"));',
+    ],
+    [
+      "next/dynamic under another name",
+      'import lazily from "next/dynamic";\nexport const Probe = lazily;',
+    ],
+    [
+      "next/dynamic as a named import",
+      'import { default as lazily } from "next/dynamic";\nexport const Probe = lazily;',
+    ],
+    [
+      "next/dynamic as a namespace",
+      'import * as lazily from "next/dynamic";\nexport const Probe = lazily;',
+    ],
+    [
+      "an import() outside the dynamic() call",
+      'import dynamic from "next/dynamic";\nimport { recoverable } from "@/components/common/lazy/recoverable";\nimport { PaletteRecovery } from "@/features/search/_internal/components/PaletteRecovery";\nconst load = () => import("./probe").then((mod) => mod.Probe);\nexport const Probe = dynamic(recoverable("palette", load, PaletteRecovery));',
+    ],
+    [
+      "lazy of React",
+      'import { lazy } from "react";\nexport const Probe = lazy;',
+    ],
+  ])("refuses %s", async (_what, code) => {
+    expect(await lint(FILE, code)).toEqual([
+      { rule: "no-restricted-syntax", message: THROWING_CHUNK_MESSAGE },
+    ]);
+  });
+
+  it("allows dynamic() with a recoverable loader", async () => {
+    const code = [
+      'import dynamic from "next/dynamic";',
+      'import { recoverable } from "@/components/common/lazy/recoverable";',
+      'import { PaletteRecovery } from "@/features/search/_internal/components/PaletteRecovery";',
+      'export const Probe = dynamic(recoverable("palette", () => import("./probe").then((mod) => mod.Probe), PaletteRecovery));',
+    ].join("\n");
+    expect(await lint(FILE, code)).toEqual([]);
   });
 });

@@ -1,17 +1,10 @@
 import { useRef } from "react";
-import { useTranslations } from "next-intl";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ItemDrawerProvider } from "@/features/items/components/drawer/ItemDrawerProvider";
+import { PaletteFrame } from "@/features/search/_internal/components/PaletteFrame";
 import { PaletteResults } from "@/features/search/_internal/components/PaletteResults";
 
-interface PaletteDialogProps {
+export interface PaletteDialogProps {
   isOpen: boolean;
   onClose: () => void;
   /** The dialog has no Radix trigger, so it hands the focus back here. */
@@ -27,7 +20,6 @@ export function PaletteDialog({
   onClose,
   onReturnFocus,
 }: PaletteDialogProps) {
-  const t = useTranslations("search");
   const drawerHasFocusRef = useRef(false);
 
   function handlePaletteCloseAutoFocus(event: Event) {
@@ -46,24 +38,18 @@ export function PaletteDialog({
 
   return (
     <ItemDrawerProvider onSheetCloseAutoFocus={handleDrawerCloseAutoFocus}>
-      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent
-          showCloseButton={false}
-          className="top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0 sm:max-w-xl"
-          onCloseAutoFocus={handlePaletteCloseAutoFocus}
-        >
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t("title")}</DialogTitle>
-            <DialogDescription>{t("description")}</DialogDescription>
-          </DialogHeader>
-          <PaletteResults
-            onClose={onClose}
-            onDrawerOpen={() => {
-              drawerHasFocusRef.current = true;
-            }}
-          />
-        </DialogContent>
-      </Dialog>
+      <PaletteFrame
+        isOpen={isOpen}
+        onClose={onClose}
+        onCloseAutoFocus={handlePaletteCloseAutoFocus}
+      >
+        <PaletteResults
+          onClose={onClose}
+          onDrawerOpen={() => {
+            drawerHasFocusRef.current = true;
+          }}
+        />
+      </PaletteFrame>
     </ItemDrawerProvider>
   );
 }
