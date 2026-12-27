@@ -51,5 +51,6 @@ Writing the key is the visitor's own explicit choice of a setting they asked for
 - The choice is per browser, not per account: two people on one browser share it, and a new device starts dark.
 - No control on the sign-in pages: they follow the stored choice, which is set on the homepage, in the app or in the settings.
 - A colour that reads on one ground only is a bug: a component uses tokens or a `dark:` pair, and a type colour as ink goes through `typeInk` or `TypeIcon`'s `typeColor` ("Styling" in `coding-standards.md`).
+- On dark the stored colour is enough for an icon (3:1), not for every text: violet is 4.23:1 and gray 3.7:1 on a card. So a set pin in the item's action bar has the colour on its icon only (spec 32, 2026-12-27).
 - Light stories are not gated by CI; a new state whose colours differ in light gets a light story of its own (`globals: { theme: "light" }`).
 - An inline script is part of every page. A later nonce-based CSP (ADR 0036) would need the script's hash.

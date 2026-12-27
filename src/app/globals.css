@@ -255,10 +255,22 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in oklab, var(--foreground) 20%, transparent)
       transparent;
+  }
+  /* Sheets, dialogs and menus fade, but do not slide or grow (the variables of
+     tw-animate-css). Not a second @keyframes: the library's come last and win. */
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      --tw-enter-translate-x: 0 !important;
+      --tw-enter-translate-y: 0 !important;
+      --tw-enter-scale: 1 !important;
+      --tw-exit-translate-x: 0 !important;
+      --tw-exit-translate-y: 0 !important;
+      --tw-exit-scale: 1 !important;
+    }
   }
   body {
     @apply bg-background text-foreground;

@@ -45,7 +45,7 @@ export function ItemDrawerTrigger({
   }
 
   const triggerClass = cn(
-    "block cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "block cursor-pointer rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
     action && "h-full",
     className,
   );

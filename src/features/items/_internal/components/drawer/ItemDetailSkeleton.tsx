@@ -58,7 +58,7 @@ export function ItemDetailSkeleton({
         )}
       >
         <Skeleton className="size-12 shrink-0" />
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           <Skeleton className="h-7 w-56 max-w-full" />
           <Skeleton className="h-5 w-16 rounded-full" />
         </div>

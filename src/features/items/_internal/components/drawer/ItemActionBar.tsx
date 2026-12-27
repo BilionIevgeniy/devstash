@@ -60,13 +60,14 @@ export function ItemActionBar({
         aria-pressed={pin.isPinned}
         aria-disabled={pin.isPending}
         onClick={pin.toggle}
-        className={cn(
-          "max-md:min-w-11 aria-disabled:opacity-50",
-          pinInk && `${pinInk.className} hover:text-type`,
-        )}
-        style={pinInk?.style}
+        className="max-md:min-w-11 aria-disabled:opacity-50"
       >
-        <Pin className={cn(pin.isPinned && "fill-current")} />
+        {/* The type's colour on the icon only: as a text it can be under
+            4.5:1 on a dark ground (ADR 0039). */}
+        <Pin
+          className={cn(pin.isPinned && "fill-current", pinInk?.className)}
+          style={pinInk?.style}
+        />
         <span className={ACTION_LABEL}>{t("items.actions.pin")}</span>
       </Button>
       {copyValue !== null && (

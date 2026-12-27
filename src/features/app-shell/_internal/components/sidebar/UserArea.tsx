@@ -48,7 +48,7 @@ export function UserArea({ user }: UserAreaProps) {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex w-full items-center gap-3 rounded-lg p-2 text-left focus-visible:outline-hidden hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
           >
             <UserAvatar
               name={user.name}

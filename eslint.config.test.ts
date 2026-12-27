@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   DOMAIN_IMPURE_GLOBALS,
   IMPURE_DOMAIN_MESSAGE,
+  LOST_FOCUS_MARK_MESSAGE,
   NO_TSX_IN_HOOKS_MESSAGE,
   RAW_TEXT_IN_SCHEMA_MESSAGE,
 } from "./eslint.config.mjs";
@@ -210,3 +211,54 @@ describe.each(["src/features/items", "src/features/items/_internal"])(
     });
   },
 );
+
+describe("a focus ring", () => {
+  const file = "src/features/items/components/Probe.tsx";
+  const classes = (value: string) =>
+    lint(file, `export const PROBE = ${value};\n`);
+
+  it.each([
+    ["outline-none", '"p-2 outline-none focus-visible:ring-2"'],
+    ["a prefixed outline-none", '"focus:ring-2 focus:outline-none"'],
+    ["a bare outline-hidden", '"outline-hidden focus-visible:ring-3"'],
+    [
+      "outline-none on a frame",
+      '"outline-none has-[textarea:focus-visible]:ring-3"',
+    ],
+    ["outline-none within", '"outline-none focus-within:ring-2"'],
+    [
+      "outline-none under a condition",
+      '"has-[a:focus-visible]:outline-none has-[a:focus-visible]:ring-3"',
+    ],
+    ["a menu item's outline-hidden", '"outline-hidden focus:bg-accent"'],
+    [
+      "a palette item's outline-hidden",
+      '"outline-hidden data-selected:bg-muted"',
+    ],
+    ["outline-none over two lines", "`outline-none\n focus-visible:ring-2`"],
+    [
+      "outline-none in a template",
+      "`outline-none focus-visible:ring-2 ${String(1)}`",
+    ],
+  ])("refuses %s beside it", async (_what, value) => {
+    expect(await classes(value)).toEqual([
+      { rule: "no-restricted-syntax", message: LOST_FOCUS_MARK_MESSAGE },
+    ]);
+  });
+
+  it.each([
+    [
+      "the outline of forced colors",
+      '"focus-visible:outline-hidden focus-visible:ring-2"',
+    ],
+    ["a target of the script alone", '"text-sm outline-none"'],
+    ["a ring taken away", '"outline-none focus-visible:ring-0"'],
+    ["a ring that is no focus mark", '"outline-none ring-1 ring-border"'],
+    [
+      "a mark on a pseudo-element",
+      '"outline-none focus-visible:after:outline-hidden focus-visible:after:ring-2"',
+    ],
+  ])("allows %s", async (_what, value) => {
+    expect(await classes(value)).toEqual([]);
+  });
+});
