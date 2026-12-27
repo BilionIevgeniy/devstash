@@ -48,3 +48,7 @@ Sources: [§ 25 TDDDG](https://www.gesetze-im-internet.de/ttdsg/__25.html); the 
 - The e2e sessions carry a stored answer (`ANSWERED_CONSENT` in `e2e/support/storage-state.ts`), so the banner covers nothing in the journeys; `e2e/consent.spec.ts` starts as a fresh visitor.
 - A later analytics tool, a session replay or Sentry tracing is a new question for the banner: a new version of the stored answer and an update of this record.
 - The Sentry position above is the one item a lawyer could overturn. Then `initSentryClient` waits for the same consent, and the errors of visitors who decline go unreported.
+
+## Addendum (2026-12-27): the Zod core on every page
+
+The third constraint of the context ("Zod stays out of the page JavaScript") holds for the schemas, not for the whole package. Since the Content-Security-Policy ([ADR 0036](0036-content-security-policy.md)) `src/instrumentation-client.ts` imports `config` of Zod on every page to switch its JIT off, whose probe for `eval` the policy would report; that brings about 6 kB of Zod's core (compressed). `parseWebVital` stays without Zod, which would add the schemas.

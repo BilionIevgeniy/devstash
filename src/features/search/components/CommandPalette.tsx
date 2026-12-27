@@ -6,16 +6,24 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 
+import { recoverable } from "@/components/common/lazy/recoverable";
 import { Button } from "@/components/ui/button";
 import { usePaletteHotkey } from "@/features/search/_internal/components/hooks/use-palette-hotkey";
+import { PaletteRecovery } from "@/features/search/_internal/components/PaletteRecovery";
 
 // Always rendered, so its chunk loads after hydration and the first Cmd+K shows
 // at once; the top bar is on every page and most of them have no drawer code.
+// A chunk that fails is asked for again when the palette opens.
 const PaletteDialog = dynamic(
-  () =>
-    import("@/features/search/_internal/components/PaletteDialog").then(
-      (mod) => mod.PaletteDialog,
-    ),
+  recoverable(
+    "palette",
+    () =>
+      import("@/features/search/_internal/components/PaletteDialog").then(
+        (mod) => mod.PaletteDialog,
+      ),
+    PaletteRecovery,
+    ({ isOpen }) => isOpen,
+  ),
   { ssr: false },
 );
 

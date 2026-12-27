@@ -11,5 +11,6 @@
   "showMore": "Show more results",
   "showMoreKind": "show more",
   "locked": "renew your subscription to open",
-  "loadingSearch": "Loading search"
+  "loadingSearch": "Loading search",
+  "loadFailed": "Search couldn't load. Check your connection and try again. If it keeps failing, reload the page."
 }

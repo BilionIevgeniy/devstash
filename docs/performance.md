@@ -16,6 +16,7 @@ npx next analyze                                   # the interactive treemap on 
 
 - Give every measurement its own snapshot name (`baseline`, `after-dialog`, …): a name is replaced when it is used again, and the export reads a snapshot by name. Write the JSONL outside the repository; a later build may clear `.next/diagnostics`
 - The numbers below are the client JavaScript a route loads before it is interactive: its `.js` chunks under `static/chunks`, minus the chunks only an async group (an `import()`) reaches, summed from the `compressed_size` of the export's `part` records. That sum is a little above the real gzip of a whole chunk, but it is the same method before and after, so the difference is real
+- Correction (2026-12-27): the tables of feature 13 were not counted that way. They subtract **every** chunk an async group reaches, also one the page loads at once and shares with a lazy part, so a chunk that only became shared looks saved. They also hold the `noModule` polyfill (39.4 kB), which no browser with ES modules downloads. The number that decides is the wire: the `encodedDataLength` of the scripts requested before `load`, in a browser with an empty cache against `next start` (gzip)
 - "Shared by app routes" is the set of chunks that `/dashboard`, `/items/[type]`, `/collections/[id]`, `/favorites` and `/settings` all load first
 
 ### Lab Web Vitals
@@ -55,6 +56,7 @@ The largest parts of the shared app JavaScript after the split: Next.js and Reac
 ### The create dialog
 
 - `CreateItemDialog` imported its whole form statically, and the top bar renders it on every app page: the fields, the editors' wrappers, the upload field, the collection select and the AI buttons shipped with every page. The form (`items/_internal/components/form/CreateItemForm.tsx`) is now its own chunk, loaded with `import()`: once the page is idle, on hover or focus of the button, or when the dialog opens. A plain `import()` and not `next/dynamic`, which is `React.lazy`: lazy suspends on its first render even when the chunk is already loaded, which would flash the skeleton, and it throws a failed chunk to the page's error boundary. A failed load shows its error with Try again inside the dialog
+- Measured again on 2026-12-27, both commits built and loaded as a Free user: on the wire `/dashboard` asked for 410.6 kB of JavaScript before `load` with the form inside (`213bddf`) and 398.6 kB with the form as its own chunk (`12c29e7`). The split saves about 12 kB, not the 62 of the table: most of what the form uses, the page needs anyway
 - The chunk is still downloaded on every app page, after hydration at idle time, so it no longer delays the first load
 - With the chunk loaded (the normal case), the time from the click to an editable Title field was 46 to 99 ms over five opens on `/dashboard` (target: under 200 ms)
 - The collection create and edit dialogs were left whole: the part that could move (`CollectionFields` and the form) is under 1 kB each, and the dialog shell would stay

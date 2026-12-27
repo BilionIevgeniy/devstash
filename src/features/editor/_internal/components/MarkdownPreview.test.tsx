@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "../../../../test/intl";
-import { MarkdownPreview } from "@/features/editor/components/MarkdownPreview";
+import { render, screen } from "../../../../../test/intl";
+import { MarkdownPreview } from "@/features/editor/_internal/components/MarkdownPreview";
 
 describe("MarkdownPreview", () => {
   it("shows the alt text of an image instead of loading it (ADR 0036)", () => {

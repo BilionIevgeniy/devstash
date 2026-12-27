@@ -42,7 +42,7 @@ const COMPONENTS: Components = {
   img: ({ alt }) => (alt ? <span>{alt}</span> : null),
 };
 
-interface MarkdownPreviewProps {
+export interface MarkdownPreviewProps {
   value: string;
 }
 

@@ -256,6 +256,23 @@ const WRITE_IN_QUERIES_SELECTORS = [
 const LOST_FOCUS_MARK = String.raw`/^(?=[\s\S]*(^|\s)((?!after:|before:)\S*:)?outline-none(\s|$)|[\s\S]*(^|\s)outline-hidden(\s|$))(?=[\s\S]*(^|\s)(?!\S*(after|before):)\S*(focus|data-selected)\S*:(ring(?!-0)|bg-))/`;
 export const LOST_FOCUS_MARK_MESSAGE =
   "A ring or a background is not drawn in forced colors: use focus-visible:outline-hidden (or the condition of the mark) instead of outline-none or a bare outline-hidden.";
+// A failed chunk of a bare dynamic() or lazy() is thrown at the nearest error
+// boundary, which takes the page or an open form with it. The name of the
+// default import is fixed, so the ban on the call finds it; a detour on purpose
+// (an alias, a re-export) is left to the review.
+const THROWING_CHUNK = [
+  "CallExpression[callee.name='dynamic']:not([arguments.0.callee.name='recoverable'])",
+  // Next preloads the chunk of a server-rendered part only when it finds the
+  // import() inside the dynamic() call.
+  "CallExpression[callee.name='dynamic'] > CallExpression[callee.name='recoverable']:not(:has(ImportExpression))",
+  "ImportDeclaration[source.value='next/dynamic'] > ImportDefaultSpecifier:not([local.name='dynamic'])",
+  "ImportDeclaration[source.value='next/dynamic'] > ImportSpecifier",
+  "ImportDeclaration[source.value='next/dynamic'] > ImportNamespaceSpecifier",
+  "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name='lazy']",
+  "MemberExpression[object.name='React'][property.name='lazy']",
+].join(", ");
+export const THROWING_CHUNK_MESSAGE =
+  'A chunk that fails must stay in its place: dynamic(recoverable("name", () => import("…"), Frame)) with recoverable of @/components/common/lazy/recoverable.';
 // Shared building blocks have one home each (ADR 0021). A later block that sets
 // no-restricted-syntax replaces the rule for its files, so every block builds
 // it through restrictSyntax, which always puts these bans first.
@@ -264,6 +281,7 @@ const SHARED_SYNTAX_BANS = [
     selector: node.replace("%s", LOST_FOCUS_MARK),
     message: LOST_FOCUS_MARK_MESSAGE,
   })),
+  { selector: THROWING_CHUNK, message: THROWING_CHUNK_MESSAGE },
   {
     selector:
       "MemberExpression[computed=true][property.value=0][object.type='MemberExpression'][object.property.name='issues']",

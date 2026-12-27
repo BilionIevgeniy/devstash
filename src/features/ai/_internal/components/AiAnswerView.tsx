@@ -1,20 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { aiMarkProps } from "@/features/ai/domain/marking";
-
-// Loaded on its own, as MarkdownEditor does: the Markdown parser is fetched
-// only when an answer first renders, not with every drawer.
-const MarkdownPreview = dynamic(
-  () =>
-    import("@/features/editor/components/MarkdownPreview").then(
-      (mod) => mod.MarkdownPreview,
-    ),
-  { loading: () => <Skeleton className="h-16 w-full" /> },
-);
+import { LazyMarkdownPreview } from "@/features/editor/components/LazyMarkdownPreview";
 
 interface AiAnswerViewProps {
   text: string;
@@ -53,7 +42,7 @@ export function AiAnswerView({
         <p className="text-xs text-muted-foreground">{inputCutMessage}</p>
       )}
       <div {...aiMarkProps(true)}>
-        <MarkdownPreview value={text} />
+        <LazyMarkdownPreview value={text} />
       </div>
       {isCutShort && (
         <p className="text-xs text-destructive">{cutShortMessage}</p>

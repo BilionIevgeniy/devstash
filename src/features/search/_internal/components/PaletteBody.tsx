@@ -1,15 +1,13 @@
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { useTranslations } from "next-intl";
 import { CommandItem, CommandList } from "@/components/ui/command";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { PaletteSearch } from "@/features/search/_internal/components/hooks/use-palette-search";
+import { PaletteLoading } from "@/features/search/_internal/components/PaletteLoading";
 import {
   type MatchHandlers,
   PaletteMatches,
 } from "@/features/search/_internal/components/PaletteMatches";
 import { paletteView } from "@/features/search/domain/palette-view";
-
-const LOADING_ROWS = [0, 1, 2, 3, 4];
 
 const FAILURE_CODES = {
   error: "searchFailed",
@@ -18,21 +16,6 @@ const FAILURE_CODES = {
 
 interface PaletteBodyProps extends MatchHandlers {
   search: PaletteSearch;
-}
-
-function PaletteLoading() {
-  const t = useTranslations("search");
-  return (
-    <div
-      className="space-y-1 p-1"
-      role="status"
-      aria-label={t("loadingSearch")}
-    >
-      {LOADING_ROWS.map((row) => (
-        <Skeleton key={row} className="h-11 w-full rounded-lg" />
-      ))}
-    </div>
-  );
 }
 
 function PaletteFailure({ status }: { status: keyof typeof FAILURE_CODES }) {

@@ -1,7 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
 
-import dynamic from "next/dynamic";
 import {
   useImperativeHandle,
   useRef,
@@ -12,23 +11,13 @@ import {
 import { flushSync } from "react-dom";
 
 import type { FieldErrorProps } from "@/components/common/Field";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EditorHeader } from "@/features/editor/_internal/components/EditorHeader";
+import { LazyMarkdownPreview } from "@/features/editor/components/LazyMarkdownPreview";
 import type { EditorHandle } from "@/features/editor/types";
 import { cn } from "@/lib/utils";
 
 const FRAME_CLASS = "overflow-hidden rounded-md border bg-card";
-
-// The create dialog sits in the top bar of every page; loaded on its own, the
-// Markdown parser (~60 KB gzip) is fetched only when a preview first renders.
-const MarkdownPreview = dynamic(
-  () =>
-    import("@/features/editor/components/MarkdownPreview").then(
-      (mod) => mod.MarkdownPreview,
-    ),
-  { loading: () => <Skeleton className="h-16 w-full" /> },
-);
 
 interface MarkdownEditorProps {
   value: string;
@@ -179,7 +168,7 @@ function PreviewPane({ value }: { value: string }) {
       {value.trim() === "" ? (
         <p className="text-sm text-muted-foreground">{t("nothingToPreview")}</p>
       ) : (
-        <MarkdownPreview value={value} />
+        <LazyMarkdownPreview value={value} />
       )}
     </div>
   );
