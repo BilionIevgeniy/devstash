@@ -83,7 +83,7 @@ A module writes only the models it owns and reads only its own models. A relatio
 
 ### ai
 
-- **Owns:** no model; the prompts, the parsing, the access check with its limits and the OpenAI operations: tags, summary, Explain Code, prompt optimization; how an AI output is marked ([ADR 0027](adr/0027-marking-ai-generated-output.md)). It takes the content as input, reads no item and writes nothing. The vendor client is `lib/vendors/openai.ts`
+- **Owns:** no model; the prompts, the parsing, the access check with its limits and the OpenAI operations: tags, summary, Explain Code, prompt optimization; how an AI output is marked ([ADR 0027](adr/0027-marking-ai-generated-output.md)). It takes the content as input, reads no item and writes nothing. The vendor client is `lib/vendors/openai.ts`, with what its errors mean for the user in `openai-errors.ts`
 - **`services/`:** `explain` and `prompt-optimizer` over `text-stream`: every refusal and failure before the first words is a status, so a route can still answer with one; a refusal over a limit says when to try again
 - **`components/`:** `AiTagSuggestions`, `AiDescriptionSummary`, `AiCodeExplanation`, `AiPromptOptimizer`, each a render prop that knows nothing of the form or editor around it; `AiGeneratedLabel`
 - **`domain/marking`, `schemas`:** `aiMarkProps`, the one spelling of the mark; the inputs of the routes

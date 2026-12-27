@@ -11,6 +11,7 @@ import {
   DISMISS_CLASS,
   SUGGESTION_FRAME_CLASS,
 } from "@/features/ai/_internal/components/suggestion-classes";
+import { takeFocusFrom } from "@/features/ai/_internal/components/take-focus";
 import { aiMarkProps } from "@/features/ai/domain/marking";
 import { cn } from "@/lib/utils";
 
@@ -28,9 +29,9 @@ interface SummaryPreviewProps {
   fallbackFocusRef: RefObject<HTMLButtonElement | null>;
 }
 
-// The summary before it goes into the field. The Generate button is disabled
-// while it waits, which drops its focus, so a new answer moves the focus to
-// Accept; Accept and Dismiss remove the preview and give it back to Generate.
+// The summary before it goes into the field. A new answer moves the focus from
+// the Generate button to Accept; Accept and Dismiss remove the preview and give
+// it back to Generate.
 export function SummaryPreview({
   summary,
   replaces,
@@ -44,8 +45,8 @@ export function SummaryPreview({
   const acceptRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    acceptRef.current?.focus();
-  }, [answerId]);
+    takeFocusFrom(fallbackFocusRef.current, acceptRef.current);
+  }, [answerId, fallbackFocusRef]);
 
   function handle(action: () => void) {
     action();
