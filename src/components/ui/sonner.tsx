@@ -10,7 +10,7 @@ import {
   Loader2Icon,
 } from "lucide-react";
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
@@ -40,8 +40,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as CSSProperties
       }
       toastOptions={{
+        ...toastOptions,
         classNames: {
           toast: "cn-toast",
+          // 20px on screen, 44px to touch on phones.
+          closeButton: "max-md:after:absolute max-md:after:-inset-3",
+          ...toastOptions?.classNames,
         },
       }}
       {...props}

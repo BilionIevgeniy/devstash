@@ -36,6 +36,7 @@
   "invalidDeletionLink": "Dieser Bestätigungslink ist ungültig oder abgelaufen. Fordere in den Einstellungen einen neuen an",
   "githubEmailUnverified": "Dein GitHub-Konto hat keine bestätigte primäre E-Mail-Adresse. Bestätige sie bei GitHub und melde dich dann erneut an",
   "githubSignInFailed": "Die Anmeldung mit GitHub wurde nicht abgeschlossen. Bitte versuch es noch einmal",
+  "signOutFailed": "Abmelden fehlgeschlagen. Du bist vielleicht noch angemeldet. Bitte versuch es noch einmal. Klappt es weiterhin nicht, lade die Seite neu",
   "sessionEnded": "Deine frühere Sitzung hier ist beendet. Bitte melde dich erneut an",
   "uploadsProOnly": "Datei-Uploads sind eine Pro-Funktion",
   "chooseFileKind": "Wähle eine Dateiart",
