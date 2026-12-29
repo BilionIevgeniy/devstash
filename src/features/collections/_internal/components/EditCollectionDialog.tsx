@@ -106,11 +106,11 @@ function EditCollectionForm({
       <CollectionFields values={values} onChange={setField} />
       <DialogFooter>
         <DialogClose asChild>
-          <Button type="button" variant="ghost" disabled={isSaving}>
+          <Button type="button" variant="ghost" pending={isSaving}>
             {t("cancel")}
           </Button>
         </DialogClose>
-        <Button type="submit" disabled={isSaving || !canSave}>
+        <Button type="submit" pending={isSaving} disabled={!canSave}>
           {isSaving ? t("saving") : t("save")}
         </Button>
       </DialogFooter>

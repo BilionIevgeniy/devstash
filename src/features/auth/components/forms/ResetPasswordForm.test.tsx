@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("sonner", () => ({ toast: { success: toastSuccess } }));
 
 import { ResetPasswordForm } from "@/features/auth/components/forms/ResetPasswordForm";
+import { expectPending } from "../../../../../test/pending";
 
 const SUCCESS: AuthActionState = { success: true, data: null, error: null };
 
@@ -186,9 +187,9 @@ describe("ResetPasswordForm", () => {
 
     await fillAndSubmit(user);
 
-    expect(
+    expectPending(
       await screen.findByRole("button", { name: "Updating password…" }),
-    ).toBeDisabled();
+    );
     pending.resolve(failure("generic"));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });

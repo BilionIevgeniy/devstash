@@ -21,8 +21,7 @@ interface GenerateWithAiButtonProps {
 // The AI button in a field's label row. The visible text is the same for every
 // field; the hidden suffix tells a screen reader which one, and keeps the
 // visible text at the start of the name for voice control. The negative
-// margin keeps the row at the label's height. While a request runs it is
-// aria-disabled, not disabled, so it keeps the focus, and a click does nothing.
+// margin keeps the row at the label's height.
 export function GenerateWithAiButton({
   target,
   describedBy,
@@ -38,13 +37,11 @@ export function GenerateWithAiButton({
       type="button"
       variant="ghost"
       size="xs"
-      className="-my-0.5 aria-disabled:opacity-50"
+      className="-my-0.5"
       aria-describedby={describedBy}
-      aria-disabled={isPending}
+      pending={isPending}
       disabled={disabled}
-      onClick={() => {
-        if (!isPending) onClick();
-      }}
+      onClick={() => onClick()}
     >
       {isPending ? (
         <Loader2 className="animate-spin" aria-hidden />

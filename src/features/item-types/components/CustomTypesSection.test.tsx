@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({ unstable_rethrow: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
 import { CustomTypesSection } from "@/features/item-types/components/CustomTypesSection";
+import { expectPending } from "../../../../test/pending";
 
 const RECIPES: CustomTypeRow = {
   id: "t1",
@@ -46,7 +47,7 @@ describe("CustomTypesSection", () => {
     await user.click(screen.getByRole("radio", { name: "Red" }));
     await user.click(screen.getByRole("button", { name: "Create" }));
 
-    expect(screen.getByRole("button", { name: "Creating…" })).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Creating…" }));
     await act(async () => answer.resolve(SAVED));
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),

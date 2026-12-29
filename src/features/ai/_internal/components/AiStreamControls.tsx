@@ -46,7 +46,7 @@ export function AiStreamControls({
           view={view}
           onChange={onViewChange}
           labels={viewLabels}
-          disabled={isBlocked}
+          isBlocked={isBlocked}
         />
       )}
       <AiStreamButton

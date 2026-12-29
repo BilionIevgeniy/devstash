@@ -110,13 +110,14 @@ function CreateCollectionForm({
       <CollectionFields values={values} onChange={setField} />
       <DialogFooter>
         <DialogClose asChild>
-          <Button type="button" variant="ghost" disabled={isCreating}>
+          <Button type="button" variant="ghost" pending={isCreating}>
             {t("cancel")}
           </Button>
         </DialogClose>
         <Button
           type="submit"
-          disabled={isCreating || values.name.trim() === ""}
+          pending={isCreating}
+          disabled={values.name.trim() === ""}
         >
           {isCreating ? t("creating") : t("create")}
         </Button>

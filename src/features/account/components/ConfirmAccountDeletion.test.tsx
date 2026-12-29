@@ -11,6 +11,7 @@ vi.mock("@/features/account/_internal/actions/delete-account", () => ({
 }));
 
 import { ConfirmAccountDeletion } from "@/features/account/components/ConfirmAccountDeletion";
+import { expectPending, expectReady } from "../../../../test/pending";
 
 describe("ConfirmAccountDeletion", () => {
   it("deletes with the link's token, pending until the answer", async () => {
@@ -23,7 +24,7 @@ describe("ConfirmAccountDeletion", () => {
       screen.getByRole("button", { name: "Delete account permanently" }),
     );
 
-    expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Deleting…" }));
     expect(deleteAccount).toHaveBeenCalledExactlyOnceWith({ token: "tok-1" });
 
     answer.resolve(fail("invalidDeletionLink"));
@@ -31,8 +32,8 @@ describe("ConfirmAccountDeletion", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This confirmation link is invalid or has expired.",
     );
-    expect(
+    expectReady(
       screen.getByRole("button", { name: "Delete account permanently" }),
-    ).toBeEnabled();
+    );
   });
 });

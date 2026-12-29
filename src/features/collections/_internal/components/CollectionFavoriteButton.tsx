@@ -10,8 +10,6 @@ interface CollectionFavoriteButtonProps {
   size: "icon" | "icon-sm";
 }
 
-// aria-disabled, not disabled: a disabled button would lose the keyboard focus
-// each time it is pressed. The hook ignores a click during a save.
 export function CollectionFavoriteButton({
   favorite,
   label,
@@ -24,12 +22,9 @@ export function CollectionFavoriteButton({
       size={size}
       aria-label={label}
       aria-pressed={favorite.isFavorite}
-      aria-disabled={favorite.isPending}
+      pending={favorite.isPending}
       onClick={favorite.toggle}
-      className={cn(
-        "aria-disabled:opacity-50",
-        favorite.isFavorite && "text-favorite hover:text-favorite",
-      )}
+      className={cn(favorite.isFavorite && "text-favorite hover:text-favorite")}
     >
       <Star className={cn(favorite.isFavorite && "fill-favorite")} />
     </Button>

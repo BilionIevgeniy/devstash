@@ -16,8 +16,6 @@ interface ItemFavoriteButtonProps {
   undoable?: boolean;
 }
 
-// aria-disabled, not disabled: a disabled button would lose the keyboard focus
-// each time it is pressed. The hook ignores a click during a save.
 export function ItemFavoriteButton({
   itemId,
   title,
@@ -35,10 +33,10 @@ export function ItemFavoriteButton({
       size="icon-lg"
       aria-label={t("favoriteNamed", { title })}
       aria-pressed={favorite.isFavorite}
-      aria-disabled={favorite.isPending}
+      pending={favorite.isPending}
       onClick={favorite.toggle}
       className={cn(
-        "text-muted-foreground aria-disabled:opacity-50",
+        "text-muted-foreground",
         favorite.isFavorite && "text-favorite hover:text-favorite",
         className,
       )}

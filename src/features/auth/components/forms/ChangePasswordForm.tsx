@@ -149,7 +149,7 @@ function PasswordForm() {
             {errorText(error)}
           </p>
         )}
-        <Button type="submit" disabled={isPending || state.leaving}>
+        <Button type="submit" pending={isPending || state.leaving}>
           {isPending || state.leaving
             ? t("changePassword.pending")
             : t("changePassword.submit")}

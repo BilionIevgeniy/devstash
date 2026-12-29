@@ -106,7 +106,7 @@ function ConfirmEmailFormBody({
           {errorText(error)}
         </p>
       )}
-      <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+      <Button type="submit" size="lg" className="w-full" pending={isPending}>
         {isPending ? t("verify.pending") : t("verify.submit")}
       </Button>
       {error?.error === "wrongConfirmPassword" && (

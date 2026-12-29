@@ -61,7 +61,8 @@ function PasswordDeletionBody({ onPendingChange }: PasswordDeletionProps) {
         </AlertDialogCancel>
         <AlertDialogAction
           variant="destructive"
-          disabled={isPending || !password}
+          pending={isPending}
+          disabled={!password}
           onClick={handleConfirm}
         >
           {isPending ? tActions("deleting") : t("deleteTitle")}

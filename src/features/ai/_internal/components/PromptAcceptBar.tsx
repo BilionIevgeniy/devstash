@@ -31,13 +31,13 @@ export function PromptAcceptBar({
         type="button"
         variant="ghost"
         size="sm"
-        disabled={isSaving}
+        pending={isSaving}
         onClick={onDiscard}
       >
         {t("discard")}
       </Button>
       {note === null && (
-        <Button type="button" size="sm" disabled={isSaving} onClick={onAccept}>
+        <Button type="button" size="sm" pending={isSaving} onClick={onAccept}>
           {isSaving ? (
             <Loader2 className="animate-spin" aria-hidden />
           ) : (

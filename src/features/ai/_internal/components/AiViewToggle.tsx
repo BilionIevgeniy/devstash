@@ -9,7 +9,8 @@ interface AiViewToggleProps {
   onChange: (view: AiStreamView) => void;
   /** "Code" and "Explain", or "Original" and "Optimized". */
   labels: Record<AiStreamView, string>;
-  disabled?: boolean;
+  /** A save of the answer runs: the view waits for it. */
+  isBlocked?: boolean;
 }
 
 const VIEWS: AiStreamView[] = ["source", "answer"];
@@ -20,7 +21,7 @@ export function AiViewToggle({
   view,
   onChange,
   labels,
-  disabled = false,
+  isBlocked = false,
 }: AiViewToggleProps) {
   const t = useTranslations("ai");
   return (
@@ -36,7 +37,7 @@ export function AiViewToggle({
           variant={view === value ? "secondary" : "ghost"}
           size="xs"
           aria-pressed={view === value}
-          disabled={disabled}
+          pending={isBlocked}
           onClick={() => onChange(value)}
         >
           {labels[value]}

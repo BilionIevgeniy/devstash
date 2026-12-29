@@ -44,7 +44,8 @@ export function ResendVerificationButton({
       variant="outline"
       size="lg"
       className="w-full"
-      disabled={isPending || !email}
+      pending={isPending}
+      disabled={!email}
       onClick={handleClick}
     >
       {isPending ? t("pending") : t("button")}

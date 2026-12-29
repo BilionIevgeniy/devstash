@@ -167,12 +167,12 @@ function EditToolbar({
         type="button"
         variant="ghost"
         onClick={onCancel}
-        disabled={isSaving}
+        pending={isSaving}
       >
         <X />
         {t("cancel")}
       </Button>
-      <Button type="submit" disabled={isSaving || !canSave}>
+      <Button type="submit" pending={isSaving} disabled={!canSave}>
         <Check />
         {isSaving ? t("saving") : t("save")}
       </Button>

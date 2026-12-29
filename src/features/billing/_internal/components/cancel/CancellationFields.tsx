@@ -18,7 +18,11 @@ interface CancellationFieldsProps {
   signedIn: boolean;
   /** The types offered; a single one is chosen already. */
   kinds: readonly CancellationKind[];
-  disabled: boolean;
+  /**
+   * While it is sent. Not `disabled`: Enter in a field sends the form, and the
+   * field would lose the focus.
+   */
+  readOnly: boolean;
 }
 
 // The data § 312k (2) BGB lets the form ask for: who cancels (signed out),
@@ -27,7 +31,7 @@ export function CancellationFields({
   values,
   signedIn,
   kinds,
-  disabled,
+  readOnly,
 }: CancellationFieldsProps) {
   const t = useTranslations("billing.cancel");
 
@@ -44,7 +48,7 @@ export function CancellationFields({
                 autoComplete="name"
                 maxLength={CANCELLATION_NAME_MAX}
                 defaultValue={values.name}
-                disabled={disabled}
+                readOnly={readOnly}
               />
             )}
           </Field>
@@ -57,7 +61,7 @@ export function CancellationFields({
                 required
                 autoComplete="email"
                 defaultValue={values.email}
-                disabled={disabled}
+                readOnly={readOnly}
               />
             )}
           </Field>
@@ -77,7 +81,6 @@ export function CancellationFields({
               name="kind"
               value={kind}
               defaultChecked={kinds.length === 1 || values.kind === kind}
-              disabled={disabled}
               className="accent-primary"
             />
             {t(kind)}
@@ -91,7 +94,7 @@ export function CancellationFields({
             name="reason"
             maxLength={CANCELLATION_REASON_MAX}
             defaultValue={values.reason}
-            disabled={disabled}
+            readOnly={readOnly}
           />
         )}
       </Field>

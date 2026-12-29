@@ -54,7 +54,7 @@ export function ForgotPasswordForm() {
           {errorText(state)}
         </p>
       )}
-      <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+      <Button type="submit" size="lg" className="w-full" pending={isPending}>
         {isPending ? t("forgot.pending") : t("forgot.submit")}
       </Button>
     </form>

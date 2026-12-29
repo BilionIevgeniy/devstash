@@ -18,7 +18,7 @@ export function BillingButton({
   onClick,
 }: BillingButtonProps) {
   return (
-    <Button variant={variant} disabled={isPending} onClick={onClick}>
+    <Button variant={variant} pending={isPending} onClick={onClick}>
       {isPending && isActive && (
         <Loader2 className="animate-spin" aria-hidden="true" />
       )}

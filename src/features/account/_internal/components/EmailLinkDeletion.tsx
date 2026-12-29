@@ -88,7 +88,7 @@ export function EmailLinkDeletion({
         <AlertDialogCancel disabled={isPending}>
           {tActions("cancel")}
         </AlertDialogCancel>
-        <AlertDialogAction disabled={isPending} onClick={handleSend}>
+        <AlertDialogAction pending={isPending} onClick={handleSend}>
           {isPending ? t("sendingLink") : t("sendLink")}
         </AlertDialogAction>
       </AlertDialogFooter>

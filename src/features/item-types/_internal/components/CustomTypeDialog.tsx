@@ -138,11 +138,11 @@ function CustomTypeForm({
       <CustomTypeFields values={values} onChange={setField} />
       <DialogFooter>
         <DialogClose asChild>
-          <Button type="button" variant="ghost" disabled={isPending}>
+          <Button type="button" variant="ghost" pending={isPending}>
             {t("cancel")}
           </Button>
         </DialogClose>
-        <Button type="submit" disabled={isPending || !canSave}>
+        <Button type="submit" pending={isPending} disabled={!canSave}>
           {pendingLabel(t, isEdit, isPending)}
         </Button>
       </DialogFooter>

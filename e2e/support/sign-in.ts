@@ -8,7 +8,7 @@ import { E2E_USER_PASSWORD, requireE2eUserEmail } from "../../scripts/e2e-user";
 // request would share one per-IP counter (20 per 15 minutes, never reset by a
 // success) in the Upstash database. 203.0.113.0/24 is reserved for
 // documentation (RFC 5737): never a real client.
-function randomTestIp(): string {
+export function randomTestIp(): string {
   return `203.0.113.${1 + Math.floor(Math.random() * 254)}`;
 }
 

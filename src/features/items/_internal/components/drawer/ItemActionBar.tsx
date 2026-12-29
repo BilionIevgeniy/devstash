@@ -44,10 +44,10 @@ export function ItemActionBar({
         type="button"
         variant="ghost"
         aria-pressed={favorite.isFavorite}
-        aria-disabled={favorite.isPending}
+        pending={favorite.isPending}
         onClick={favorite.toggle}
         className={cn(
-          "max-md:min-w-11 aria-disabled:opacity-50",
+          "max-md:min-w-11",
           favorite.isFavorite && "text-favorite hover:text-favorite",
         )}
       >
@@ -58,9 +58,9 @@ export function ItemActionBar({
         type="button"
         variant="ghost"
         aria-pressed={pin.isPinned}
-        aria-disabled={pin.isPending}
+        pending={pin.isPending}
         onClick={pin.toggle}
-        className="max-md:min-w-11 aria-disabled:opacity-50"
+        className="max-md:min-w-11"
       >
         {/* The type's colour on the icon only: as a text it can be under
             4.5:1 on a dark ground (ADR 0039). */}

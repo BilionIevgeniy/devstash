@@ -63,7 +63,7 @@ function ImportControl() {
       <Button
         type="button"
         variant="outline"
-        disabled={isBusy}
+        pending={isBusy}
         onClick={() => inputRef.current?.click()}
       >
         <Upload />

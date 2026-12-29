@@ -18,8 +18,6 @@ interface ItemPinButtonProps {
   undoable?: boolean;
 }
 
-// aria-disabled, not disabled: a disabled button would lose the keyboard focus
-// each time it is pressed. The hook ignores a click during a save.
 export function ItemPinButton({
   itemId,
   title,
@@ -38,11 +36,11 @@ export function ItemPinButton({
       size="icon"
       aria-label={t("pinNamed", { title })}
       aria-pressed={pin.isPinned}
-      aria-disabled={pin.isPending}
+      pending={pin.isPending}
       onClick={pin.toggle}
       // The ghost variant's hover would take the colour away from a set pin.
       className={cn(
-        "text-muted-foreground aria-disabled:opacity-50",
+        "text-muted-foreground",
         ink && `${ink.className} hover:text-type`,
       )}
       style={ink?.style}

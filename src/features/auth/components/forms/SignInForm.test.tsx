@@ -11,6 +11,7 @@ vi.mock("@/features/auth/_internal/actions/email-verification", () => ({
 }));
 
 import { SignInForm } from "@/features/auth/components/forms/SignInForm";
+import { expectPending, expectReady } from "../../../../../test/pending";
 
 const REJECTED: AuthActionState = {
   success: false,
@@ -36,7 +37,7 @@ describe("SignInForm", () => {
       "Invalid email or password",
     );
     expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com");
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+    expectReady(screen.getByRole("button", { name: "Sign in" }));
   });
 
   it("sends the email, the password and the callback URL to the action", async () => {
@@ -60,12 +61,10 @@ describe("SignInForm", () => {
 
     await fillAndSubmit(user);
 
-    expect(
-      await screen.findByRole("button", { name: "Signing in…" }),
-    ).toBeDisabled();
+    expectPending(await screen.findByRole("button", { name: "Signing in…" }));
     pending.resolve(REJECTED);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+    expectReady(screen.getByRole("button", { name: "Sign in" }));
   });
 
   it("shows the error it was given before anything is submitted", () => {

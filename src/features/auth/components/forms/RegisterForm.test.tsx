@@ -17,6 +17,7 @@ vi.mock("@/features/auth/_internal/actions/email-verification", () => ({
 }));
 
 import { RegisterForm } from "@/features/auth/components/forms/RegisterForm";
+import { expectPending, expectReady } from "../../../../../test/pending";
 
 const ACCEPTED: RegisterResult = { success: true };
 const TOO_MANY: RegisterResult = {
@@ -54,9 +55,7 @@ describe("RegisterForm", () => {
     expect(screen.getByLabelText("Confirm password")).toHaveValue(
       "my-password-1",
     );
-    expect(
-      screen.getByRole("button", { name: "Create account" }),
-    ).toBeEnabled();
+    expectReady(screen.getByRole("button", { name: "Create account" }));
   });
 
   it("asks for the fields the browser can manage", () => {
@@ -137,9 +136,9 @@ describe("RegisterForm", () => {
 
     await fillAndSubmit(user);
 
-    expect(
+    expectPending(
       await screen.findByRole("button", { name: "Creating account…" }),
-    ).toBeDisabled();
+    );
     pending.resolve(TOO_MANY);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });

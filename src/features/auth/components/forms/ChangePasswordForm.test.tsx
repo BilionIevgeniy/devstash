@@ -23,6 +23,7 @@ vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
 vi.mock("@/features/auth/components/leave-session", () => ({ leaveSession }));
 
 import { ChangePasswordForm } from "@/features/auth/components/forms/ChangePasswordForm";
+import { expectPending, expectReady } from "../../../../../test/pending";
 
 const SUCCESS: AuthActionState = { success: true, data: null, error: null };
 const WRONG_PASSWORD: AuthActionState = {
@@ -72,9 +73,7 @@ describe("ChangePasswordForm", () => {
     expect(screen.getByLabelText("Confirm new password")).toHaveValue(
       "new-password-1",
     );
-    expect(
-      screen.getByRole("button", { name: "Update password" }),
-    ).toBeEnabled();
+    expectReady(screen.getByRole("button", { name: "Update password" }));
     expect(signOutAfterPasswordChange).not.toHaveBeenCalled();
   });
 
@@ -140,14 +139,12 @@ describe("ChangePasswordForm", () => {
 
     await fillAndSubmit(user);
 
-    expect(
+    expectPending(
       await screen.findByRole("button", { name: "Updating password…" }),
-    ).toBeDisabled();
+    );
     pending.resolve(WRONG_PASSWORD);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Update password" }),
-    ).toBeEnabled();
+    expectReady(screen.getByRole("button", { name: "Update password" }));
   });
 
   it("takes the old error away while a new attempt runs, so the next one is announced", async () => {
@@ -181,9 +178,7 @@ describe("ChangePasswordForm", () => {
       ),
     );
     expect(signOutAfterPasswordChange).toHaveBeenCalled();
-    expect(
-      screen.getByRole("button", { name: "Updating password…" }),
-    ).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Updating password…" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

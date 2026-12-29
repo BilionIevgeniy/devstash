@@ -152,7 +152,8 @@ export function OrderReview({ plan, onClose, testMode }: OrderReviewProps) {
         <DialogFooter>
           <Button
             onClick={order}
-            disabled={isPending || !acceptTerms || !waiveWithdrawal}
+            pending={isPending}
+            disabled={!acceptTerms || !waiveWithdrawal}
           >
             {isPending && (
               <Loader2 className="animate-spin" aria-hidden="true" />

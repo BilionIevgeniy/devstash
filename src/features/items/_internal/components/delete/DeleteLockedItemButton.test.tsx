@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
 vi.mock("sonner", () => ({ toast }));
 
 import { DeleteLockedItemButton } from "@/features/items/_internal/components/delete/DeleteLockedItemButton";
+import { expectPending } from "../../../../../../test/pending";
 
 const DELETED: ActionResult = { success: true, data: null, error: null };
 
@@ -81,7 +82,7 @@ describe("DeleteLockedItemButton", () => {
     await user.keyboard("{Escape}");
 
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Deleting…" }));
     // React holds later transitions behind one that never ends: settle it,
     // with a failure, so no close and no toast run into the next test.
     await act(async () =>

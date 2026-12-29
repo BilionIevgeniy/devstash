@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
 vi.mock("sonner", () => ({ toast }));
 
 import { EditCollectionDialog } from "@/features/collections/_internal/components/EditCollectionDialog";
+import { expectPending } from "../../../../../test/pending";
 
 const COLLECTION: CollectionSummary = {
   id: "col-1",
@@ -83,7 +84,7 @@ describe("EditCollectionDialog", () => {
     await user.keyboard("{Escape}");
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Saving…" }));
     // React holds later transitions behind one that never ends: settle it,
     // with a failure, so no close and no toast run into the next test.
     await act(async () =>
