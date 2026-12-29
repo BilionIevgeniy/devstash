@@ -18,6 +18,7 @@ import {
 } from "@/features/auth/domain/rate-limits";
 import { SIGN_IN_PATH } from "@/features/auth/domain/auth-paths";
 import { safeAuthRedirect } from "@/features/auth/domain/callback-url";
+import { GITHUB_EMAIL_UNVERIFIED_ERROR } from "@/features/auth/domain/sign-in-error";
 import { getSessionVersion } from "@/features/auth/queries";
 import { credentialsSchema } from "@/features/auth/schemas";
 import { getClientIp } from "@/lib/http/client-ip";
@@ -35,7 +36,7 @@ import { requestGitHubProfile } from "./github-userinfo";
 
 // A new GitHub user without a verified address is refused: the account's
 // email is where its deletion link and every notice go.
-const GITHUB_EMAIL_UNVERIFIED_URL = `${SIGN_IN_PATH}?error=GitHubEmailUnverified`;
+const GITHUB_EMAIL_UNVERIFIED_URL = `${SIGN_IN_PATH}?error=${GITHUB_EMAIL_UNVERIFIED_ERROR}`;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,

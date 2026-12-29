@@ -9,22 +9,7 @@ import { GitHubAuthSection } from "@/features/auth/components/GitHubAuthSection"
 import { SignInForm } from "@/features/auth/components/forms/SignInForm";
 import { PASSWORD_CHANGED_NOTICE } from "@/features/auth/domain/auth-paths";
 import { safeCallbackPath } from "@/features/auth/domain/callback-url";
-import type { ErrorCode } from "@/i18n/error-codes";
-
-// The `error` of Auth.js in the URL, as one of our codes.
-const AUTH_ERROR_CODES = new Map<string, ErrorCode>([
-  ["CredentialsSignin", "invalidCredentials"],
-  ["OAuthAccountNotLinked", "oauthAccountNotLinked"],
-  ["GitHubEmailUnverified", "githubEmailUnverified"],
-]);
-
-function getErrorCode(
-  error: string | string[] | undefined,
-): ErrorCode | undefined {
-  if (!error) return undefined;
-  const code = Array.isArray(error) ? error[0] : error;
-  return AUTH_ERROR_CODES.get(code) ?? "generic";
-}
+import { signInErrorCode } from "@/features/auth/domain/sign-in-error";
 
 // A signed-in user goes to the callback path, by default the dashboard. Checked
 // here and not in the proxy: auth() also checks the session version, so a
@@ -58,7 +43,7 @@ export default async function SignInPage({
       )}
       <SignInForm
         callbackUrl={callbackPath}
-        initialError={getErrorCode(error)}
+        initialError={signInErrorCode(error)}
       />
 
       <GitHubAuthSection callbackUrl={callbackPath} label={t("github")} />

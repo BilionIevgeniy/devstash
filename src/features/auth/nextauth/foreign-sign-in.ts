@@ -5,12 +5,16 @@ import { getToken, type JWT } from "next-auth/jwt";
 
 import { switchAccountHref } from "@/features/auth/domain/account-switch";
 import { isForeignSignIn } from "@/features/auth/domain/foreign-sign-in";
+import { SESSION_ENDED_ERROR } from "@/features/auth/domain/sign-in-error";
 import { getSessionVersion } from "@/features/auth/queries";
 import { SIGN_IN_PATH } from "@/features/auth/domain/auth-paths";
 
 // Says that another account is signed in here and offers to sign out first.
 const WRONG_ACCOUNT_URL = switchAccountHref("github");
-const REVOKED_SESSION_URL = `${SIGN_IN_PATH}?error=OAuthAccountNotLinked`;
+// The GitHub button ends a dead session before the flow starts
+// (signInWithGitHub), so this is one that died while the user was on GitHub, or
+// whose cookie a late answer of the proxy brought back.
+const REVOKED_SESSION_URL = `${SIGN_IN_PATH}?error=${SESSION_ENDED_ERROR}`;
 
 // Reads the raw cookie and not auth(): Auth.js links an account to whatever the
 // cookie holds, while auth() answers "no session" once the session is revoked.
