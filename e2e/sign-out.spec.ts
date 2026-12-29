@@ -1,9 +1,10 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { expect, test } from "./support/test";
 import { changePasswordElsewhere } from "./support/change-password";
 import { signInFreshUser } from "./support/fresh-user";
 import { SIGNED_OUT } from "./support/storage-state";
 import { signOutThroughMenu } from "./support/sign-in";
+import { waitForAnswers } from "./support/network";
 import { createSnippet, itemHeading, uniqueTitle } from "./support/items";
 
 // A fresh user, since signing out ends the session the saved state would hold.
@@ -50,6 +51,74 @@ test("Back after a sign-out shows none of the user's pages", async ({
   await page.goBack();
   await expect(page.getByText(title)).toHaveCount(0);
   await expect(page).toHaveURL(/\/sign-in|:\d+\/$/);
+});
+
+// Cuts off the Server Action of a sign-out, and nothing else, until it is told
+// to stop. Answers how many it cut off, so a test can tell that it did.
+async function cutOffSignOut(page: Page) {
+  let count = 0;
+  const cut = (route: Route) => {
+    const request = route.request();
+    if (request.method() !== "POST" || !request.headers()["next-action"]) {
+      return route.fallback();
+    }
+    count += 1;
+    return route.abort();
+  };
+  await page.route("**/*", cut);
+  return { count: () => count, stop: () => page.unroute("**/*", cut) };
+}
+
+// On the homepage the person would believe to be signed out, with the account
+// open behind it.
+test("a sign-out that failed stays on the page, says so, and works on the next try", async ({
+  page,
+}) => {
+  await signInFreshUser(page, "free");
+  const { count, stop } = await cutOffSignOut(page);
+  // Gone with the document, so it tells "stayed" from "about to leave".
+  await page.evaluate(() => {
+    document.documentElement.dataset.sameDocument = "yes";
+  });
+
+  await signOutThroughMenu(page, { trigger: userArea(page), item: "Sign out" });
+  const failed = page.getByText("You may still be signed in", { exact: false });
+  await expect(failed).toBeVisible();
+  await waitForAnswers(page);
+
+  expect(count()).toBe(1);
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-same-document",
+    "yes",
+  );
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(failed).toBeVisible();
+
+  await stop();
+  await signOutThroughMenu(page, { trigger: userArea(page), item: "Sign out" });
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(SIGN_IN_URL);
+});
+
+test("a sign-out that failed still leaves when the session is over", async ({
+  page,
+  browser,
+}) => {
+  const email = await signInFreshUser(page, "free");
+  const title = uniqueTitle("Gone after a lost sign-out");
+  await createSnippet(page, title);
+  await expect(itemHeading(page, title)).toBeVisible();
+  await waitForAnswers(page);
+  await changePasswordElsewhere(browser, email);
+  const { count } = await cutOffSignOut(page);
+
+  await signOutThroughMenu(page, { trigger: userArea(page), item: "Sign out" });
+
+  await expect(page).toHaveURL(/:\d+\/$/);
+  expect(count()).toBe(1);
+  await page.goBack();
+  await expect(page.getByText(title)).toHaveCount(0);
 });
 
 // A session that ends on the server reaches sign-in through a soft redirect:
