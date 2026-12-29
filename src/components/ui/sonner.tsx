@@ -42,9 +42,14 @@ const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
       toastOptions={{
         ...toastOptions,
         classNames: {
-          toast: "cn-toast",
-          // 20px on screen, 44px to touch on phones.
-          closeButton: "max-md:after:absolute max-md:after:-inset-3",
+          // The toast is a tab stop, and Sonner takes its outline away (its
+          // styles are in no layer, hence the marks).
+          toast:
+            "cn-toast focus-visible:outline-2! focus-visible:outline-offset-2! focus-visible:outline-ring!",
+          // 20px on screen, 44px to touch on phones, towards the toast: the
+          // button sits on its corner, close to the edge of the screen.
+          closeButton:
+            "max-md:after:absolute max-md:after:-top-3 max-md:after:-left-3 max-md:after:-right-5 max-md:after:-bottom-5",
           ...toastOptions?.classNames,
         },
       }}
