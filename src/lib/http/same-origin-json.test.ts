@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { refuseCrossSiteJson } from "@/lib/http/same-origin-json";
+import {
+  refuseCrossSite,
+  refuseCrossSiteJson,
+} from "@/lib/http/same-origin-json";
 
 function request(headers: Record<string, string>) {
   return new Request("http://localhost:3000/api/x", {
@@ -9,6 +12,24 @@ function request(headers: Record<string, string>) {
     body: "{}",
   });
 }
+
+describe("refuseCrossSite", () => {
+  it("lets this origin through, and a browser that sends no fetch metadata", () => {
+    expect(
+      refuseCrossSite(request({ "sec-fetch-site": "same-origin" })),
+    ).toBeNull();
+    expect(refuseCrossSite(request({}))).toBeNull();
+  });
+
+  it.each(["same-site", "cross-site", "none"])(
+    "refuses a browser that says %s with 403",
+    (site) => {
+      expect(refuseCrossSite(request({ "sec-fetch-site": site }))?.status).toBe(
+        403,
+      );
+    },
+  );
+});
 
 describe("refuseCrossSiteJson", () => {
   it("lets a JSON request of the same origin through, and one with no fetch metadata", () => {

@@ -60,6 +60,7 @@ describe("POST /api/vitals", () => {
 
     expect(text.status).toBe(415);
     expect(crossSite.status).toBe(403);
+    expect(consumeLocalRateLimit).not.toHaveBeenCalled();
     expect(info).not.toHaveBeenCalled();
   });
 

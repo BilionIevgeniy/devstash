@@ -4,6 +4,7 @@ import { parseSearchParams } from "@/features/search/schemas";
 import { searchPalette } from "@/features/search/services/search";
 import { fail } from "@/lib/errors/action-result";
 import { jsonError, jsonOk } from "@/lib/http/api-response";
+import { refuseCrossSite } from "@/lib/http/same-origin-json";
 import { logger } from "@/lib/observability/logger";
 import { RateLimitUnavailableError } from "@/lib/vendors/rate-limit";
 
@@ -14,8 +15,12 @@ const CLIENT_CLOSED_REQUEST = 499;
 // actions run one at a time and typing needs the latest request to win.
 // Answers 401 instead of redirecting to sign-in: the palette calls this with
 // fetch and expects JSON back. The request's signal goes down, so a search the
-// palette abandoned stops reading.
+// palette abandoned stops reading. It spends the limit per user, so a foreign
+// page is refused first (ADR 0041).
 export async function GET(request: Request) {
+  const refused = refuseCrossSite(request);
+  if (refused) return refused;
+
   const userId = await getSignedInUserId();
   if (!userId) return jsonError(fail("unauthorized"), 401);
 

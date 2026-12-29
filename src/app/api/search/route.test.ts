@@ -41,6 +41,18 @@ describe("GET /api/search", () => {
     expect(searchPalette).not.toHaveBeenCalled();
   });
 
+  it("refuses another origin before it reads the session", async () => {
+    const response = await GET(
+      new Request("http://localhost/api/search?q=react", {
+        headers: { "sec-fetch-site": "same-site" },
+      }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(auth).not.toHaveBeenCalled();
+    expect(searchPalette).not.toHaveBeenCalled();
+  });
+
   it("answers 400 for a text over the limit or a bad cursor", async () => {
     expect((await get(`?q=${"a".repeat(101)}`)).status).toBe(400);
     expect((await get("?q=react&cursor=-1")).status).toBe(400);

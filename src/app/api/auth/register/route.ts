@@ -12,6 +12,7 @@ import { fail } from "@/lib/errors/action-result";
 import { jsonError, jsonOk } from "@/lib/http/api-response";
 import { getAppOrigin } from "@/lib/http/app-url";
 import { getClientIp } from "@/lib/http/client-ip";
+import { refuseCrossSiteJson } from "@/lib/http/same-origin-json";
 import { logger } from "@/lib/observability/logger";
 import { consumeIpRateLimit } from "@/lib/vendors/rate-limit";
 import { firstIssue } from "@/lib/errors/validation";
@@ -23,6 +24,9 @@ function accepted() {
 }
 
 export async function POST(request: Request) {
+  const refused = refuseCrossSiteJson(request);
+  if (refused) return refused;
+
   let body: unknown;
   try {
     body = await request.json();

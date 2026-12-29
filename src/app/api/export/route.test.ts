@@ -18,6 +18,10 @@ vi.mock("@/lib/vendors/rate-limit", () => ({
 import { GET, HEAD } from "@/app/api/export/route";
 import { RateLimitUnavailableError } from "@/lib/vendors/rate-limit";
 
+function get(headers: Record<string, string> = {}) {
+  return GET(new Request("http://localhost/api/export", { headers }));
+}
+
 describe("GET /api/export", () => {
   beforeEach(() => {
     auth.mockReset().mockResolvedValue({ user: { id: "user-1" } });
@@ -27,13 +31,22 @@ describe("GET /api/export", () => {
   it("answers 401 without a session and never exports", async () => {
     auth.mockResolvedValue(null);
 
-    expect((await GET()).status).toBe(401);
+    expect((await get()).status).toBe(401);
     expect(exportUserData).not.toHaveBeenCalled();
   });
 
+  it.each(["cross-site", "same-site", "none"])(
+    "refuses a request from %s before it reads the session",
+    async (site) => {
+      expect((await get({ "sec-fetch-site": site })).status).toBe(403);
+      expect(auth).not.toHaveBeenCalled();
+      expect(exportUserData).not.toHaveBeenCalled();
+    },
+  );
+
   it("answers 403 for a Free user and 429 with Retry-After within the minute", async () => {
     exportUserData.mockResolvedValueOnce({ status: "forbidden" });
-    const forbidden = await GET();
+    const forbidden = await get();
     expect(forbidden.status).toBe(403);
     expect(await forbidden.json()).toMatchObject({
       error: "exportProOnly",
@@ -43,7 +56,7 @@ describe("GET /api/export", () => {
       status: "rate-limited",
       reset: Date.now() + 30_000,
     });
-    const limited = await GET();
+    const limited = await get();
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
   });
@@ -51,7 +64,7 @@ describe("GET /api/export", () => {
   it("answers 503 when the limiter cannot answer", async () => {
     exportUserData.mockRejectedValue(new RateLimitUnavailableError());
 
-    expect((await GET()).status).toBe(503);
+    expect((await get()).status).toBe(503);
   });
 
   it("streams the file as a private attachment", async () => {
@@ -62,7 +75,7 @@ describe("GET /api/export", () => {
       stream,
     });
 
-    const response = await GET();
+    const response = await get();
 
     expect(exportUserData).toHaveBeenCalledWith("user-1", expect.any(Date));
     expect(response.headers.get("Content-Disposition")).toBe(

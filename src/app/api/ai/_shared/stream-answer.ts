@@ -4,6 +4,7 @@ import type { TextStreamStart } from "@/features/ai/services/text-stream";
 import { getSignedInUserId } from "@/features/auth/nextauth/session";
 import { fail } from "@/lib/errors/action-result";
 import { jsonError, NO_STORE } from "@/lib/http/api-response";
+import { refuseCrossSiteJson } from "@/lib/http/same-origin-json";
 import { logger } from "@/lib/observability/logger";
 import { firstIssue } from "@/lib/errors/validation";
 
@@ -41,14 +42,18 @@ function toResponse(result: TextStreamStart): Response {
 // The body of every streaming AI route. Every refusal is answered as JSON
 // before the stream opens: once the text starts, the status is sent and can
 // no longer change. request.signal goes to OpenAI, so closing the drawer
-// stops the answer and its billing; a client gone away gets an empty 204. The
-// session cookie is SameSite=Lax, so a cross-site POST arrives signed out.
+// stops the answer and its billing; a client gone away gets an empty 204. A
+// foreign page is refused first: SameSite=Lax alone lets a form of a sibling
+// origin arrive signed in and spend the quota (ADR 0041).
 export async function streamAiAnswer<T>(
   request: Request,
   schema: ZodType<T>,
   start: StartStream<T>,
   label: string,
 ): Promise<Response> {
+  const refused = refuseCrossSiteJson(request);
+  if (refused) return refused;
+
   const userId = await getSignedInUserId();
   if (!userId) return jsonError(fail("aiSignedOut"), 401);
 

@@ -3,12 +3,18 @@ import { getRetryAfterSeconds } from "@/lib/http/retry-after";
 import { exportUserData } from "@/features/import-export/services/export";
 import { fail } from "@/lib/errors/action-result";
 import { jsonError, NO_STORE } from "@/lib/http/api-response";
+import { refuseCrossSite } from "@/lib/http/same-origin-json";
 import { logger } from "@/lib/observability/logger";
 import { RateLimitUnavailableError } from "@/lib/vendors/rate-limit";
 
 // The export file (ADR 0019), streamed page by page by the service. Answers
-// 401 instead of redirecting: the settings page calls this with fetch.
-export async function GET() {
+// 401 instead of redirecting: the settings page calls this with fetch. A link
+// of a foreign page carries the Lax cookie and would spend the one export a
+// minute, so it is refused first (ADR 0041).
+export async function GET(request: Request) {
+  const refused = refuseCrossSite(request);
+  if (refused) return refused;
+
   const userId = await getSignedInUserId();
   if (!userId) return jsonError(fail("unauthorized"), 401);
 
