@@ -58,8 +58,8 @@ A route kept mounted outlives the session it was rendered for. A sign-out, a pas
 A session that ends on the server (expiry, or the sessions a password change on another device revoked) reaches `/sign-in` through `getSessionUser`'s soft redirect: the auth layout's `FreshAuthDocument` loads that page again as a new document when the app shell was shown in the same one (`app-shell-document.ts`), pinned by "a session revoked on another device" in `e2e/sign-out.spec.ts`. What a failure does differs per ending (corrected 2026-12-29, spec 35; until then a failed sign-out left as well, its toast went with the old document, and the account stayed open behind the homepage):
 
 - **Sign-out** leaves only when the session is over: the browser asks `GET /api/auth/session`, since a lost answer may hide a session that did end. With a live session, or no answer, the page stays and says so (`useSignOut`)
-- **Password change** leaves once the change is confirmed, whatever its sign-out answers: every session is already revoked in the database
-- **Account deletion** keeps its dialog; after a lost answer the next try finds no session and leaves (`useDeleteAccount`)
+- **Password change** leaves once the change is confirmed, whatever its sign-out answers: every session is already revoked in the database. When only the answer of the change was lost, the next try finds no session and leaves too
+- **Account deletion** keeps its dialog; when the delete went through and only its answer was lost, a later try finds no session and leaves (`useDeleteAccount`)
 
 ### Errors and tests
 
