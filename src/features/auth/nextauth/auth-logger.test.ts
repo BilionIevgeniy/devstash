@@ -101,6 +101,8 @@ describe("authLogger.error", () => {
     "InvalidCheck",
     "JWTSessionError",
     "OAuthAccountNotLinked",
+    "OAuthCallbackError",
+    "SignOutError",
   ])("writes the refused request %s as a line, not as a failure", (type) => {
     authLogger.error?.(authJsError("C", type));
 
@@ -126,8 +128,8 @@ describe("authLogger.error", () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
-  it.each(["MissingSecret", "UntrustedHost"])(
-    "still reports the broken configuration %s",
+  it.each(["MissingSecret", "UntrustedHost", "CallbackRouteError"])(
+    "still reports the fault %s",
     (type) => {
       authLogger.error?.(authJsError("C", type));
 

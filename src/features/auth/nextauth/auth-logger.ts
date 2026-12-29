@@ -15,18 +15,25 @@ import { logger } from "@/lib/observability/logger";
 // (`MissingCSRF`), replays an OAuth callback (`InvalidCheck`) or sends a session
 // cookie that no longer decrypts (`JWTSessionError`), or signs in with GitHub
 // when a password account already has that address (`OAuthAccountNotLinked`,
-// which the sign-in page explains to the person). Auth.js refuses each one and
-// answers it; nothing of ours is broken, so it is a line and no event. A broken
-// configuration (`MissingSecret`, `UntrustedHost`) is not in the list: that one
-// is ours to fix, so it reaches Sentry. Neither are `AccessDenied` (it also
-// wraps an error thrown by our own `signIn` callback) and `OAuthCallbackError`
-// (it also covers GitHub rejecting our client secret): each can hide a fault.
+// which the sign-in page explains to the person), or comes back from GitHub with
+// an `error` in the address (`OAuthCallbackError`: Cancel, and whatever anybody
+// writes there, since it is read before the PKCE cookie). `SignOutError` is a
+// sign-out whose cookie no longer decrypts; it is removed all the same (an
+// `events.signOut` of ours, if there is ever one, would hide in it). Auth.js
+// refuses each one and answers it; nothing of ours is broken, so it is a line and
+// no event. A broken configuration (`MissingSecret`, `UntrustedHost`) is not in
+// the list: that one is ours to fix, so it reaches Sentry, as does GitHub
+// rejecting our client secret (`CallbackRouteError`, from the token exchange).
+// Neither is `AccessDenied`: it also wraps an error thrown by our own `signIn`
+// callback.
 const REFUSED_REQUEST_TYPES: ReadonlySet<string> = new Set([
   "UnknownAction",
   "MissingCSRF",
   "InvalidCheck",
   "JWTSessionError",
   "OAuthAccountNotLinked",
+  "OAuthCallbackError",
+  "SignOutError",
 ]);
 
 // The `type` of an Auth.js error is a fixed string of the package.
