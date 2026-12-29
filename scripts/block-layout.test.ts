@@ -213,6 +213,32 @@ describe("compareBlocks", () => {
     });
     expect(compareBlocks(before, after)).toEqual([]);
   });
+
+  // Beside another block, so that the step that strips the frames around the
+  // page (pagesOf) does not answer for it.
+  it("looks through a wrapper beside other blocks, and into it", () => {
+    const page = (list: Block) =>
+      block("main", 0, 200, { children: [block("h1", 0, 40), list] });
+    const before = page(
+      block("ul", 50, 100, {
+        children: [bar("li", 50, 50), bar("li", 100, 50)],
+      }),
+    );
+    const wrapped = (second: number) =>
+      page(
+        block("div", 50, 100, {
+          children: [
+            block("ul", 50, 100, {
+              children: [block("li", 50, 50), block("li", 100, second)],
+            }),
+          ],
+        }),
+      );
+    expect(compareBlocks(before, wrapped(50))).toEqual([]);
+    expect(compareBlocks(before, wrapped(46))).toEqual([
+      "main > ul > li: 50px tall, then 46px",
+    ]);
+  });
 });
 
 describe("compareBlocks, the frames", () => {
