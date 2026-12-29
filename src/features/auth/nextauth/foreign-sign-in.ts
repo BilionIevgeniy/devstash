@@ -12,7 +12,8 @@ import { SIGN_IN_PATH } from "@/features/auth/domain/auth-paths";
 // Says that another account is signed in here and offers to sign out first.
 const WRONG_ACCOUNT_URL = switchAccountHref("github");
 // The GitHub button ends a dead session before the flow starts
-// (signInWithGitHub), so this is one that died while the user was on GitHub.
+// (signInWithGitHub), so this is one that died while the user was on GitHub, or
+// whose cookie a document load in another tab brought back.
 const REVOKED_SESSION_URL = `${SIGN_IN_PATH}?error=${SESSION_ENDED_ERROR}`;
 
 // Reads the raw cookie and not auth(): Auth.js links an account to whatever the

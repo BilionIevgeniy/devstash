@@ -104,7 +104,7 @@ test("an editor preference changed after the session ended goes to sign-in", asy
     });
   }).toPass();
   await expect(page.getByText("Editor preferences saved")).toBeVisible();
-  // The answer of a save still running would set the session cookie again.
+  // The save that puts the setting back must be through before the session ends.
   const restored = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&

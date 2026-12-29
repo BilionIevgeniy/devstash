@@ -18,8 +18,9 @@ const SESSION_COOKIE = /^(?:__Secure-)?authjs\.session-token(?:\.\d+)?=/;
 
 // The `Set-Cookie` lines without the session's. A removal goes too: next to a new
 // value it only clears old parts, and one that came late would end a session
-// begun meanwhile. A dead cookie opens nothing, and the next document load
-// removes it.
+// begun meanwhile. An unreadable or expired cookie opens nothing, and the next
+// document load removes it. A revoked one the proxy does not know: it stays, of
+// no use, until GET /api/auth/session or a sign-in ends it.
 export function withoutSessionCookie(setCookies: readonly string[]): string[] {
   return setCookies.filter((line) => !SESSION_COOKIE.test(line));
 }

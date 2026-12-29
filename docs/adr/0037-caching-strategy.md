@@ -68,8 +68,8 @@ Added 2026-12-29 (spec 37). Auth.js signs the session token anew on every read, 
 Now `src/proxy.ts` takes the session cookie, a value or a removal, off every answer whose request is not a document load (`auth/domain/session-renewal.ts`). `GET /api/auth/session` renews it as before.
 
 - **By `Sec-Fetch-Dest`**, not by the RSC headers: Next takes those off the request before the proxy sees it. A request without the header counts as a document load, so a browser that does not send it keeps the old behaviour (Safari sends it since 16.4). A service worker that fetched navigations itself would send `empty` and stop the renewal
-- **The 30 days run from the last document load.** Someone who only navigates inside the app is signed out after 30 days in one tab that was never reloaded, with no deployment in between: a navigation to a new build is a document load. Accepted
-- **What stays open:** a document load, or the session check of a homepage, under way in another tab at the moment of the sign-out ("Known risks" in `docs/architecture.md`)
+- **The 30 days run from the sign-in, the last document load of the app or the last session check of a page with the marketing header.** Someone who only navigates inside the app is signed out after 30 days in one tab that was never reloaded, with no deployment in between: a navigation to a new build is a document load. Accepted
+- **What stays open:** a document load (another tab, or a reload of this one), or the session check of a page with the marketing header, under way at the moment of a sign-out or of a switch of accounts ("Known risks" in `docs/architecture.md`)
 - **Not chosen:** raising `sessionVersion` on sign-out closes every window but signs out all devices; aborting the router's requests has no handle in Next and does not reach other tabs; deleting the cookie again from the homepage races with a new sign-in; never renewing in the proxy signs out whoever opens the app from a bookmark 30 days after the sign-in
 
 ### Errors and tests

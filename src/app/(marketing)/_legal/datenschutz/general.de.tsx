@@ -178,8 +178,9 @@ export const GENERAL_DE: LegalSection[] = [
         <ul>
           <li>
             <code>authjs.session-token</code>: Ihre angemeldete Sitzung
-            (verschlüsselt und signiert), 30 Tage ab dem letzten vollständigen
-            Laden einer Seite der App oder der Startseite.
+            (verschlüsselt und signiert), 30 Tage ab der Anmeldung; die Frist
+            beginnt neu, wenn Sie eine Seite der App vollständig laden oder die
+            Startseite oder eine unserer Rechtsseiten öffnen.
           </li>
           <li>
             <code>authjs.csrf-token</code> und <code>authjs.callback-url</code>:
