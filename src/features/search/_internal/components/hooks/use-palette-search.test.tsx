@@ -191,6 +191,23 @@ describe("usePaletteSearch", () => {
     expect(results?.nextCursor).toBeNull();
   });
 
+  it("drops a running next page when the text changes", async () => {
+    const { result, rerender } = renderSearch("react");
+    await pause();
+    await act(async () => reads[1].resolve(page(["a"], [], "20")));
+    act(() => result.current.loadMore());
+    const late = reads[2];
+
+    rerender({ value: "redux" });
+    expect(fetchSearchResults.mock.calls[2][2].aborted).toBe(true);
+    await pause();
+    await act(async () => reads[3].resolve(answer("redux")));
+    await act(async () => late.resolve(page(["b"], [], null)));
+
+    expect(namesOf(result.current.outcome)).toEqual(["redux"]);
+    expect(result.current.isLoadingMore).toBe(false);
+  });
+
   it("retries the same text after a failure", async () => {
     const { result } = renderSearch("react");
     await pause();
