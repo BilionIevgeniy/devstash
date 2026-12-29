@@ -23,6 +23,7 @@ export function AppToaster() {
       position="top-center"
       richColors
       containerAriaLabel={t("notifications")}
+      toastOptions={{ closeButtonAriaLabel: t("closeNotification") }}
     />
   );
 }

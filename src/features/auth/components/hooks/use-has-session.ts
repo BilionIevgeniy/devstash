@@ -110,7 +110,7 @@ export function forgetSessionAnswer(): void {
 // used at once and checked again in the background. Only for what the
 // visitor sees, never for access. Callers mounted together share one request,
 // aborted when the last of them unmounts; an abort is not a failure, and a
-// failure with no answer yet means a guest.
+// failure (a server error too) with no answer yet means a guest.
 export function useHasSession(): boolean | null {
   const hasSession = useSyncExternalStore(
     subscribe,

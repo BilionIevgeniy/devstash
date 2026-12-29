@@ -218,6 +218,24 @@ describe("ChangePasswordForm", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("leaves for sign-in when the session is already over, with nothing of the user left", async () => {
+    changePassword.mockResolvedValue({
+      success: false,
+      data: null,
+      error: "signedOut",
+    });
+    const user = userEvent.setup();
+    render(<ChangePasswordForm />);
+
+    await fillAndSubmit(user);
+
+    await waitFor(() =>
+      expect(leaveSession).toHaveBeenCalledExactlyOnceWith("/sign-in"),
+    );
+    expect(screen.getByLabelText("Current password")).toHaveValue("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("leaves the same way when the page's re-render redirects, never as a soft navigation", async () => {
     changePassword.mockResolvedValue(SUCCESS);
     signOutAfterPasswordChange.mockRejectedValue(new Error("NEXT_REDIRECT"));

@@ -12,7 +12,10 @@ import {
   emptyFormValues,
   formValues,
 } from "@/features/auth/_internal/domain/form-values";
-import { SIGN_IN_AFTER_PASSWORD_CHANGE_PATH } from "@/features/auth/domain/auth-paths";
+import {
+  SIGN_IN_AFTER_PASSWORD_CHANGE_PATH,
+  SIGN_IN_PATH,
+} from "@/features/auth/domain/auth-paths";
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -69,6 +72,12 @@ async function submit(formData: FormData): Promise<State> {
 
   try {
     const result = await changePassword(values);
+    // The session is over, for one because an earlier attempt changed the
+    // password and only its answer was lost: nothing of the user stays here.
+    if (!result.success && result.error === "signedOut") {
+      leaveSession(SIGN_IN_PATH);
+      return { ...INITIAL_STATE, leaving: true };
+    }
     if (!result.success) {
       return { error: result, values };
     }
