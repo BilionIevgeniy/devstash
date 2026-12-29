@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   DOMAIN_IMPURE_GLOBALS,
   IMPURE_DOMAIN_MESSAGE,
+  DISABLED_WAIT_MESSAGE,
   LOST_FOCUS_MARK_MESSAGE,
   NO_TSX_IN_HOOKS_MESSAGE,
   RAW_TEXT_IN_SCHEMA_MESSAGE,
@@ -306,5 +307,37 @@ describe("a lazy part whose failed chunk would be thrown at the page", () => {
       'export const Probe = dynamic(recoverable("palette", () => import("./probe").then((mod) => mod.Probe), PaletteRecovery));',
     ].join("\n");
     expect(await lint(FILE, code)).toEqual([]);
+  });
+});
+
+describe("a button that is disabled while it waits", () => {
+  const FILE = "src/features/search/components/GuardProbe.tsx";
+  const button = (attribute: string, tag = "Button") =>
+    lint(
+      FILE,
+      `import { Button } from "@/components/ui/button";\nimport { AlertDialogAction } from "@/components/ui/alert-dialog";\nexport const parts = [Button, AlertDialogAction];\nexport function Probe({ isPending, canSave, state }: { isPending: boolean; canSave: boolean; state: { leaving: boolean } }) {\n  return <${tag} title={String([isPending, canSave, state])} ${attribute} />;\n}\n`,
+    );
+
+  it.each([
+    ["alone", "disabled={isPending}"],
+    ["beside a condition", "disabled={isPending || !canSave}"],
+    ["as a member", "disabled={state.leaving}"],
+  ])("refuses the wait %s", async (_what, attribute) => {
+    expect(await button(attribute)).toEqual([
+      { rule: "no-restricted-syntax", message: DISABLED_WAIT_MESSAGE },
+    ]);
+  });
+
+  it("refuses it on the action of an alert dialog", async () => {
+    expect(await button("disabled={isPending}", "AlertDialogAction")).toEqual([
+      { rule: "no-restricted-syntax", message: DISABLED_WAIT_MESSAGE },
+    ]);
+  });
+
+  it.each([
+    ["pending", "pending={isPending}"],
+    ["what is not available", "disabled={!canSave}"],
+  ])("allows %s", async (_what, attribute) => {
+    expect(await button(attribute)).toEqual([]);
   });
 });

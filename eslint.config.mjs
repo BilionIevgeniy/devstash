@@ -273,6 +273,14 @@ const THROWING_CHUNK = [
 ].join(", ");
 export const THROWING_CHUNK_MESSAGE =
   'A chunk that fails must stay in its place: dynamic(recoverable("name", () => import("…"), Frame)) with recoverable of @/components/common/lazy/recoverable.';
+// A button that waits is `pending`: `disabled` takes the focus from the button
+// that was pressed and drops it on the body. Matches the names a wait has in
+// this code; one passed on under another name (`disabled={disabled}`) is not seen.
+const DISABLED_WAIT =
+  "JSXOpeningElement[name.name=/^(Button|AlertDialogAction)$/] > JSXAttribute[name.name='disabled'] Identifier[name=/^(is)?(pending|saving|creating|deleting|loading|copying|sending|busy|leaving)/i]";
+export const DISABLED_WAIT_MESSAGE =
+  "A button that waits for its request takes pending, which keeps the keyboard focus on it; disabled is for what is not available.";
+
 // Shared building blocks have one home each (ADR 0021). A later block that sets
 // no-restricted-syntax replaces the rule for its files, so every block builds
 // it through restrictSyntax, which always puts these bans first.
@@ -282,6 +290,7 @@ const SHARED_SYNTAX_BANS = [
     message: LOST_FOCUS_MARK_MESSAGE,
   })),
   { selector: THROWING_CHUNK, message: THROWING_CHUNK_MESSAGE },
+  { selector: DISABLED_WAIT, message: DISABLED_WAIT_MESSAGE },
   {
     selector:
       "MemberExpression[computed=true][property.value=0][object.type='MemberExpression'][object.property.name='issues']",
