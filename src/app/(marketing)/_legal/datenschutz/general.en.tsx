@@ -171,7 +171,8 @@ export const GENERAL_EN: LegalSection[] = [
         <ul>
           <li>
             <code>authjs.session-token</code>: your signed-in session (encrypted
-            and signed), 30 days since your last activity.
+            and signed), 30 days since you last fully loaded a page of the app
+            or the homepage.
           </li>
           <li>
             <code>authjs.csrf-token</code> and <code>authjs.callback-url</code>:
