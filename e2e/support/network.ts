@@ -15,7 +15,7 @@ interface Waiting {
 
 const contexts = new WeakMap<BrowserContext, Waiting>();
 
-// Called once per test by the fixture of support/test.ts.
+// Called once per context by the fixture of support/test.ts.
 export function trackAnswers(context: BrowserContext): void {
   const waiting: Waiting = { requests: new Set(), changedAt: Date.now() };
   contexts.set(context, waiting);
