@@ -51,9 +51,8 @@ export async function signInThroughForm(
 
 // Signs out through the account menu. The first click is repeated until React
 // has hydrated the trigger, which also means the page's first prefetches have
-// been sent; then every answer is waited for, since each answer of a
-// signed-in request sets the session cookie again (waitForAnswers), and only
-// then is the sign-out clicked.
+// been sent; then every answer is waited for (waitForAnswers), so what a test
+// sees after the click comes from the sign-out alone.
 export async function signOutThroughMenu(
   page: Page,
   { trigger, item }: { trigger: Locator; item: string },

@@ -28,7 +28,7 @@ test("the GitHub button ends a session that died on another device", async ({
 
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/sign-in/);
-  // A late answer of the proxy would bring the dead cookie back after the click.
+  // Only what the click does may touch the cookie from here on.
   await waitForAnswers(page);
   // The page cannot remove the dead cookie. Without it the test proves nothing.
   expect(await cookieValue(page, "authjs.session-token")).toBeTruthy();

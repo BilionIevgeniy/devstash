@@ -4,8 +4,10 @@ import { expect } from "@playwright/test";
 // What a test means by a quiet network: no request of the context still waits
 // for its answer, for QUIET_MS. Not `networkidle`: since Cache Components
 // (ADR 0037), Chromium reports some prefetches as unfinished after their last
-// byte has arrived, so `networkidle` may never come. A sign-out needs only the
-// answers in: the session cookie comes with the headers.
+// byte has arrived, so `networkidle` may never come. A test that ends a session
+// waits for it: an answer to a document load or to GET /api/auth/session renews
+// the session cookie (ADR 0037), and one to a request sent before must not mix
+// with what comes after.
 const QUIET_MS = 500;
 
 interface Waiting {

@@ -34,9 +34,9 @@ async function recordErrorToasts(page: Page) {
   });
 }
 
-// Every answer of a signed-in request sets the session cookie again, and a
-// page fires many (the prefetches of the sidebar links after a load). So the
-// session ends only once the network is quiet; then the toasts are recorded.
+// Ends the session as an expiry does, once the network is quiet: no request
+// that left with the cookie is answered after it is gone. Then the toasts are
+// recorded.
 async function endSession(page: Page) {
   await waitForAnswers(page);
   await page.context().clearCookies();
