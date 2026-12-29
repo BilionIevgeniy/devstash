@@ -1,3 +1,4 @@
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { PageHeader } from "@/app/(app)/_components/PageHeader";
 import {
   ProfileInfoSkeleton,
@@ -9,6 +10,7 @@ import {
 export default function ProfileLoading() {
   return (
     <div className="space-y-8">
+      <LoadingTitle message="pages.profile.title" />
       <PageHeader namespace="pages.profile" />
       <ProfileInfoSkeleton />
       <UsageStatsSkeleton />

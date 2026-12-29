@@ -66,5 +66,10 @@
     "lead": "Download or delete them, or renew your subscription to open them",
     "back": "Back to settings",
     "renew": "Renew"
+  },
+  "loadingTitle": {
+    "collection": "Collection",
+    "item": "Item",
+    "items": "Items"
   }
 }

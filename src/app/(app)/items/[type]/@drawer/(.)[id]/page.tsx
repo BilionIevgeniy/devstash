@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { inTitleTemplate } from "@/app/title-template";
 import { getSessionUser } from "@/features/auth/nextauth/session";
 import { UPGRADE_PATH } from "@/features/billing/domain/upgrade";
 import {
@@ -34,11 +35,17 @@ export default async function ItemDrawerPage({
 
   const { item, canUseAi, editMode } = result;
   return (
-    <ItemRouteDrawerView
-      item={item}
-      detail={toItemDetailJson(item)}
-      canUseAi={canUseAi}
-      editMode={editMode}
-    />
+    <>
+      {/* The item's name in the tab, as on its full page. Not
+          generateMetadata: a click on a card would wait for its read (instant
+          validation of next dev, e2e/instant.spec.ts). */}
+      <title>{inTitleTemplate(item.title)}</title>
+      <ItemRouteDrawerView
+        item={item}
+        detail={toItemDetailJson(item)}
+        canUseAi={canUseAi}
+        editMode={editMode}
+      />
+    </>
   );
 }

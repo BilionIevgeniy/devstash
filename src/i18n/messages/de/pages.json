@@ -66,5 +66,10 @@
     "lead": "Lade sie herunter oder lösch sie, oder verlängere dein Abo, um sie zu öffnen",
     "back": "Zurück zu den Einstellungen",
     "renew": "Verlängern"
+  },
+  "loadingTitle": {
+    "collection": "Sammlung",
+    "item": "Eintrag",
+    "items": "Einträge"
   }
 }

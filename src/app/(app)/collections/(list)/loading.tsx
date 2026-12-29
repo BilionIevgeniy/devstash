@@ -1,3 +1,4 @@
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CollectionGridSkeleton } from "@/features/collections/components/CollectionGridSkeleton";
 
@@ -6,6 +7,7 @@ import { CollectionGridSkeleton } from "@/features/collections/components/Collec
 export default function CollectionsLoading() {
   return (
     <div className="space-y-8">
+      <LoadingTitle message="pages.collections.title" />
       <header>
         <Skeleton className="h-9 w-48" />
         <Skeleton className="mt-1 h-5 w-20" />

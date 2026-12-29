@@ -1,9 +1,11 @@
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ItemListSkeleton } from "@/features/items/components/lists/ItemListSkeleton";
 
 export default function CollectionLoading() {
   return (
     <div className="space-y-8">
+      <LoadingTitle message="pages.loadingTitle.collection" />
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <Skeleton className="h-9 w-48" />

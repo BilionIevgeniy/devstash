@@ -1,12 +1,17 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { SORT_SELECT_WIDTH } from "@/app/(app)/_components/SortSelect";
 import { ItemsHeaderSkeleton } from "@/app/(app)/items/[type]/_components/ItemsHeaderSkeleton";
 import { ListingSkeleton } from "@/app/(app)/items/[type]/_components/ListingSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
-import { systemTypeNameForSlug } from "@/features/item-types/domain/item-type";
+import {
+  systemTypeNameForSlug,
+  typeLabel,
+} from "@/features/item-types/domain/item-type";
 import { typeListing } from "@/features/items/domain/item-fields";
 import { cn } from "@/lib/utils";
 
@@ -17,11 +22,17 @@ import { cn } from "@/lib/utils";
 // keeps the page on screen (see page.tsx).
 export default function ItemsByTypeLoading() {
   const { type } = useParams<{ type: string }>();
+  const t = useTranslations("itemTypes");
   const typeName = systemTypeNameForSlug(type);
   const listing = typeName === null ? "cards" : typeListing(typeName);
 
   return (
     <div className="space-y-8">
+      {typeName === null ? (
+        <LoadingTitle message="pages.loadingTitle.items" />
+      ) : (
+        <LoadingTitle name={typeLabel(t, typeName, "other")} />
+      )}
       <ItemsHeaderSkeleton typeName={typeName} />
       <div className="space-y-4">
         <Skeleton className={cn(SORT_SELECT_WIDTH, "h-8 max-md:h-11")} />

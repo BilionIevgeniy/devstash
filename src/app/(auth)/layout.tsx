@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getLocale } from "next-intl/server";
 
-import { TITLE_TEMPLATE } from "@/app/page-title";
+import { TITLE_TEMPLATE } from "@/app/title-template";
 
 import { ConsentRoot } from "@/components/common/consent/ConsentRoot";
 import { PrivacySettingsButton } from "@/components/common/consent/PrivacySettingsButton";

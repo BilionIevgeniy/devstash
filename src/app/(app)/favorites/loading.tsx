@@ -1,3 +1,4 @@
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { ListRowSkeleton } from "@/app/(app)/_components/ListRowSkeleton";
 import { PageHeader } from "@/app/(app)/_components/PageHeader";
 import { SORT_SELECT_WIDTH } from "@/app/(app)/_components/SortSelect";
@@ -33,6 +34,7 @@ function SectionSkeleton({ rows }: SectionSkeletonProps) {
 export default function FavoritesLoading() {
   return (
     <div className="space-y-8">
+      <LoadingTitle message="pages.favorites.title" />
       <PageHeader namespace="pages.favorites" />
       <div className="space-y-8">
         <SectionSkeleton rows={COLLECTION_ROWS} />
