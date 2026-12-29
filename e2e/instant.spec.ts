@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { ConsoleMessage, Page } from "@playwright/test";
 import { expect, test } from "./support/test";
 import { createSnippet, itemLink, uniqueTitle } from "./support/items";
 import { SIGNED_OUT } from "./support/storage-state";
@@ -8,14 +8,22 @@ import { SIGNED_OUT } from "./support/storage-state";
 // never says: a navigation that cannot show its loading state at once (instant
 // validation: a loading.tsx or a fallback that reads the request, a page that
 // reads it at its top without `instant = false`), a hydration mismatch, a
-// missing key. Every page is opened and reached through a link, and any error
-// in the console or on the page fails the test.
+// missing key. Every page is opened, those of LINKS and the auth links are also
+// reached by a click, and any error in the console or on the page fails the
+// test.
 
-// What a page may log as an error on purpose.
-const EXPECTED = [
-  // The 404 of a collection that does not exist.
-  /status of 404/,
-];
+// The one error a page logs on purpose: the 404 of its own document. Known by
+// the URL that failed, so a missing chunk on the same page still counts.
+const MISSING_PAGE = "/collections/does-not-exist";
+
+function isExpected(message: ConsoleMessage): boolean {
+  const { url } = message.location();
+  return (
+    /status of 404/.test(message.text()) &&
+    URL.canParse(url) &&
+    new URL(url).pathname === MISSING_PAGE
+  );
+}
 
 // `next dev` compiles a route on its first request and may reload the page
 // once it has, which aborts a navigation in flight: it is repeated until the
@@ -29,10 +37,8 @@ async function open(page: Page, path: string): Promise<void> {
 function watchConsole(page: Page): string[] {
   const found: string[] = [];
   page.on("console", (message) => {
-    const text = message.text();
-    if (message.type() !== "error") return;
-    if (EXPECTED.some((pattern) => pattern.test(text))) return;
-    found.push(`${page.url()}: ${text.split("\n", 1)[0]}`);
+    if (message.type() !== "error" || isExpected(message)) return;
+    found.push(`${page.url()}: ${message.text().split("\n", 1)[0]}`);
   });
   page.on("pageerror", (error) => {
     found.push(`${page.url()}: ${error.name}: ${error.message.split("\n")[0]}`);
@@ -47,7 +53,7 @@ const SIGNED_IN_PAGES = [
   "/items/files",
   "/items/images",
   "/collections",
-  "/collections/does-not-exist",
+  MISSING_PAGE,
   "/favorites",
   "/pinned",
   "/profile",
