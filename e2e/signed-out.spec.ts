@@ -34,9 +34,9 @@ async function recordErrorToasts(page: Page) {
   });
 }
 
-// Every answer of a signed-in request sets the session cookie again, and a
-// page fires many (the prefetches of the sidebar links after a load). So the
-// session ends only once the network is quiet; then the toasts are recorded.
+// Ends the session as an expiry does, once the network is quiet: no request
+// that left with the cookie is answered after it is gone. Then the toasts are
+// recorded.
 async function endSession(page: Page) {
   await waitForAnswers(page);
   await page.context().clearCookies();
@@ -104,7 +104,7 @@ test("an editor preference changed after the session ended goes to sign-in", asy
     });
   }).toPass();
   await expect(page.getByText("Editor preferences saved")).toBeVisible();
-  // The answer of a save still running would set the session cookie again.
+  // The save that puts the setting back must be through before the session ends.
   const restored = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&

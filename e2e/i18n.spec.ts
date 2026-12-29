@@ -242,9 +242,6 @@ test.describe("the language switch", () => {
     await page.reload();
     await expect(types).toBeVisible();
 
-    // Every answer of a signed-in request sets the session cookie again, so
-    // one still on its way after the sign-out would sign the browser back in
-    // (see endSession in signed-out.spec.ts).
     await signOutThroughMenu(page, { trigger: userMenu, item: "Abmelden" });
     // The homepage in German, not the English one.
     await expect(page).toHaveURL(/\/de$/);

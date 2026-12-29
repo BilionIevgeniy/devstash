@@ -61,10 +61,21 @@ A session that ends on the server (expiry, or the sessions a password change on 
 - **Password change** leaves once the change is confirmed, whatever its sign-out answers: every session is already revoked in the database. When only the answer of the change was lost, the next try finds no session and leaves too
 - **Account deletion** keeps its dialog; when the delete went through and only its answer was lost, a later try finds no session and leaves (`useDeleteAccount`)
 
+### Only a document load renews the session
+
+Added 2026-12-29 (spec 37). Auth.js signs the session token anew on every read, and its proxy wrapper put the new cookie on every answer, prefetches and soft navigations included. A sign-out deletes the cookie of the browser and nothing on the server, so an answer that was under way brought the session back when its headers came after the deletion and before the homepage had replaced the document. Measured on the production build of `f05bcec` in Chromium: with every answer taking 100 to 500 ms, a sign-out right after a click on a link was undone in 10 of 10 tries, one second after it in 6 of 10; with the homepage 300 ms away, answers up to 150 ms late did it, one 400 ms late did not. The same late answer of one account could overwrite the cookie of the next.
+
+Now `src/proxy.ts` takes the session cookie, a value or a removal, off every answer whose request is not a document load (`auth/domain/session-renewal.ts`). `GET /api/auth/session` renews it as before.
+
+- **By `Sec-Fetch-Dest`**, not by the RSC headers: Next takes those off the request before the proxy sees it. A request without the header counts as a document load, so a browser that does not send it keeps the old behaviour (Safari sends it since 16.4). A service worker that fetched navigations itself would send `empty` and stop the renewal
+- **The 30 days run from the sign-in, the last document load of the app or the last session check of a page with the marketing header.** Someone who only navigates inside the app is signed out after 30 days in one tab that was never reloaded, with no deployment in between: a navigation to a new build is a document load. Accepted
+- **What stays open:** a document load (another tab, or a reload of this one), or the session check of a page with the marketing header, under way at the moment of a sign-out or of a switch of accounts ("Known risks" in `docs/architecture.md`)
+- **Not chosen:** raising `sessionVersion` on sign-out closes every window but signs out all devices; aborting the router's requests has no handle in Next and does not reach other tabs; deleting the cookie again from the homepage races with a new sign-in; never renewing in the proxy signs out whoever opens the app from a bookmark 30 days after the sign-in
+
 ### Errors and tests
 
 - With Partial Prefetching on, Next.js 16.4 called `onRequestError` twice for one error of a Server Component, with two digests (the page shows the first). With it off there is one call, so no guard drops a report: one would hide a real second failure of the same URL. When Partial Prefetching is turned on, `e2e/egress.spec.ts` ("one event per error") fails on the twin, and the guard comes with that change
-- Chromium reports some prefetches as unfinished after their last byte, so `networkidle` may never come. The end-to-end tests wait for the answers instead (`waitForAnswers`, `e2e/support/network.ts`): the session cookie comes with the headers
+- Chromium reports some prefetches as unfinished after their last byte, so `networkidle` may never come. The end-to-end tests wait for the answers instead (`waitForAnswers`, `e2e/support/network.ts`)
 
 ## Consequences
 
