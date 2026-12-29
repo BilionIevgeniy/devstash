@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 
-/** What the control of a field with an error must carry. */
+/** What the control must carry: its error, and the texts that describe it. */
 export interface FieldErrorProps {
   "aria-invalid"?: true;
   "aria-describedby"?: string;
@@ -12,8 +12,8 @@ interface FieldProps {
   label: string;
   hint?: string;
   /**
-   * The field's own error, shown under it; the control gets it through the
-   * second argument of `children`.
+   * The field's own error, shown under it; the control gets it, like the hint,
+   * through the second argument of `children`.
    */
   error?: string | null;
   /** A control for the whole field, at the end of the label row. */
@@ -38,9 +38,14 @@ export function Field({
 }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
-  const errorProps: FieldErrorProps = error
-    ? { "aria-invalid": true, "aria-describedby": errorId }
-    : {};
+  const hintId = `${id}-hint`;
+  const describedBy = [error && errorId, hint && hintId].filter(Boolean);
+  const errorProps: FieldErrorProps = {
+    ...(error && { "aria-invalid": true }),
+    ...(describedBy.length > 0 && {
+      "aria-describedby": describedBy.join(" "),
+    }),
+  };
   const labelElement = (
     <label htmlFor={id} className={LABEL_CLASS} onClick={onLabelClick}>
       {label}
@@ -63,7 +68,11 @@ export function Field({
           {error}
         </p>
       )}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p id={hintId} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

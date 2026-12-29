@@ -20,6 +20,73 @@ export interface ShowMoreProps {
   onFocusRow: (index: number) => void;
 }
 
+// What the live region says after a load, and the row count it belongs to. The
+// count is the key of the text's element: the same words again ("30 more items
+// loaded") are then a new node, or the region would not change and nothing would
+// be spoken.
+function useLoadAnnouncement(rowCount: number) {
+  const t = useTranslations("common.list");
+  const [seenCount, setSeenCount] = useState(rowCount);
+  const [announcement, setAnnouncement] = useState({ key: rowCount, text: "" });
+
+  if (rowCount !== seenCount) {
+    setSeenCount(rowCount);
+    if (rowCount > seenCount) {
+      const text = t("loaded", { count: rowCount - seenCount });
+      setAnnouncement({ key: rowCount, text });
+    }
+  }
+  return announcement;
+}
+
+type LoadFocusProps = Pick<
+  ShowMoreProps,
+  "rowCount" | "hasMore" | "isLoading" | "failed" | "onFocusRow"
+>;
+
+// The first new row takes the focus after a load the button asked for, and
+// after one the scroll asked for when it takes the focused button away.
+function useLoadFocus({
+  rowCount,
+  hasMore,
+  isLoading,
+  failed,
+  onFocusRow,
+}: LoadFocusProps) {
+  // The row count when the button asked.
+  const askedAtRef = useRef<number | null>(null);
+  const loadedFromRef = useRef(rowCount);
+  const hasFocusRef = useRef(false);
+
+  useEffect(() => {
+    if (isLoading) {
+      loadedFromRef.current = rowCount;
+      return;
+    }
+    // A removed button reports no blur.
+    const lostFocus = hasFocusRef.current && !hasMore && !failed;
+    const from =
+      askedAtRef.current ?? (lostFocus ? loadedFromRef.current : null);
+    askedAtRef.current = null;
+    if (lostFocus) hasFocusRef.current = false;
+    if (from !== null && rowCount > from) onFocusRow(from);
+  }, [rowCount, isLoading, hasMore, failed, onFocusRow]);
+
+  return {
+    markAsked: () => {
+      askedAtRef.current = rowCount;
+    },
+    focusProps: {
+      onFocus: () => {
+        hasFocusRef.current = true;
+      },
+      onBlur: () => {
+        hasFocusRef.current = false;
+      },
+    },
+  };
+}
+
 // The button that asks a list for its next page, with its pending and failed
 // states, and a live region that says how many rows came. It stays mounted
 // after the last page, so the focus move and the announcement still happen.
@@ -37,27 +104,16 @@ export function ShowMore({
   // move what is below; a list that never had more reserves none.
   const [hadMore, setHadMore] = useState(hasMore);
   if (hasMore && !hadMore) setHadMore(true);
-  const [seenCount, setSeenCount] = useState(rowCount);
-  const [announcement, setAnnouncement] = useState("");
-  // The row count when the button asked, so its first new row takes the focus.
-  const askedAtRef = useRef<number | null>(null);
-
-  if (rowCount !== seenCount) {
-    setSeenCount(rowCount);
-    if (rowCount > seenCount) {
-      setAnnouncement(t("loaded", { count: rowCount - seenCount }));
-    }
-  }
-
-  useEffect(() => {
-    const askedAt = askedAtRef.current;
-    if (askedAt === null || isLoading) return;
-    askedAtRef.current = null;
-    if (rowCount > askedAt) onFocusRow(askedAt);
-  }, [rowCount, isLoading, onFocusRow]);
-
+  const announcement = useLoadAnnouncement(rowCount);
+  const { markAsked, focusProps } = useLoadFocus({
+    rowCount,
+    hasMore,
+    isLoading,
+    failed,
+    onFocusRow,
+  });
   function ask() {
-    askedAtRef.current = rowCount;
+    markAsked();
     onLoad();
   }
 
@@ -69,22 +125,25 @@ export function ShowMore({
       )}
     >
       {failed && !isLoading && (
-        <p className="text-sm text-muted-foreground">{t("loadFailed")}</p>
+        <p role="alert" className="text-sm text-muted-foreground">
+          {t("loadFailed")}
+        </p>
       )}
       {(hasMore || failed) && (
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          disabled={isLoading}
+          pending={isLoading}
           onClick={ask}
+          {...focusProps}
         >
           {isLoading && <Loader2Icon className="animate-spin" />}
           {isLoading ? t("loading") : failed ? t("retry") : t(label)}
         </Button>
       )}
       <p role="status" className="sr-only">
-        {announcement}
+        <span key={announcement.key}>{announcement.text}</span>
       </p>
     </div>
   );

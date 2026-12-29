@@ -67,4 +67,28 @@ describe("Field", () => {
     expect(input).not.toHaveAttribute("aria-invalid");
     expect(screen.queryByText("Enter a valid URL")).not.toBeInTheDocument();
   });
+
+  it("describes its control by the hint, and by the error before it", () => {
+    const { rerender } = render(
+      <Field label="Tags" hint="Separate tags with commas">
+        {(id, errorProps) => <input id={id} {...errorProps} />}
+      </Field>,
+    );
+    const input = screen.getByLabelText("Tags");
+    expect(input).toHaveAccessibleDescription("Separate tags with commas");
+    expect(input).toBeValid();
+
+    rerender(
+      <Field
+        label="Tags"
+        hint="Separate tags with commas"
+        error="Too many tags"
+      >
+        {(id, errorProps) => <input id={id} {...errorProps} />}
+      </Field>,
+    );
+    expect(input).toHaveAccessibleDescription(
+      "Too many tags Separate tags with commas",
+    );
+  });
 });
