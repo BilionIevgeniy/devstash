@@ -155,4 +155,29 @@ describe("authLogger.warn and debug", () => {
     expect(logger.info).not.toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();
   });
+
+  // Auth.js tells the reason only here, in the shape of its oauth/callback.js.
+  it.each(["application_suspended", "redirect_uri_mismatch"])(
+    "reports a fault of our GitHub app (%s)",
+    (error) => {
+      authLogger.debug?.("OAuthCallbackError", { providerId: "github", error });
+
+      expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+        `GitHub refuses our OAuth app: ${error}`,
+      );
+    },
+  );
+
+  it.each([
+    { error: "access_denied" },
+    { error: "alice@example.com" },
+    undefined,
+  ])(
+    "keeps quiet about Cancel and whatever else the address says (%j)",
+    (metadata) => {
+      authLogger.debug?.("OAuthCallbackError", metadata);
+
+      expect(logger.error).not.toHaveBeenCalled();
+    },
+  );
 });

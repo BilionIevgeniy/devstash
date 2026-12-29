@@ -1,9 +1,8 @@
-import type { Browser, Page } from "@playwright/test";
-import { E2E_USER_PASSWORD } from "../scripts/e2e-user";
+import type { Page } from "@playwright/test";
+import { changePasswordElsewhere } from "./support/change-password";
 import { signInFreshUser } from "./support/fresh-user";
 import { serverLog } from "./support/ingest";
 import { waitForAnswers } from "./support/network";
-import { signInThroughForm } from "./support/sign-in";
 import { SIGNED_OUT } from "./support/storage-state";
 import { expect, test } from "./support/test";
 
@@ -19,24 +18,6 @@ async function cookieValue(page: Page, name: string) {
   return cookies.find((cookie) => cookie.name === name)?.value;
 }
 
-// The password change of another device, which ends every session of the user.
-async function changePasswordElsewhere(browser: Browser, email: string) {
-  const context = await browser.newContext({ storageState: SIGNED_OUT });
-  const page = await context.newPage();
-  await signInThroughForm(page, email);
-  await page.waitForURL(/\/dashboard$/);
-  await page.goto("/settings");
-  await page
-    .getByLabel("Current password", { exact: true })
-    .fill(E2E_USER_PASSWORD);
-  for (const label of ["New password", "Confirm new password"]) {
-    await page.getByLabel(label, { exact: true }).fill("e2e-elsewhere-42");
-  }
-  await page.getByRole("button", { name: "Update password" }).click();
-  await expect(page).toHaveURL(/\/sign-in/);
-  await context.close();
-}
-
 test("the GitHub button ends a session that died on another device", async ({
   page,
   browser,
@@ -47,6 +28,8 @@ test("the GitHub button ends a session that died on another device", async ({
 
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/sign-in/);
+  // A late answer of the proxy would bring the dead cookie back after the click.
+  await waitForAnswers(page);
   // The page cannot remove the dead cookie. Without it the test proves nothing.
   expect(await cookieValue(page, "authjs.session-token")).toBeTruthy();
 
@@ -84,4 +67,19 @@ test("Cancel on GitHub is explained, and is a line in the log, no failure", asyn
 
   await expect(page.getByText(NOT_COMPLETED)).toBeVisible();
   await expect.poll(refusals).toBe(before + 1);
+});
+
+test("GitHub refusing our OAuth app is a failure in the log", async ({
+  page,
+}) => {
+  const reports = async () =>
+    (await serverLog()).split(
+      '"level":"error","message":"GitHub refuses our OAuth app: redirect_uri_mismatch"',
+    ).length;
+  const before = await reports();
+
+  await page.goto("/api/auth/callback/github?error=redirect_uri_mismatch");
+
+  await expect(page.getByText(NOT_COMPLETED)).toBeVisible();
+  await expect.poll(reports).toBe(before + 1);
 });

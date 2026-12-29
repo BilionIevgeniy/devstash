@@ -18,8 +18,7 @@ import { logger } from "@/lib/observability/logger";
 // which the sign-in page explains to the person), or comes back from GitHub with
 // an `error` in the address (`OAuthCallbackError`: Cancel, and whatever anybody
 // writes there, since it is read before the PKCE cookie). `SignOutError` is a
-// sign-out whose cookie no longer decrypts; it is removed all the same (an
-// `events.signOut` of ours, if there is ever one, would hide in it). Auth.js
+// sign-out whose cookie no longer decrypts; it is removed all the same. Auth.js
 // refuses each one and answers it; nothing of ours is broken, so it is a line and
 // no event. A broken configuration (`MissingSecret`, `UntrustedHost`) is not in
 // the list: that one is ours to fix, so it reaches Sentry, as does GitHub
@@ -34,6 +33,14 @@ const REFUSED_REQUEST_TYPES: ReadonlySet<string> = new Set([
   "OAuthAccountNotLinked",
   "OAuthCallbackError",
   "SignOutError",
+]);
+
+// The words GitHub puts into that address for a fault of our OAuth app, which
+// stops every GitHub sign-in: these reach Sentry (`debug` below). Anybody can
+// write them there too; the logger reports the same failure once a minute.
+const GITHUB_APP_FAULTS: ReadonlySet<unknown> = new Set([
+  "application_suspended",
+  "redirect_uri_mismatch",
 ]);
 
 // The `type` of an Auth.js error is a fixed string of the package.
@@ -94,5 +101,13 @@ export const authLogger: NonNullable<NextAuthConfig["logger"]> = {
   warn(code) {
     logger.warn(`Auth.js warning: ${code}`);
   },
-  debug() {},
+  // Called whether Auth.js's `debug` is on or off. Only here does it say what
+  // GitHub answered: the `OAuthCallbackError` it throws next has no cause.
+  debug(message, metadata) {
+    if (message !== "OAuthCallbackError") return;
+    const { error } = { error: undefined, ...(metadata as object | undefined) };
+    if (GITHUB_APP_FAULTS.has(error)) {
+      void logger.error(`GitHub refuses our OAuth app: ${String(error)}`);
+    }
+  },
 };
