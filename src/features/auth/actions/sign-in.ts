@@ -4,6 +4,7 @@ import { AuthError, CredentialsSignin } from "next-auth";
 import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";
 import { signIn, signOut } from "@/features/auth/nextauth/auth";
+import { getSignedInUserId } from "@/features/auth/nextauth/session";
 import {
   EMAIL_NOT_VERIFIED_CODE,
   TOO_MANY_ATTEMPTS_CODE,
@@ -78,8 +79,18 @@ export async function signInWithCredentials(
   return ok();
 }
 
+// A cookie whose session is dead (the account deleted or its password changed on
+// another device) is still in the browser: a page cannot remove it. Auth.js
+// would link the GitHub account to its user, so the `signIn` callback refuses
+// (foreign-sign-in.ts), on every try. It is ended here, before the flow.
+// `redirectTo` in both: signOut stores its own address (else the referrer) as
+// the callback cookie, and signIn, which reads the request's cookies, does not
+// write an address it finds there already.
 export async function signInWithGitHub(formData: FormData): Promise<void> {
   const redirectTo = callbackPathSchema.parse(formData.get("callbackUrl"));
+  if (!(await getSignedInUserId())) {
+    await signOut({ redirect: false, redirectTo });
+  }
   await signIn("github", { redirectTo });
 }
 
