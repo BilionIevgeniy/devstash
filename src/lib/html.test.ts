@@ -8,4 +8,10 @@ describe("escapeHtml", () => {
       "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&lt;/a&gt;",
     );
   });
+
+  it("keeps a value inside an attribute in either kind of quotes", () => {
+    const value = escapeHtml(`x' onmouseover='a" onclick="b`);
+
+    expect(value).toBe("x&#39; onmouseover=&#39;a&quot; onclick=&quot;b");
+  });
 });
