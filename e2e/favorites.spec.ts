@@ -8,6 +8,51 @@ import { SIGNED_OUT } from "./support/storage-state";
 // the run's own user keeps its Free budget for the create journeys.
 test.use({ storageState: SIGNED_OUT });
 
+interface Star {
+  /** Its name. */
+  button: string;
+  /** The title of the dialog it is in; the whole page without one. */
+  dialog?: string;
+}
+
+// Records every value a star takes, across re-renders and a remount of the
+// button, until the test reads it back.
+async function recordStar(page: Page, star: Star): Promise<void> {
+  await page.evaluate(({ button, dialog }) => {
+    const log: string[] = [];
+    (window as unknown as { starLog: string[] }).starLog = log;
+    const titleOf = (element: Element) =>
+      document.getElementById(element.getAttribute("aria-labelledby") ?? "")
+        ?.textContent;
+    const read = () => {
+      const root = dialog
+        ? [...document.querySelectorAll('[role="dialog"]')].find(
+            (element) => titleOf(element) === dialog,
+          )
+        : document;
+      const found = [
+        ...(root?.querySelectorAll("button[aria-pressed]") ?? []),
+      ].find(
+        (element) =>
+          (element.getAttribute("aria-label") ??
+            element.textContent?.trim()) === button,
+      );
+      const value = found?.getAttribute("aria-pressed") ?? "absent";
+      if (log.at(-1) !== value) log.push(value);
+    };
+    read();
+    new MutationObserver(read).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["aria-pressed", "aria-disabled"],
+    });
+  }, star);
+}
+
+const recordedStar = (page: Page) =>
+  page.evaluate(() => (window as unknown as { starLog: string[] }).starLog);
+
 // The star of a card and the pin of the drawer (cards carry no pin).
 test("a star and a pin survive a reload", async ({ page }) => {
   await signInFreshUser(page, "free");
@@ -34,7 +79,8 @@ test("a star and a pin survive a reload", async ({ page }) => {
 });
 
 // The answer of the action is replaced by a 500: the star shows at once, then
-// falls back, and the failure is said.
+// falls back, and the failure is said. The end alone would look the same for a
+// star that never showed, so every value is recorded.
 test("a star the server fails to save falls back and says so", async ({
   page,
 }) => {
@@ -58,44 +104,18 @@ test("a star the server fails to save falls back and says so", async ({
     await route.fulfill({ status: 500, body: "Internal Server Error" });
   });
 
+  await recordStar(page, { button: `Favorite ${title}` });
   await star.click();
 
   await expect(page.getByText("Couldn't update the favorite.")).toBeVisible();
   await expect(star).toHaveAttribute("aria-pressed", "false");
+  await expect(star).toHaveAttribute("aria-disabled", "false");
+  expect(await recordedStar(page)).toEqual(["false", "true", "false"]);
   expect(failed).toBe(true);
   await page.unrouteAll({ behavior: "wait" });
   await page.reload();
   await expect(star).toHaveAttribute("aria-pressed", "false");
 });
-
-// Records every value the drawer's star takes, across re-renders and a
-// remount of the button, until the test reads it back.
-async function recordDrawerStar(page: Page, dialogName: string): Promise<void> {
-  await page.evaluate((name) => {
-    const log: string[] = [];
-    (window as unknown as { starLog: string[] }).starLog = log;
-    const read = () => {
-      const dialog = [...document.querySelectorAll('[role="dialog"]')].find(
-        (element) =>
-          element.getAttribute("aria-labelledby") &&
-          document.getElementById(element.getAttribute("aria-labelledby") ?? "")
-            ?.textContent === name,
-      );
-      const star = [
-        ...(dialog?.querySelectorAll("button[aria-pressed]") ?? []),
-      ].find((button) => button.textContent?.trim() === "Favorite");
-      const value = star?.getAttribute("aria-pressed") ?? "absent";
-      if (log.at(-1) !== value) log.push(value);
-    };
-    read();
-    new MutationObserver(read).observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["aria-pressed", "aria-disabled"],
-    });
-  }, dialogName);
-}
 
 // The drawer shows its own copy of the item (useItemSheet), which onSaved
 // updates after the action's await (use-optimistic-toggle.ts). If that copy
@@ -127,7 +147,7 @@ test("the drawer's star never falls back while its save completes", async ({
   const star = drawer.getByRole("button", { name: "Favorite", exact: true });
   await expect(star).toHaveAttribute("aria-pressed", "false");
 
-  await recordDrawerStar(page, title);
+  await recordStar(page, { button: "Favorite", dialog: title });
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
   await expect(star).toHaveAttribute("aria-disabled", "false");
@@ -135,8 +155,6 @@ test("the drawer's star never falls back while its save completes", async ({
     () => new Promise((resolve) => requestAnimationFrame(resolve)),
   );
 
-  const log = await page.evaluate(
-    () => (window as unknown as { starLog: string[] }).starLog,
-  );
+  const log = await recordedStar(page);
   expect(log.slice(log.indexOf("true"))).toEqual(["true"]);
 });
