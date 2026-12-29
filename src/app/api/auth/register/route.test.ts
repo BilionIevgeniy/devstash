@@ -29,13 +29,17 @@ const INPUT = {
   confirmPassword: "a long password",
 };
 
-function call(body: unknown = INPUT) {
+function call(body: unknown = INPUT, headers: Record<string, string> = {}) {
   return POST(
     // Another host than the app's own: an emailed link must not follow it.
     new Request("https://evil.test/api/auth/register", {
       method: "POST",
       body: typeof body === "string" ? body : JSON.stringify(body),
-      headers: { "x-forwarded-for": "203.0.113.1" },
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "203.0.113.1",
+        ...headers,
+      },
     }),
   );
 }
@@ -95,6 +99,18 @@ describe("POST /api/auth/register", () => {
     expect(consumeIpRateLimit).not.toHaveBeenCalled();
     expect(registerAccount).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["a type a form can send", { "content-type": "text/plain" }, 415],
+    ["another site", { "sec-fetch-site": "cross-site" }, 403],
+  ])(
+    "refuses %s before it counts an attempt",
+    async (_name, headers, status) => {
+      expect((await call(INPUT, headers)).status).toBe(status);
+      expect(consumeIpRateLimit).not.toHaveBeenCalled();
+      expect(registerAccount).not.toHaveBeenCalled();
+    },
+  );
 
   it("answers 429 with Retry-After when the client used up its attempts", async () => {
     consumeIpRateLimit.mockResolvedValue({

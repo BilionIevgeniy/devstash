@@ -12,10 +12,11 @@ import { fail } from "@/lib/errors/action-result";
 
 const body = { title: "Review", prompt: "review my code" };
 
-function post(payload: unknown) {
+function post(payload: unknown, headers: Record<string, string> = {}) {
   return POST(
     new Request("http://localhost/api/ai/optimize-prompt", {
       method: "POST",
+      headers: { "content-type": "application/json", ...headers },
       body: typeof payload === "string" ? payload : JSON.stringify(payload),
     }),
   );
@@ -38,6 +39,15 @@ describe("POST /api/ai/optimize-prompt", () => {
     const response = await post(body);
 
     expect(response.status).toBe(401);
+    expect(startPromptOptimization).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ "content-type": "text/plain" }, 415],
+    [{ "sec-fetch-site": "same-site" }, 403],
+  ])("refuses %j before it reads the session", async (headers, status) => {
+    expect((await post(body, headers)).status).toBe(status);
+    expect(auth).not.toHaveBeenCalled();
     expect(startPromptOptimization).not.toHaveBeenCalled();
   });
 

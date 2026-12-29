@@ -44,6 +44,7 @@ One short file per decision that shapes the structure of the code, in the [MADR]
 | [0038](0038-frankfurt-region.md)                                   | Functions and database in Frankfurt, moved together with a short write freeze                     | accepted           |
 | [0039](0039-theme-choice.md)                                       | A theme the visitor chooses, kept in the browser and applied by an inline script before the paint | accepted           |
 | [0040](0040-stored-cancellation-declaration.md)                    | A signed-out § 312k declaration is stored before its answer and finished by the daily cron        | accepted           |
+| [0041](0041-cross-site-routes.md)                                  | A route only our pages call refuses a foreign page                                                | accepted           |
 
 Records up to 0026 that name `context/todo.md` mean the deferred list that was split on 2026-11-14 into the specs of `context/features/plan/` and `context/todo-before-live.md`; the table "Where the former `context/todo.md` went" in `context/features/plan/README.md` says where each item is now.
 
