@@ -114,4 +114,33 @@ describe("useSignOut", () => {
     expect(toastDismiss).toHaveBeenCalledExactlyOnceWith("toast-1");
     expect(leaveSession).toHaveBeenCalledOnce();
   });
+
+  it("counts for the tab: the menu of the drawer waits for the one of the sidebar", async () => {
+    const pending = Promise.withResolvers<ActionResult>();
+    signOutUser.mockReturnValue(pending.promise);
+    const sidebar = renderHook(() => useSignOut());
+    const drawer = renderHook(() => useSignOut());
+    let first: Promise<void> | undefined;
+    await act(async () => {
+      first = sidebar.result.current();
+    });
+
+    await act(async () => drawer.result.current());
+
+    expect(signOutUser).toHaveBeenCalledOnce();
+    await act(async () => {
+      pending.resolve(ok());
+      await first;
+    });
+  });
+
+  it("can be used again when the browser stayed after all (unsaved changes)", async () => {
+    signOutUser.mockResolvedValue(ok());
+    const { result } = renderHook(() => useSignOut());
+
+    await act(async () => result.current());
+    await act(async () => result.current());
+
+    expect(leaveSession).toHaveBeenCalledTimes(2);
+  });
 });

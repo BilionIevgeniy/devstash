@@ -1,6 +1,5 @@
-import { useRef } from "react";
 import { useLocale } from "next-intl";
-import { toast } from "sonner";
+import { toast, type ExternalToast } from "sonner";
 
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { fetchHasSession } from "@/features/auth/_internal/components/fetch-has-session";
@@ -11,11 +10,34 @@ import { isNavigationError } from "@/lib/errors/navigation-error";
 
 const CHECK_TIMEOUT_MS = 5_000;
 
-// Whether the session is over after a sign-out that failed: a redirect comes
-// from a render that saw none; for any other error the server is asked, since
-// the answer may have been lost after it did its work. Not knowing is no.
-async function hasEnded(error: unknown): Promise<boolean> {
-  if (isNavigationError(error)) return true;
+// Stays until it is closed. On a phone the menu sits in a modal sheet, under
+// which the page takes no pointer: without the class the first tap on the
+// close button would go through to the overlay.
+const FAILED_TOAST: ExternalToast = {
+  duration: Infinity,
+  closeButton: true,
+  className: "pointer-events-auto",
+};
+
+// Of the tab and not of a component: the account menu is there twice, in the
+// sidebar and in the phone's drawer, which unmounts when it closes.
+let isRunning = false;
+// The message of the last failure, taken away when a new attempt starts, so a
+// repeated one is announced again. An id of its own each time: Sonner carries
+// out a dismiss some frames later, and with a fixed id that would take the
+// message of an attempt that failed meanwhile.
+let failedToast: string | number | undefined;
+
+// Whether the session is over. A redirect comes from a render that saw none;
+// after any other error the server is asked, since the answer may have been
+// lost after it did its work. Not knowing is no.
+async function endSession(): Promise<boolean> {
+  try {
+    await signOutUser();
+    return true;
+  } catch (error) {
+    if (isNavigationError(error)) return true;
+  }
   try {
     return !(await fetchHasSession(AbortSignal.timeout(CHECK_TIMEOUT_MS)));
   } catch {
@@ -37,29 +59,18 @@ async function hasEnded(error: unknown): Promise<boolean> {
 export function useSignOut(): () => Promise<void> {
   const home = homePath(useLocale());
   const errorText = useErrorText();
-  const isRunning = useRef(false);
-  // The message of the last failure, taken away when a new attempt starts, so a
-  // repeated one is announced again. An id of its own each time: Sonner carries
-  // out a dismiss one frame later, and with a fixed id that would take the
-  // message of an attempt that failed within the frame.
-  const failedToast = useRef<string | number | null>(null);
 
   return async function signOut() {
-    if (isRunning.current) return;
-    isRunning.current = true;
-    if (failedToast.current !== null) toast.dismiss(failedToast.current);
+    if (isRunning) return;
+    isRunning = true;
+    if (failedToast !== undefined) toast.dismiss(failedToast);
     try {
-      await signOutUser();
-    } catch (error) {
-      if (!(await hasEnded(error))) {
-        isRunning.current = false;
-        failedToast.current = toast.error(errorText("signOutFailed"), {
-          duration: Infinity,
-          closeButton: true,
-        });
-        return;
-      }
+      if (await endSession()) leaveSession(home);
+      else failedToast = toast.error(errorText("signOutFailed"), FAILED_TOAST);
+    } finally {
+      // Also after leaving: the browser may ask about unsaved changes first,
+      // and the person may stay.
+      isRunning = false;
     }
-    leaveSession(home);
   };
 }
