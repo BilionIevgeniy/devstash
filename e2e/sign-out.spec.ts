@@ -1,9 +1,9 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test";
 import { changePasswordElsewhere } from "./support/change-password";
 import { signInFreshUser } from "./support/fresh-user";
 import { SIGNED_OUT } from "./support/storage-state";
-import { signOutThroughMenu } from "./support/sign-in";
+import { cutOffSignOut, signOutThroughMenu } from "./support/sign-in";
 import { waitForAnswers } from "./support/network";
 import { createSnippet, itemHeading, uniqueTitle } from "./support/items";
 
@@ -52,22 +52,6 @@ test("Back after a sign-out shows none of the user's pages", async ({
   await expect(page.getByText(title)).toHaveCount(0);
   await expect(page).toHaveURL(/\/sign-in|:\d+\/$/);
 });
-
-// Cuts off the Server Action of a sign-out, and nothing else, until it is told
-// to stop. Answers how many it cut off, so a test can tell that it did.
-async function cutOffSignOut(page: Page) {
-  let count = 0;
-  const cut = (route: Route) => {
-    const request = route.request();
-    if (request.method() !== "POST" || !request.headers()["next-action"]) {
-      return route.fallback();
-    }
-    count += 1;
-    return route.abort();
-  };
-  await page.route("**/*", cut);
-  return { count: () => count, stop: () => page.unroute("**/*", cut) };
-}
 
 // On the homepage the person would believe to be signed out, with the account
 // open behind it.
@@ -119,6 +103,32 @@ test("a sign-out that failed still leaves when the session is over", async ({
   expect(count()).toBe(1);
   await page.goBack();
   await expect(page.getByText(title)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/sign-in|:\d+\/$/);
+});
+
+// The phone's menu sits in a modal drawer, under which the page takes no
+// pointer.
+test("on a phone one tap closes the message of a failed sign-out", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await signInFreshUser(page, "free");
+  await cutOffSignOut(page);
+  const drawer = page.getByRole("dialog", { name: "Navigation" });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Open sidebar" }).click();
+    await expect(drawer).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  await signOutThroughMenu(page, {
+    trigger: drawer.getByRole("button", { name: /E2E Tester/ }),
+    item: "Sign out",
+  });
+  const failed = page.getByText("You may still be signed in", { exact: false });
+  await expect(failed).toBeVisible();
+
+  await page.getByLabel("Close notification").click();
+
+  await expect(failed).toBeHidden();
 });
 
 // A session that ends on the server reaches sign-in through a soft redirect:

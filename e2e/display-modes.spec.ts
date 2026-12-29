@@ -9,6 +9,7 @@ import {
   openCreateDialog,
   uniqueTitle,
 } from "./support/items";
+import { cutOffSignOut, signOutThroughMenu } from "./support/sign-in";
 import {
   SIGNED_OUT,
   SKELETON_AUTH_FILE,
@@ -140,6 +141,21 @@ test.describe("forced colors", () => {
     expect(outlines.filter(({ outlined }) => outlined)).toEqual([
       { focused: true, outlined: true },
     ]);
+  });
+
+  test("a message that stays and its close button", async ({ page }) => {
+    await page.goto("/dashboard");
+    await cutOffSignOut(page);
+    await signOutThroughMenu(page, {
+      trigger: page.getByRole("button", { name: /Visual Tester/ }),
+      item: "Sign out",
+    });
+    const close = page.getByLabel("Close notification");
+    await expect(close).toBeVisible();
+    await expectFocusMark(
+      page,
+      page.getByRole("listitem").filter({ has: close }),
+    );
   });
 
   test.describe("a visitor", () => {

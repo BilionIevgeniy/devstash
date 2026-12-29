@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 import { waitForAnswers } from "./network";
 import { ANSWERED_CONSENT } from "./storage-state";
 import { E2E_USER_PASSWORD, requireE2eUserEmail } from "../../scripts/e2e-user";
@@ -65,4 +65,20 @@ export async function signOutThroughMenu(
   }).toPass();
   await waitForAnswers(page);
   await signOut.click();
+}
+
+// Cuts off the Server Action of a sign-out, and nothing else, until it is told
+// to stop. Answers how many it cut off, so a test can tell that it did.
+export async function cutOffSignOut(page: Page) {
+  let count = 0;
+  const cut = (route: Route) => {
+    const request = route.request();
+    if (request.method() !== "POST" || !request.headers()["next-action"]) {
+      return route.fallback();
+    }
+    count += 1;
+    return route.abort();
+  };
+  await page.route("**/*", cut);
+  return { count: () => count, stop: () => page.unroute("**/*", cut) };
 }
