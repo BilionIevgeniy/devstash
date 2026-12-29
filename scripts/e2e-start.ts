@@ -4,7 +4,8 @@ import { dirname } from "node:path";
 
 // Starts the production server of the end-to-end tests (`next start`) and
 // writes everything it prints to SERVER_LOG as well as to its own output, so
-// e2e/egress.spec.ts can read the server's log the way Vercel would keep it.
+// a spec (e2e/support/ingest.ts) can read the server's log the way Vercel would
+// keep it.
 // playwright.config.ts runs it after the build.
 
 export const SERVER_LOG = "playwright/server.log";

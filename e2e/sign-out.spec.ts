@@ -1,16 +1,15 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test";
+import { changePasswordElsewhere } from "./support/change-password";
 import { signInFreshUser } from "./support/fresh-user";
 import { SIGNED_OUT } from "./support/storage-state";
-import { E2E_USER_PASSWORD } from "../scripts/e2e-user";
-import { signInThroughForm, signOutThroughMenu } from "./support/sign-in";
+import { signOutThroughMenu } from "./support/sign-in";
 import { createSnippet, itemHeading, uniqueTitle } from "./support/items";
 
 // A fresh user, since signing out ends the session the saved state would hold.
 test.use({ storageState: SIGNED_OUT });
 
 const SIGN_IN_URL = /\/sign-in/;
-const NEW_PASSWORD = "e2e-new-password-42";
 
 function userArea(page: Page) {
   return page.getByRole("button", { name: /E2E Tester/ });
@@ -66,21 +65,7 @@ test("a session revoked on another device leaves nothing behind for Back", async
   await expect(itemHeading(page, title)).toBeVisible();
 
   // Another device changes the password, which revokes every session.
-  const other = await browser.newContext({ storageState: SIGNED_OUT });
-  const device = await other.newPage();
-  await signInThroughForm(device, email);
-  await device.waitForURL(/\/dashboard$/);
-  await device.goto("/settings");
-  await device
-    .getByLabel("Current password", { exact: true })
-    .fill(E2E_USER_PASSWORD);
-  await device.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
-  await device
-    .getByLabel("Confirm new password", { exact: true })
-    .fill(NEW_PASSWORD);
-  await device.getByRole("button", { name: "Update password" }).click();
-  await expect(device).toHaveURL(SIGN_IN_URL);
-  await other.close();
+  await changePasswordElsewhere(browser, email);
 
   // The URL is the sign-in page's before its new document has loaded, and Back
   // in between has no page to act on: wait for the document.

@@ -6,7 +6,8 @@ import {
 import { SERVER_LOG } from "../../scripts/e2e-start";
 
 // Reading the stand-in ingest (scripts/fake-sentry.ts) and the test server's
-// log (scripts/e2e-start.ts), for e2e/egress.spec.ts.
+// log (scripts/e2e-start.ts), for e2e/egress.spec.ts;
+// e2e/github-sign-in.spec.ts reads the log too.
 
 export async function resetIngest(): Promise<void> {
   await fetch(`${FAKE_SENTRY_URL}/requests`, { method: "DELETE" });
