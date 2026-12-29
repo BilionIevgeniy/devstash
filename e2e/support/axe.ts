@@ -28,7 +28,10 @@ export async function waitForAnimations(page: Page): Promise<void> {
 
 export async function expectNoSeriousViolations(
   page: Page,
-  { disabledRules = [] }: { disabledRules?: string[] } = {},
+  {
+    disabledRules = [],
+    state,
+  }: { disabledRules?: string[]; state?: string } = {},
 ): Promise<void> {
   await waitForAnimations(page);
   const { violations } = await new AxeBuilder({ page })
@@ -43,5 +46,6 @@ export async function expectNoSeriousViolations(
       help: violation.help,
       targets: violation.nodes.map((node) => node.target.join(" ")),
     }));
-  expect(failing, `axe on ${page.url()}`).toEqual([]);
+  const where = state ? `${page.url()} (${state})` : page.url();
+  expect(failing, `axe on ${where}`).toEqual([]);
 }

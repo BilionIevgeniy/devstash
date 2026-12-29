@@ -6,9 +6,11 @@ import {
 } from "../../../scripts/block-layout";
 import type { ResolvedTheme } from "../../../src/lib/theme";
 import { expectNoSeriousViolations, waitForAnimations } from "../axe";
+import { expectPainted } from "../theme";
 import {
   expectSameBlocks,
   measureSettled,
+  inEachTheme,
   measureThemes,
   SKELETON,
 } from "./blocks";
@@ -54,10 +56,12 @@ export async function lookOf(locator: Locator): Promise<Look> {
   });
 }
 
-// Same height, the same right edge and the same colour as the button; at
-// least as wide (it holds the wider of the two answers' buttons).
+// The same place, height, right edge and colour as the button; at least as
+// wide (it holds the wider of the two answers' buttons). The fonts must be in
+// before either is measured: a swap moves what stands below a text.
 export function expectSameLook(placeholder: Look, button: Look): void {
   expect(placeholder.background).toBe(button.background);
+  expect(Math.abs(placeholder.top - button.top)).toBeLessThan(0.5);
   expect(Math.abs(placeholder.height - button.height)).toBeLessThan(0.5);
   expect(Math.abs(placeholder.right - button.right)).toBeLessThan(0.5);
   expect(placeholder.width).toBeGreaterThanOrEqual(button.width - 0.5);
@@ -100,8 +104,6 @@ export interface InPlace extends CompareOptions {
   release: ReleaseReads;
   /** What is on screen only once the answer has come. */
   settled: Locator;
-  /** What is on screen only in the state that is meant, when two look alike. */
-  held?: Locator;
   /**
    * From when no node may move: the click of a soft navigation
    * (`performance.now()` in the page), or the start of the document.
@@ -146,27 +148,25 @@ export async function measureHeld(
 // themes, and nothing on the page moves when they come.
 export async function expectInPlace(
   page: Page,
-  {
-    root,
-    release,
-    settled,
-    held,
-    since = 0,
-    mayShift = [],
-    ...options
-  }: InPlace,
+  { root, release, settled, since = 0, mayShift = [], ...options }: InPlace,
 ): Promise<void> {
   await expect(settled).toBeHidden();
-  if (held) await expect(held).toBeVisible();
   const before = await measureHeld(page, root);
 
   // What a screen reader and the contrast are told while the page loads, once
-  // per case: on the desktop, since the phone shows the same nodes.
+  // per case and theme: on the desktop, since the phone shows the same nodes.
+  // The theme is proved around the scan: ThemeSync sets the class again when
+  // hydration ends, and dark would be scanned twice.
   // A title read from the data (a type, an item, a collection) streams with
   // the page's metadata, so a held page has none yet.
   if ((page.viewportSize()?.width ?? 0) >= DESKTOP_WIDTH) {
-    await expectNoSeriousViolations(page, {
-      disabledRules: ["document-title"],
+    await inEachTheme(page, async (theme) => {
+      await expectPainted(page, theme);
+      await expectNoSeriousViolations(page, {
+        disabledRules: ["document-title"],
+        state: `held, in ${theme}`,
+      });
+      await expectPainted(page, theme);
     });
   }
 

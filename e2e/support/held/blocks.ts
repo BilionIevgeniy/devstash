@@ -71,8 +71,6 @@ async function measureBlocks(root: Locator): Promise<Block> {
   }, SKELETON);
 }
 
-// The boxes do not depend on the theme, so the painted theme is switched on
-// the page that is there instead of loading it once more (ADR 0039).
 // The page has come: a loading state shows its real header already (PageHeader),
 // so a heading on screen does not say so.
 export async function waitForPage(page: Page): Promise<void> {
@@ -90,22 +88,34 @@ export async function measureSettled(
   return measureThemes(page, root);
 }
 
-export async function measureThemes(
+// Paints each theme in turn on the page that is there, instead of loading it
+// once more (ADR 0039), and puts back the one it had. The boxes do not depend
+// on the theme.
+export async function inEachTheme(
   page: Page,
-  root: Locator,
-): Promise<Map<ResolvedTheme, Block>> {
-  const blocks = new Map<ResolvedTheme, Block>();
+  act: (theme: ResolvedTheme) => Promise<void>,
+): Promise<void> {
   const painted = await page.evaluate(() => document.documentElement.className);
   for (const theme of PAINTED_THEMES) {
     await page.evaluate(
       (dark) => document.documentElement.classList.toggle("dark", dark),
       theme === "dark",
     );
-    blocks.set(theme, await measureBlocks(root));
+    await act(theme);
   }
   await page.evaluate((classes) => {
     document.documentElement.className = classes;
   }, painted);
+}
+
+export async function measureThemes(
+  page: Page,
+  root: Locator,
+): Promise<Map<ResolvedTheme, Block>> {
+  const blocks = new Map<ResolvedTheme, Block>();
+  await inEachTheme(page, async (theme) => {
+    blocks.set(theme, await measureBlocks(root));
+  });
   return blocks;
 }
 
