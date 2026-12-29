@@ -66,14 +66,14 @@ export function buildE2eServerEnv({
     // (scripts/fake-openai.ts), never to the real API. Not in .env.example,
     // since the app never reads it.
     OPENAI_BASE_URL: `http://localhost:${FAKE_OPENAI_PORT}/v1`,
-    // Empty on purpose: no DSN keeps the SDK off, and no token means the build
-    // uploads nothing and generates no source maps.
     // The stand-in ingest (scripts/fake-sentry.ts), in the bundle and on the
     // server, for e2e/egress.spec.ts.
     NEXT_PUBLIC_SENTRY_DSN: FAKE_SENTRY_DSN,
     SENTRY_DSN: FAKE_SENTRY_DSN,
     // Compiles the throw routes of src/app/(e2e)/ (scripts/e2e-build.ts).
     E2E_BUILD: "1",
+    // Empty on purpose: no token means the build uploads nothing and generates
+    // no source maps.
     SENTRY_AUTH_TOKEN: "",
     SENTRY_ORG: "",
     SENTRY_PROJECT: "",

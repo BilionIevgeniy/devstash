@@ -49,3 +49,7 @@ Next.js writes an error that nobody caught (a render, a route, an action) with i
 - A new origin the browser talks to (a CDN, an analytics endpoint, a second bucket) is a change of `csp.ts` with its test; the end-to-end fixture fails the first journey that meets a missing one
 - The header is fixed at build time: a change of `R2_BUCKET_NAME`, `R2_ACCOUNT_ID` or `NEXT_PUBLIC_SENTRY_DSN` in Vercel needs a new deployment, as the DSN already did (it is inlined in the bundle)
 - The end-to-end suite runs with the enforced policy and the stand-ins' origins, so a blocked part of the app fails CI. What it cannot see: the production origins themselves; `csp.test.ts` pins the shape of the production R2 and Sentry origins
+
+## Addendum (2026-12-29)
+
+The fixture watched the test's own context only, and two specs open a second one (another device, a signed-in half). It now guards every context the browser opens during the test (`browser.on("context")`), so a spec has nothing to remember.

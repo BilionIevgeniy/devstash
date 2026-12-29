@@ -52,6 +52,7 @@ for (const theme of PAINTED_THEMES) {
           await startInTheme(page, theme);
           const release = await holdSessionAnswer(page);
           await page.goto("/");
+          await page.evaluate(() => document.fonts.ready);
 
           const navbarBefore = await lookOf(navbarPlaceholder(page));
           const guestLink = (name: string) =>

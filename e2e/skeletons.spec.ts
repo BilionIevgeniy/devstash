@@ -68,8 +68,7 @@ type Case = {
   holds: HeldTable[];
   /** On screen only with the answer. */
   settled: Target;
-  /** On screen only in this state, not in the loading.tsx before it. */
-} & Pick<InPlace, "rows" | "text" | "depth" | "mayShift"> & { held?: Target };
+} & Pick<InPlace, "rows" | "text" | "depth" | "mayShift">;
 
 // The page, without the footer that follows it.
 const pageRoot: Target = (page) =>
@@ -223,15 +222,7 @@ for (const viewport of VIEWPORTS) {
   test.describe(viewport.name, () => {
     test.use({ viewport: viewport.size });
 
-    for (const {
-      name,
-      storageState,
-      path,
-      holds,
-      settled,
-      held,
-      ...rest
-    } of CASES) {
+    for (const { name, storageState, path, holds, settled, ...rest } of CASES) {
       test.describe(name, () => {
         test.use({ storageState });
 
@@ -248,7 +239,6 @@ for (const viewport of VIEWPORTS) {
             root: pageRoot(page),
             release,
             settled: settled(page),
-            held: held?.(page),
             ...rest,
           });
         });
@@ -506,6 +496,7 @@ for (const { name, storageState, hasUpgrade } of [
           await page.goto("/profile", { waitUntil: "commit" });
           const placeholder = newItemPlaceholder(page);
           await expect(placeholder).toBeVisible();
+          await page.evaluate(() => document.fonts.ready);
           const bar = page.getByRole("banner");
           const kept = [
             bar.getByRole("link", { name: "Favorites" }),
