@@ -92,6 +92,7 @@ describe("useSignOut", () => {
   it("does nothing on a second click while the first still asks, then can be tried again", async () => {
     const answer = Promise.withResolvers<boolean>();
     signOutUser.mockRejectedValueOnce(new Error("network"));
+    toastError.mockReturnValue("toast-1");
     fetchHasSession.mockReturnValue(answer.promise);
     const { result } = renderHook(() => useSignOut());
     let first: Promise<void> | undefined;
@@ -110,7 +111,7 @@ describe("useSignOut", () => {
     await act(async () => result.current());
 
     expect(signOutUser).toHaveBeenCalledTimes(2);
-    expect(toastDismiss).toHaveBeenLastCalledWith("sign-out-failed");
+    expect(toastDismiss).toHaveBeenCalledExactlyOnceWith("toast-1");
     expect(leaveSession).toHaveBeenCalledOnce();
   });
 });

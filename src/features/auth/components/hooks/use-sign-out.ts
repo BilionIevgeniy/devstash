@@ -9,7 +9,6 @@ import { leaveSession } from "@/features/auth/components/leave-session";
 import { homePath } from "@/i18n/config";
 import { isNavigationError } from "@/lib/errors/navigation-error";
 
-const FAILED_TOAST_ID = "sign-out-failed";
 const CHECK_TIMEOUT_MS = 5_000;
 
 // Whether the session is over after a sign-out that failed: a redirect comes
@@ -39,18 +38,22 @@ export function useSignOut(): () => Promise<void> {
   const home = homePath(useLocale());
   const errorText = useErrorText();
   const isRunning = useRef(false);
+  // The message of the last failure, taken away when a new attempt starts, so a
+  // repeated one is announced again. An id of its own each time: Sonner carries
+  // out a dismiss one frame later, and with a fixed id that would take the
+  // message of an attempt that failed within the frame.
+  const failedToast = useRef<string | number | null>(null);
 
   return async function signOut() {
     if (isRunning.current) return;
     isRunning.current = true;
-    toast.dismiss(FAILED_TOAST_ID);
+    if (failedToast.current !== null) toast.dismiss(failedToast.current);
     try {
       await signOutUser();
     } catch (error) {
       if (!(await hasEnded(error))) {
         isRunning.current = false;
-        toast.error(errorText("signOutFailed"), {
-          id: FAILED_TOAST_ID,
+        failedToast.current = toast.error(errorText("signOutFailed"), {
           duration: Infinity,
           closeButton: true,
         });
