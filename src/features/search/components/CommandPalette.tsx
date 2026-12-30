@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 
 import { recoverable } from "@/components/common/lazy/recoverable";
+import { tryFocus } from "@/components/common/reachable";
 import { Button } from "@/components/ui/button";
 import { usePaletteHotkey } from "@/features/search/_internal/components/hooks/use-palette-hotkey";
 import { PaletteRecovery } from "@/features/search/_internal/components/PaletteRecovery";
@@ -54,11 +55,9 @@ export function CommandPalette() {
     else open();
   }
 
-  // The element may be gone by now, after a navigation.
+  // The element may be gone by now, or hidden with its page, after a navigation.
   function returnFocus() {
-    const target = returnFocusRef.current;
-    if (target?.isConnected) target.focus();
-    else triggerRef.current?.focus();
+    if (!tryFocus(returnFocusRef.current)) triggerRef.current?.focus();
   }
 
   usePaletteHotkey(isOpen, toggle);

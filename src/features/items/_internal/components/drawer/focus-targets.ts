@@ -1,5 +1,7 @@
 import "client-only";
 
+import { isDisplayed, tryFocus } from "@/components/common/reachable";
+
 // Every trigger that opens an item carries `data-item-trigger`
 // (ItemDrawerTrigger), so the rows around an opener can be found in the
 // page's order.
@@ -23,15 +25,20 @@ function follows(reference: Node, other: Node): boolean {
 // The neighbours are read when the drawer opens, while the opener's row is
 // still on the page: a delete or an unpin takes it off before the focus comes
 // back, and then there is nothing left to measure from. The page's order, not
-// one list's: the dashboard's sections follow each other.
+// one list's: the dashboard's sections follow each other. The document also holds
+// the pages the user left, hidden after this one: their rows are no neighbours.
 export function captureFocusTargets(opener: HTMLElement | null): FocusTargets {
   if (!opener) return NO_FOCUS_TARGETS;
 
   const triggers = Array.from(
     opener.ownerDocument.querySelectorAll<HTMLElement>(TRIGGER_SELECTOR),
   ).filter((trigger) => trigger !== opener && !opener.contains(trigger));
-  const next = triggers.find((trigger) => follows(opener, trigger));
-  const previous = triggers.findLast((trigger) => follows(trigger, opener));
+  const next = triggers.find(
+    (trigger) => follows(opener, trigger) && isDisplayed(trigger),
+  );
+  const previous = triggers.findLast(
+    (trigger) => follows(trigger, opener) && isDisplayed(trigger),
+  );
 
   return {
     opener,
@@ -49,7 +56,7 @@ interface RestoreOptions {
   skipOpener?: boolean;
 }
 
-// The first target still on the page takes the focus, else the fallback (the
+// The first target that can take the focus gets it, else the fallback (the
 // sentinel above the list).
 export function restoreFocus(
   targets: FocusTargets,
@@ -59,8 +66,5 @@ export function restoreFocus(
   const candidates = skipOpener
     ? targets.neighbours
     : [targets.opener, ...targets.neighbours];
-  const target = candidates.find((candidate) => candidate?.isConnected);
-
-  if (target) target.focus();
-  else fallback();
+  if (!candidates.some((candidate) => tryFocus(candidate))) fallback();
 }

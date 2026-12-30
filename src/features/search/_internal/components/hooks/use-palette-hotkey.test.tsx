@@ -59,6 +59,21 @@ describe("usePaletteHotkey", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  it("opens although a dialog was left open on a page that is hidden now", () => {
+    const onToggle = vi.fn();
+    renderHook(() => usePaletteHotkey(false, onToggle));
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const page = document.createElement("div");
+    page.style.display = "none";
+    page.append(dialog);
+    document.body.append(page);
+
+    pressCmdK();
+
+    expect(onToggle).toHaveBeenCalledOnce();
+  });
+
   it("leaves the key alone over another modal while the palette is closed", () => {
     const onToggle = vi.fn();
     renderHook(() => usePaletteHotkey(false, onToggle));
