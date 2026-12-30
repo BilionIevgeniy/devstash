@@ -7,7 +7,7 @@ What each item type is, how it looks and which `Item` fields it uses. Who owns t
 A type is a row in `ItemType` (`name`, `slug`, `icon`, `color`, `isSystem`, `userId`).
 
 - **System types** are shared by every user: `isSystem = true`, `userId = null`. The seeds write them from `systemItemTypes` in `prisma/seed-data.ts`.
-- **Custom types** belong to one Pro user: `isSystem = false` and a `userId`, at most 50 each. They are created, renamed and deleted in the settings (`services/custom-types.ts`). A type that still has items cannot be deleted.
+- **Custom types** belong to one Pro user: `isSystem = false` and a `userId`, at most 50 each. They are created, renamed and deleted in the settings (`services/custom-types.ts`); an import creates the ones it misses. A type that still has items cannot be deleted.
 
 Fields:
 
@@ -30,7 +30,7 @@ Fields:
 | link    | `Link`        | `#10b981` | URL           | Web pages                               | `url`                             | Free |
 | custom  | its owner's   | its own   | text          | Whatever the user names, like a snippet | `content`, `language`             | Pro  |
 
-The order of the system types in the sidebar and the forms is `SYSTEM_TYPE_NAMES` (`item-types/domain/item-type.ts`); the custom types follow by name.
+The sidebar's order is `SYSTEM_TYPE_NAMES` (`item-types/domain/item-type.ts`), the create dialog's is `CREATABLE_TYPES` (`items/domain/item-fields.ts`). In both, the custom types follow by name.
 
 ## What depends on the type
 

@@ -31,7 +31,7 @@ Feature 18 builds custom types for Pro users. It also contracts the expand step 
 ### Names
 
 - A custom type never takes a system type's name, in any case (`isReservedTypeName`). This is why a name alone tells the field rules and the lookup which kind of type it is.
-- Two types of one user never share a name in any case.
+- Two types of one user never share a name in any case. (Amended by spec 42: names are compared by `typeNameKey`, so an accent stored as one character or as two is the same name.)
 - Look-alikes ("Snippets", "Befehle") are allowed on purpose. Reserving the visible labels would copy the English and German message texts into `domain/`, a second source that drifts when a label changes, and the name is the user's choice. The palette includes the system colors and icons, so the sidebar can show two rows that look the same.
 
 ### Lookups
@@ -92,7 +92,7 @@ Prisma cannot take N rows per group, so this file joins the two search-ranking f
   - a type the account has by name, in any case, counts as already there;
   - a missing one is created through `createCustomType`, so the cap and the rules apply.
 - The items then find their type by name. An item of a type the importer lacks is refused with `invalidItemType`, even when another user has a type of that name.
-- The duplicate key compares the type name in lower case.
+- The duplicate key compares the type name in lower case (since spec 42 by `typeNameKey`).
 
 ## Consequences
 

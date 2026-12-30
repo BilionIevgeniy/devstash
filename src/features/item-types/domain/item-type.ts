@@ -1,7 +1,8 @@
 import type { ItemTypeInfo } from "@/features/item-types/types";
 
 const DEFAULT_TYPE_ICON = "File";
-// The system types, in the order the sidebar and the forms show them.
+// The system types, in the order the sidebar shows them; the create dialog has
+// its own (CREATABLE_TYPES in items/domain/item-fields.ts).
 export const SYSTEM_TYPE_NAMES = [
   "snippet",
   "prompt",
