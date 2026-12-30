@@ -85,4 +85,47 @@ describe("restoreFocus", () => {
 
     expect(fallback).toHaveBeenCalledTimes(2);
   });
+
+  // Next keeps the page the user left after the current one, hidden.
+  function Pages({
+    rows,
+    isLeftShown,
+  }: {
+    rows: string[];
+    isLeftShown?: boolean;
+  }) {
+    return (
+      <>
+        <div style={isLeftShown ? { display: "none" } : undefined}>
+          <List rows={rows} />
+        </div>
+        <div style={isLeftShown ? undefined : { display: "none" }}>
+          <List rows={["left"]} />
+        </div>
+      </>
+    );
+  }
+
+  it("goes to the row before when only a hidden page follows", () => {
+    const { rerender } = render(<Pages rows={["a", "b"]} />);
+    const targets = captureFocusTargets(trigger("b"));
+    expect(targets.neighbours).toEqual([trigger("a")]);
+    rerender(<Pages rows={["a"]} />);
+
+    restoreFocus(targets, vi.fn());
+
+    expect(trigger("a")).toHaveFocus();
+  });
+
+  it("takes no row of the page that Back brings on", () => {
+    const { rerender } = render(<Pages rows={["a", "b"]} />);
+    const targets = captureFocusTargets(trigger("b"));
+    rerender(<Pages rows={["a", "b"]} isLeftShown />);
+    const fallback = vi.fn();
+
+    restoreFocus(targets, fallback);
+
+    expect(fallback).toHaveBeenCalledOnce();
+    expect(document.body).toHaveFocus();
+  });
 });

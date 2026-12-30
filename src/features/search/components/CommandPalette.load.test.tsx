@@ -25,12 +25,20 @@ vi.mock("@/features/search/_internal/components/PaletteDialog", async () => {
     PaletteDialog: ({
       isOpen,
       onClose,
+      onReturnFocus,
     }: {
       isOpen: boolean;
       onClose: () => void;
+      onReturnFocus: () => void;
     }) => (
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent aria-describedby={undefined}>
+        <DialogContent
+          aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            onReturnFocus();
+          }}
+        >
           <DialogTitle>Search</DialogTitle>
           <input aria-label="Query" />
         </DialogContent>
@@ -87,5 +95,22 @@ describe("CommandPalette, when its chunk does not load", () => {
     expect(field).toHaveFocus();
     expect(takeFocus).not.toHaveBeenCalled();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  it("gives the focus to the search button when its opener is hidden by then", async () => {
+    const user = userEvent.setup();
+    const page = document.createElement("div");
+    const row = document.createElement("button");
+    page.append(row);
+    document.body.append(page);
+    row.focus();
+    await user.keyboard("{Meta>}k{/Meta}");
+    await screen.findByRole("textbox", { name: "Query" });
+
+    page.style.display = "none";
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(trigger()).toHaveFocus());
+    page.remove();
   });
 });

@@ -49,6 +49,8 @@ Cache Components keeps a route the user left mounted but hidden (React's `<Activ
 
 The dialogs and dropdowns of the shared layout were not affected: the layout is never hidden. `useUnsavedChanges` and the other listeners subscribe in effects, so they detach while hidden and come back with the route. `e2e/activity.spec.ts` pins each case.
 
+The hidden pages also stay in the document, after the current one (2026-12-30, spec 41). A search of the whole document found a row of one as the "next card", and its open dialog kept Cmd+K from opening the palette; `isConnected` is true for its elements, and `focus()` on them does nothing. Such a search leaves out what is not displayed (`isDisplayed`), and a return of the focus checks that it was taken (`tryFocus`, `components/common/reachable.ts`).
+
 The key also changes whenever React disconnects the layout effects for another reason: a Suspense boundary above that shows its fallback again because something suspended outside a transition, and in development StrictMode's simulated unmount and Fast Refresh. So no suspend outside a transition may sit above a part that takes the key (navigations, `refresh()` and `useActionState` all run in transitions); in development each such part mounts twice.
 
 ### Ending a session leaves the document
