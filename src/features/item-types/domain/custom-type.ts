@@ -75,9 +75,15 @@ export function isReservedTypeName(name: string): boolean {
   return isSystemTypeName(name.trim().toLowerCase());
 }
 
-// Two names of one user's types collide when they differ only in case.
+// What two names are compared by: their case is ignored, and an "é" stored as
+// two characters is the "é" stored as one (NFC), since nobody sees a difference.
+export function typeNameKey(name: string): string {
+  return name.trim().normalize("NFC").toLowerCase();
+}
+
+// Two names of one user's types collide when their keys are the same.
 export function sameTypeName(a: string, b: string): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
+  return typeNameKey(a) === typeNameKey(b);
 }
 
 function trimDashes(value: string): string {
