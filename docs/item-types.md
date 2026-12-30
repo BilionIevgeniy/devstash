@@ -1,83 +1,55 @@
 # Item types
 
-The seven system item types of DevStash: what each one is, how it looks, and which `Item` fields it uses. Sources: `prisma/schema.prisma`, `prisma/seed-data.ts`, `src/features/item-types/`, `src/features/items/` and the sidebar in `src/features/app-shell/`.
-
-Status of this document: it describes what the code and the seed do today. Things that are planned but not built are marked **Planned** and collected in the last section.
+What each item type is, how it looks and which `Item` fields it uses. Who owns the code is in [modules.md](modules.md) (`item-types`, `items`); why custom types work as they do is in [ADR 0031](adr/0031-custom-item-types.md).
 
 ## How types are stored
 
-A type is a row in `ItemType` (`name`, `icon`, `color`, `isSystem`, `userId`). The seven system types are seeded by `prisma/seed.ts` from `systemItemTypes` in `prisma/seed-data.ts`, with `isSystem = true` and `userId = null`. Custom types (Pro) would be rows with `isSystem = false` and a `userId`; no code creates them yet.
+A type is a row in `ItemType` (`name`, `slug`, `icon`, `color`, `isSystem`, `userId`).
 
-- `icon` is the name of a lucide icon. `TypeIcon` (`src/features/item-types/components/TypeIcon.tsx`) maps the name to the component and falls back to `File` for an unknown name.
-- `color` is a hex string. It is applied through inline `style` (icon color, left border of `ItemRow` and `ItemCard`, icon background mixed at 10%).
-- The sidebar and the usage stats list system types in a fixed order set by `SYSTEM_TYPE_ORDER` in `src/features/item-types/domain/item-type.ts`: snippet, prompt, command, note, file, image, link.
-- The type `name` is lowercase and singular. The UI builds the label and the route by appending `s` (`snippets`, `/items/snippets`). `typeSlug` and `parseTypeSlug` in `domain/item-type.ts` do this in both directions, so the sidebar and the page share one rule.
+- **System types** are shared by every user: `isSystem = true`, `userId = null`. The seeds write them from `systemItemTypes` in `prisma/seed-data.ts`.
+- **Custom types** belong to one Pro user: `isSystem = false` and a `userId`, at most 50 each. They are created, renamed and deleted in the settings (`services/custom-types.ts`). A type that still has items cannot be deleted.
 
-## The seven types
+Fields:
 
-| Type    | Icon (lucide) | Color     | Content class | Purpose                                            | Key fields                                     |
-| ------- | ------------- | --------- | ------------- | -------------------------------------------------- | ---------------------------------------------- |
-| snippet | `Code`        | `#3b82f6` | text          | Reusable code, with syntax highlighting            | `content`, `language`                          |
-| prompt  | `Sparkles`    | `#8b5cf6` | text          | AI prompts and workflows                           | `content`                                      |
-| command | `Terminal`    | `#f97316` | text          | Shell and CLI commands                             | `content`, `language` (`bash` in the seed)     |
-| note    | `StickyNote`  | `#fde047` | text          | Free-form notes, templates and docs; markdown      | `content`, `language` (`markdown` in the seed) |
-| file    | `File`        | `#6b7280` | file          | Uploaded documents, context files, templates (Pro) | `fileUrl`, `fileName`, `fileSize`              |
-| image   | `Image`       | `#ec4899` | file          | Uploaded images (Pro)                              | `fileUrl`, `fileName`, `fileSize`              |
-| link    | `Link`        | `#10b981` | URL           | Bookmarks and references to web pages              | `url`                                          |
+- `slug` is the URL segment of the type's page (`/items/<slug>`). A system type's is its name plus "s"; a custom type's is made from its name once and a rename keeps it.
+- `icon` is the name of a Lucide icon, one of `TYPE_ICON_NAMES`. `TypeIcon` maps it to the component and falls back to `File`.
+- `color` is a hex value, for a custom type one of `TYPE_COLORS`. On an icon or a text it goes through `typeInk`, which keeps it readable in both themes ([ADR 0039](adr/0039-theme-choice.md)).
 
-Notes per type:
+`typeLabel` gives the name to show: a system type in the words of the locale, a custom type as its owner wrote it.
 
-- **snippet.** Seed values for `language` are `typescript` and `yaml`. The only type where `language` is expected on every item.
-- **prompt.** `language` is `null` in the seed. Prompts are plain text.
-- **command.** `language` is `bash` in the seed. Content is a single command line in the seed items.
-- **note.** The seed note is a markdown template, so `language` is `markdown`. The project overview plans a markdown editor for text items.
-- **file / image.** The schema has the fields for them and the project overview lists uploads to Cloudflare R2, but there is no upload code, and the dev database holds no file or image items. The sidebar shows a PRO badge next to both.
-- **link.** The seed link has `contentType = "URL"`, `content = null` and `url` set. This is the only type that uses `url`.
+## The types
 
-Item counts in the development database at the time of writing: snippet 5, command 3, prompt 2, note 1, link 1, file 0, image 0.
+| Type    | Icon (Lucide) | Color     | Content class | Purpose                                 | Fields it stores                  | Plan |
+| ------- | ------------- | --------- | ------------- | --------------------------------------- | --------------------------------- | ---- |
+| snippet | `Code`        | `#3b82f6` | text          | Reusable code                           | `content`, `language`             | Free |
+| prompt  | `Sparkles`    | `#8b5cf6` | text          | AI prompts and workflows, Markdown      | `content`                         | Free |
+| command | `Terminal`    | `#f97316` | text          | Shell and CLI commands                  | `content`, `language`             | Free |
+| note    | `StickyNote`  | `#fde047` | text          | Notes, templates and docs, Markdown     | `content`                         | Free |
+| file    | `File`        | `#6b7280` | file          | Documents, context files, templates     | `fileKey`, `fileName`, `fileSize` | Pro  |
+| image   | `Image`       | `#ec4899` | file          | Images                                  | `fileKey`, `fileName`, `fileSize` | Pro  |
+| link    | `Link`        | `#10b981` | URL           | Web pages                               | `url`                             | Free |
+| custom  | its owner's   | its own   | text          | Whatever the user names, like a snippet | `content`, `language`             | Pro  |
 
-## Classification: text vs file vs URL
+The order of the system types in the sidebar and the forms is `SYSTEM_TYPE_NAMES` (`item-types/domain/item-type.ts`); the custom types follow by name.
 
-`Item.contentType` is a plain `String`. The schema has no enum and no constraint, and the project overview draft describes it as `text | file`.
+## What depends on the type
 
-| Class | `contentType` in use | Types                          | Fields filled                     | Fields empty                             |
-| ----- | -------------------- | ------------------------------ | --------------------------------- | ---------------------------------------- |
-| text  | `TEXT`               | snippet, prompt, command, note | `content`, optionally `language`  | `url`, `fileUrl`, `fileName`, `fileSize` |
-| URL   | `URL`                | link                           | `url`                             | `content`, file fields                   |
-| file  | none yet             | file, image                    | `fileUrl`, `fileName`, `fileSize` | `content`, `url`                         |
+The rules are in `items/domain/item-fields.ts`, keyed by the type's name. A custom type never has a system type's name, so a name that is not a system type's means a custom type.
 
-`TEXT` and `URL` are the only values that exist in the seed and the database. The value for the file class is not defined anywhere: neither the schema, the seed type (`"TEXT" | "URL"` in `SeedItem`) nor any code mentions it. See "Planned" below.
+| Question                                           | Function          |
+| -------------------------------------------------- | ----------------- |
+| Which fields the forms show and the service stores | `editableFields`  |
+| `Item.contentType` (`TEXT`, `URL` or `FILE`)       | `contentTypeFor`  |
+| How the type's page lists its items                | `typeListing`     |
+| Whether the plan shows the type                    | `canUseType`      |
+| Whether the plan lets the user add an item         | `canCreateOfType` |
 
-## Shared properties
+- **Text:** snippets, commands and custom types open in the code editor, prompts and notes in the Markdown editor.
+- **Files and images:** the browser uploads to Cloudflare R2; the sizes and formats are in `files/domain/file-rules.ts`. An image type lists as a gallery, a file type as rows, every other type as cards.
+- **After Pro has ended:** files can still be downloaded and deleted (`/settings/locked-files`); custom types stay readable, with no new items and no rename ([ADR 0032](adr/0032-consumer-flow.md)).
 
-Every item, whatever its type, has these fields (`Item` in `prisma/schema.prisma`):
+Everything else (`title`, `description`, favorite, pin, tags, collections) is the same for every type. A collection mixes types and takes its accent color from the type it holds most of (`rankTypesByUsage`).
 
-- `title` (required), `description`
-- `isFavorite`, `isPinned`
-- `typeId` pointing to the `ItemType` (`onDelete: NoAction`, so a type that has items cannot be deleted)
-- `userId` (owner; every query is scoped by it)
-- tags through `ItemTag`, collections through `ItemCollection` (many-to-many, so a collection can mix types)
-- `createdAt`, `updatedAt`
+## Naming
 
-The three content groups from the previous section are the only fields that differ between types: `content` + `language`, `url`, and `fileUrl` + `fileName` + `fileSize`.
-
-## Display differences
-
-Today the type changes only the icon and the color. Nothing else in the UI depends on the type.
-
-- **`ItemRow`** (dashboard, pinned and recent lists) renders every type the same way: title, pin and star marks, description, tags, date. The type shows as the lucide icon in its color, a tinted icon background and a 4px left border in the type color. It does not render `content`, `language`, `url` or file data.
-- **`ItemCard`** (`/items/{name}s`, in a two-column grid from the `md` breakpoint) shows the same fields as `ItemRow`, laid out as a card with the same type icon and 4px left border in the type color.
-- **Sidebar "Types"** lists the seven types in `SYSTEM_TYPE_ORDER` with icon, plural label, item count and a PRO badge on `file` and `image`. The badge comes from a hardcoded `PRO_TYPE_NAMES` list in the sidebar component, not from a limit or entitlement check. Each entry links to `/items/{name}s`, built with `typeSlug`.
-- **Profile usage stats** list the same types with icon and count.
-- **Collection cards and the sidebar collections** take their accent color and icons from the types of the items inside: `rankTypesByUsage` orders a collection's types by item count (ties by name), and the first one gives the accent color.
-
-## Planned or not built yet
-
-These are the gaps found while researching, to keep the document honest:
-
-- **Type pages only list.** `/items/{name}s` shows the user's items of one type as cards, newest first, paginated, with no search. The cards are not links: there is no detail view, drawer or editing yet.
-- **No per-type rendering or editing.** A syntax-highlighted view for snippets and commands, a markdown editor for notes, a link view and an image preview are described in the project overview but do not exist.
-- **No value for the file class of `contentType`.** Decide it together with the upload feature (`files`), and consider an enum or a Zod/domain constant so the three classes cannot drift.
-- **No Pro gating.** The PRO badge is cosmetic. Free-tier limits and Pro-only types (file, image, custom types) belong in `billing` once it exists.
-- **No custom types.** The schema supports them (`isSystem = false`, `userId`), but `getSidebarItemTypes` selects only `isSystem: true` types, so a user's own types would not show in the sidebar.
-- **Naming.** The research prompt says "link", the project overview says "URL". The database name is `link`; `URL` is the content class of that type.
+The database name of a web page is `link`; the project overview says "URL", which here is only the content class of that type.
