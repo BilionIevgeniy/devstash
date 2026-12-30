@@ -29,6 +29,7 @@
     "retry": "Erneut versuchen",
     "loaded": "{count, plural, one {# weiterer Eintrag geladen} other {# weitere Einträge geladen}}",
     "firstPageFailed": "Die Einträge konnten nicht geladen werden.",
+    "refreshFailed": "Die Liste konnte nicht aktualisiert werden. Sie ist vielleicht nicht mehr aktuell.",
     "pageLoading": "Einträge werden geladen"
   },
   "language": {

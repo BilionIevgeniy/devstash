@@ -232,6 +232,35 @@ describe("FavoriteLists", () => {
     });
   });
 
+  // Its rows were loaded before: no page has just come.
+  it("announces nothing when a sort seen before comes back with more rows", async () => {
+    fetchFavoritePage.mockResolvedValueOnce(page(3, 4, null));
+    fetchFavoritePage.mockResolvedValueOnce(page(4, 4, null));
+    const first = {
+      sort: "newest",
+      page: page(1, 2, "c1"),
+      renderedAt: Date.now(),
+    };
+    const ui = () => (
+      <ItemDrawerProvider>
+        <FavoriteLists first={first} itemCount={4} collections={[]} />
+      </ItemDrawerProvider>
+    );
+    const { rerender } = render(ui());
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await waitFor(() => expect(rowTitles()).toHaveLength(4));
+    expect(screen.getByText("2 more items loaded")).toBeInTheDocument();
+
+    search.params = new URLSearchParams("itemSort=z-a");
+    rerender(ui());
+    await waitFor(() => expect(rowTitles()).toHaveLength(1));
+    search.params = new URLSearchParams();
+    rerender(ui());
+
+    await waitFor(() => expect(rowTitles()).toHaveLength(4));
+    expect(screen.queryByText(/more items? loaded/)).not.toBeInTheDocument();
+  });
+
   it("shows the error with Try again when the first page of a sort fails", async () => {
     fetchFavoritePage.mockRejectedValue(new TypeError("Failed to fetch"));
     search.params = new URLSearchParams("itemSort=a-z");

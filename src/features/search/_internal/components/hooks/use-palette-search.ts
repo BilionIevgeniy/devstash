@@ -11,6 +11,7 @@ import {
   type SearchOutcome,
 } from "@/features/search/_internal/components/fetch-search-results";
 import { SEARCH_TEXT_MAX } from "@/features/search/domain/limits";
+import { uniqueById } from "@/features/items/domain/list/list-rows";
 import { toSearchMatch } from "@/features/items/domain/search-text";
 import type { PaletteResults } from "@/features/search/types";
 
@@ -43,14 +44,12 @@ function appendPage(current: SettledSearch, more: SearchOutcome) {
     return current;
   }
   const { items, collections } = current.outcome.results;
-  const loaded = new Set(items.map(({ id }) => id));
-  const added = more.results.items.filter(({ id }) => !loaded.has(id));
   return {
     query: current.query,
     outcome: {
       status: "ready" as const,
       results: {
-        items: [...items, ...added],
+        items: uniqueById([...items, ...more.results.items]),
         collections,
         nextCursor: more.results.nextCursor,
       },

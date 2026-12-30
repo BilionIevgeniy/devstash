@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   visibleListItems,
   pendingRemovals,
+  uniqueById,
 } from "@/features/items/domain/list/list-rows";
 
 const ITEMS = [{ id: "a" }, { id: "b" }];
@@ -32,6 +33,19 @@ describe("visibleListItems", () => {
     expect(
       visibleListItems(ITEMS, NOTHING_HIDDEN, new Map([["a", true]])),
     ).toEqual(ITEMS);
+  });
+});
+
+describe("uniqueById", () => {
+  it("keeps the first copy of a row, in the order of the rows", () => {
+    const rows = [
+      { id: "a", title: "A" },
+      { id: "b", title: "B" },
+      { id: "c", title: "C" },
+      { id: "a", title: "Z" },
+    ];
+
+    expect(uniqueById(rows)).toEqual([rows[0], rows[1], rows[2]]);
   });
 });
 

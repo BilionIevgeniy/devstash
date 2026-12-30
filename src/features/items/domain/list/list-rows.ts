@@ -1,6 +1,18 @@
 // Long enough to reach Undo, which the default of 4 seconds is not.
 export const UNDO_TOAST_DURATION = 8000;
 
+// The rows of pages read one after another, each id once. A row whose place in
+// the order changed between two reads comes again with a later page; the copy
+// already on screen stays, so nothing moves under the reader.
+export function uniqueById<T extends { id: string }>(rows: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter(({ id }) => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 // The rows of a list that a star or a pin keeps there: a row leaves at once when
 // it is being deleted or its removal was asked for, and comes back if that fails.
 export function visibleListItems<T extends { id: string }>(

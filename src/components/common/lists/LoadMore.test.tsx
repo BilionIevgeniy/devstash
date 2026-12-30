@@ -37,6 +37,7 @@ interface Props {
   rowCount?: number;
   hasMore?: boolean;
   isLoading?: boolean;
+  pageCount?: number;
   failed?: boolean;
 }
 
@@ -47,6 +48,7 @@ function ui({
   rowCount = 30,
   hasMore = true,
   isLoading = false,
+  pageCount = Math.ceil(rowCount / 30),
   failed = false,
 }: Props = {}) {
   return (
@@ -54,6 +56,7 @@ function ui({
       rowCount={rowCount}
       hasMore={hasMore}
       isLoading={isLoading}
+      pageCount={pageCount}
       failed={failed}
       onLoad={onLoad}
       onFocusRow={onFocusRow}
@@ -189,6 +192,16 @@ describe("LoadMore", () => {
     expect(status.firstElementChild).not.toBe(first);
   });
 
+  // Undo brings a row back with a refetch of the loaded pages.
+  it("says nothing about rows that no next page brought", () => {
+    const { rerender } = render(ui({ rowCount: 29 }));
+    rerender(ui({ rowCount: 29, isLoading: true }));
+
+    rerender(ui({ rowCount: 30 }));
+
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
   it("gives the focus to the first new row when a scrolled load takes the focused button away", () => {
     const { rerender } = render(ui());
     rerender(ui({ isLoading: true }));
@@ -197,6 +210,39 @@ describe("LoadMore", () => {
     rerender(ui({ rowCount: 45, hasMore: false }));
 
     expect(onFocusRow).toHaveBeenCalledExactlyOnceWith(30);
+  });
+
+  // Its rows are on screen already, or were removed elsewhere.
+  describe("a page with no new row", () => {
+    it("gives the focus to the last row when it takes the focused button away", () => {
+      const { rerender } = render(ui());
+      act(() => screen.getByRole("button").focus());
+      rerender(ui({ isLoading: true }));
+
+      rerender(ui({ hasMore: false }));
+
+      expect(onFocusRow).toHaveBeenCalledExactlyOnceWith(29);
+    });
+
+    it("moves no focus when the button did not have it", () => {
+      const { rerender } = render(ui());
+      rerender(ui({ isLoading: true }));
+
+      rerender(ui({ hasMore: false }));
+
+      expect(onFocusRow).not.toHaveBeenCalled();
+    });
+
+    it("leaves the focus on the button when there are more pages", () => {
+      const { rerender } = render(ui());
+      act(() => screen.getByRole("button").focus());
+      rerender(ui({ isLoading: true }));
+
+      rerender(ui());
+
+      expect(onFocusRow).not.toHaveBeenCalled();
+      expect(screen.getByRole("button")).toHaveFocus();
+    });
   });
 
   it("leaves the focus on the button when a scrolled load brings more", () => {

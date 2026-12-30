@@ -84,10 +84,12 @@ export function PinnedGroup({
           more={
             isOpen && (
               <ShowMore
+                key={sort}
                 label="showMore"
                 rowCount={items.length}
                 hasMore={pages.hasMore}
                 isLoading={pages.isLoadingMore}
+                pageCount={pages.pageCount}
                 failed={pages.loadMoreFailed}
                 onLoad={pages.loadMore}
                 onFocusRow={(index) => {

@@ -60,9 +60,11 @@ export function FavoriteItems({
         onRetry={pages.retryFirstPage}
         more={
           <LoadMore
+            key={sort}
             rowCount={items.length}
             hasMore={pages.hasMore}
             isLoading={pages.isLoadingMore}
+            pageCount={pages.pageCount}
             failed={pages.loadMoreFailed}
             onLoad={pages.loadMore}
             onFocusRow={onFocusRow}

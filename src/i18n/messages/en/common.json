@@ -29,6 +29,7 @@
     "retry": "Try again",
     "loaded": "{count, plural, one {# more item loaded} other {# more items loaded}}",
     "firstPageFailed": "Couldn't load the items.",
+    "refreshFailed": "Couldn't refresh the list. It may be out of date.",
     "pageLoading": "Loading items"
   },
   "language": {
