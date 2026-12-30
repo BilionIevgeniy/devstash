@@ -1,9 +1,14 @@
 import {
   keepPreviousData,
   useInfiniteQuery,
+  useQueryClient,
   type QueryKey,
+  type UseInfiniteQueryResult,
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useEffect, useEffectEvent, useRef, type MouseEvent } from "react";
+import { toast } from "sonner";
 
 import {
   fetchFavoritePage,
@@ -11,7 +16,10 @@ import {
 } from "@/features/items/_internal/components/fetch/fetch-item-list-page";
 import { itemKeys } from "@/features/items/components/item-queries";
 import type { FavoriteItemSort } from "@/features/items/domain/list/favorite-sort";
-import { uniqueById } from "@/features/items/domain/list/list-rows";
+import {
+  UNDO_TOAST_DURATION,
+  uniqueById,
+} from "@/features/items/domain/list/list-rows";
 import type { PinnedItemSort } from "@/features/items/domain/list/pinned-items";
 import type {
   DashboardItem,
@@ -31,7 +39,9 @@ export interface ItemListPages<T extends DashboardItem> {
   firstPageFailed: boolean;
   retryFirstPage: () => void;
   hasMore: boolean;
+  /** Busy: a next page, or a refetch of the loaded ones. */
   isLoadingMore: boolean;
+  pageCount: number;
   loadMoreFailed: boolean;
   loadMore: () => void;
 }
@@ -44,6 +54,58 @@ interface ListOptions<T extends DashboardItem> {
   ) => Promise<ItemListPage<T>>;
   sort: string;
   first: FirstListPage<T>;
+}
+
+const REFRESH_FAILED_TOAST = "list-refresh-failed";
+
+// The loaded pages could not be read again: after Undo, whose row waits for this
+// read, or on a return to a stale list. The old rows stay, so without a word the
+// list would only look complete. A toast, since the reader can be anywhere in
+// the list; one for all the groups of /pinned. Query keeps an old error while it
+// asks again, so only a settled failure counts, and each one once: the effect
+// runs again when a hidden route comes back.
+function useRefreshFailedToast({
+  isRefetchError,
+  errorUpdatedAt,
+  fetchStatus,
+}: Pick<
+  UseInfiniteQueryResult,
+  "isRefetchError" | "errorUpdatedAt" | "fetchStatus"
+>) {
+  const t = useTranslations("common.list");
+  const queryClient = useQueryClient();
+  const reportedAtRef = useRef(0);
+  const failedAt =
+    isRefetchError && fetchStatus === "idle" ? errorUpdatedAt : 0;
+
+  // The toast stays until the answer: a second failure would be dropped
+  // together with a toast that is closing.
+  function tryAgain(event: MouseEvent) {
+    event.preventDefault();
+    void queryClient
+      .refetchQueries(
+        { queryKey: itemKeys.lists(), type: "active" },
+        { throwOnError: true },
+      )
+      .then(
+        () => toast.dismiss(REFRESH_FAILED_TOAST),
+        () => {},
+      );
+  }
+
+  const showToast = useEffectEvent(() => {
+    toast.error(t("refreshFailed"), {
+      id: REFRESH_FAILED_TOAST,
+      duration: UNDO_TOAST_DURATION,
+      action: { label: t("retry"), onClick: tryAgain },
+    });
+  });
+
+  useEffect(() => {
+    if (failedAt === 0 || failedAt === reportedAtRef.current) return;
+    reportedAtRef.current = failedAt;
+    showToast();
+  }, [failedAt]);
 }
 
 // An endless list in the Query cache (ADR 0025). The key ends with the
@@ -71,6 +133,7 @@ function useListPages<T extends DashboardItem>({
     placeholderData: keepPreviousData,
     staleTime: LIST_STALE_MS,
   });
+  useRefreshFailedToast(query);
 
   return {
     rows: uniqueById(query.data?.pages.flatMap((page) => page.rows) ?? []),
@@ -82,6 +145,7 @@ function useListPages<T extends DashboardItem>({
     // during it would join it and fetch nothing, so the button waits, and the
     // end of the list asks again once it is over.
     isLoadingMore: query.isFetchingNextPage || query.isRefetching,
+    pageCount: query.data?.pages.length ?? 0,
     loadMoreFailed: query.isFetchNextPageError,
     loadMore: () => {
       if (query.isFetching || query.isPlaceholderData) return;

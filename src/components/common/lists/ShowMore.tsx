@@ -10,10 +10,13 @@ import { cn } from "@/lib/utils";
 export interface ShowMoreProps {
   /** The words of the button: "Load more" under a list, "Show more" in a group. */
   label: "loadMore" | "showMore";
-  /** The rows the list shows now; a rise is announced and may take the focus. */
+  /** The rows the list shows now; new ones are announced and may take the focus. */
   rowCount: number;
   hasMore: boolean;
+  /** The list is busy: a next page, or a refetch of the loaded ones. */
   isLoading: boolean;
+  /** The pages loaded; only the rows of a new one are announced. */
+  pageCount: number;
   failed: boolean;
   onLoad: () => void;
   /**
@@ -27,16 +30,16 @@ export interface ShowMoreProps {
 // What the live region says after a load, and the row count it belongs to. The
 // count is the key of the text's element: the same words again ("30 more items
 // loaded") are then a new node, or the region would not change and nothing would
-// be spoken.
-function useLoadAnnouncement(rowCount: number) {
+// be spoken. Rows no next page brought (Undo, a refetch) are not announced.
+function useLoadAnnouncement(rowCount: number, pageCount: number) {
   const t = useTranslations("common.list");
-  const [seenCount, setSeenCount] = useState(rowCount);
+  const [seen, setSeen] = useState({ rowCount, pageCount });
   const [announcement, setAnnouncement] = useState({ key: rowCount, text: "" });
 
-  if (rowCount !== seenCount) {
-    setSeenCount(rowCount);
-    if (rowCount > seenCount) {
-      const text = t("loaded", { count: rowCount - seenCount });
+  if (rowCount !== seen.rowCount || pageCount !== seen.pageCount) {
+    setSeen({ rowCount, pageCount });
+    if (pageCount > seen.pageCount && rowCount > seen.rowCount) {
+      const text = t("loaded", { count: rowCount - seen.rowCount });
       setAnnouncement({ key: rowCount, text });
     }
   }
@@ -104,6 +107,7 @@ export function ShowMore({
   rowCount,
   hasMore,
   isLoading,
+  pageCount,
   failed,
   onLoad,
   onFocusRow,
@@ -113,7 +117,7 @@ export function ShowMore({
   // move what is below; a list that never had more reserves none.
   const [hadMore, setHadMore] = useState(hasMore);
   if (hasMore && !hadMore) setHadMore(true);
-  const announcement = useLoadAnnouncement(rowCount);
+  const announcement = useLoadAnnouncement(rowCount, pageCount);
   const { markAsked, focusProps } = useLoadFocus({
     rowCount,
     hasMore,

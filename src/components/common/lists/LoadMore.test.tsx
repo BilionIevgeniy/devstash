@@ -37,6 +37,7 @@ interface Props {
   rowCount?: number;
   hasMore?: boolean;
   isLoading?: boolean;
+  pageCount?: number;
   failed?: boolean;
 }
 
@@ -47,6 +48,7 @@ function ui({
   rowCount = 30,
   hasMore = true,
   isLoading = false,
+  pageCount = Math.ceil(rowCount / 30),
   failed = false,
 }: Props = {}) {
   return (
@@ -54,6 +56,7 @@ function ui({
       rowCount={rowCount}
       hasMore={hasMore}
       isLoading={isLoading}
+      pageCount={pageCount}
       failed={failed}
       onLoad={onLoad}
       onFocusRow={onFocusRow}
@@ -187,6 +190,16 @@ describe("LoadMore", () => {
     expect(status).toHaveTextContent("30 more items loaded");
     // The same words: only a new node is spoken.
     expect(status.firstElementChild).not.toBe(first);
+  });
+
+  // Undo brings a row back with a refetch of the loaded pages.
+  it("says nothing about rows that no next page brought", () => {
+    const { rerender } = render(ui({ rowCount: 29 }));
+    rerender(ui({ rowCount: 29, isLoading: true }));
+
+    rerender(ui({ rowCount: 30 }));
+
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("gives the focus to the first new row when a scrolled load takes the focused button away", () => {

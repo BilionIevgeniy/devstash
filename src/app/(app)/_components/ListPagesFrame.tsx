@@ -10,7 +10,10 @@ interface ListPagesFrameProps {
   onRetry: () => void;
   /** The rows. */
   children: ReactNode;
-  /** The button or sentinel for the next page, left out while dimmed. */
+  /**
+   * The button or sentinel for the next page, left out while dimmed. Its key is
+   * the sort: it keeps what it knows of one list (rows announced, the focus).
+   */
   more: ReactNode;
 }
 
