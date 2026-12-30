@@ -19,9 +19,11 @@ export interface DialogControl {
 // `onDone` runs once the dialog has closed after a success: Sonner is outside
 // the transition, so a toast in the form would show before the refreshed page
 // closes the dialog. Radix calls `handleCloseAutoFocus` then, with or without
-// an animation; the focus returns to the trigger, or through `controlled`.
+// an animation; the focus returns to the trigger, or through `controlled`. A
+// trigger that leaves with what was deleted cannot take it: `onDone` then calls
+// `preventDefault` on the event it gets and moves the focus itself.
 export function useDialogControl(
-  onDone: () => void,
+  onDone: (event: Event) => void,
   controlled?: DialogControl,
 ) {
   const [isOwnOpen, setIsOwnOpen] = useState(false);
@@ -37,7 +39,7 @@ export function useDialogControl(
       event.preventDefault();
       controlled.returnFocus();
     }
-    if (takeDone()) onDone();
+    if (takeDone()) onDone(event);
   }
 
   return {

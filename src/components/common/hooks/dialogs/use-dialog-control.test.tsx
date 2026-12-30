@@ -78,6 +78,17 @@ describe("useDialogControl", () => {
     expect(onDone).toHaveBeenCalledOnce();
   });
 
+  // Its trigger may leave with the row it deleted: Radix must not focus it then.
+  it("lets the caller take the focus over once it is done", async () => {
+    const { open, submit, closed, onDone } = setup();
+    onDone.mockImplementation((event: Event) => event.preventDefault());
+    open();
+    await submit(Promise.resolve(ok()));
+
+    expect(closed().defaultPrevented).toBe(true);
+    expect(closed().defaultPrevented).toBe(false);
+  });
+
   it("follows whoever opened it, and gives the focus back through them first", async () => {
     const steps: string[] = [];
     const controlled = {
