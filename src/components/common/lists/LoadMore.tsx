@@ -7,13 +7,14 @@ import {
   type ShowMoreProps,
 } from "@/components/common/lists/ShowMore";
 
-// Starts the next page this far before the end of the list comes into view.
+// Starts the next page this far before the end of the list comes into view in
+// the element that scrolls it.
 const SENTINEL_MARGIN = "400px";
 
 type LoadMoreProps = Omit<ShowMoreProps, "label">;
 
 // The end of an endless list: a sentinel that asks for the next page when it
-// comes near the viewport, and the Load more button for the keyboard, screen
+// comes near the edge of <main>, and the Load more button for the keyboard, screen
 // readers and a browser that scrolls no further. A page that arrives while the
 // sentinel is still in view sends no new intersection, so the end of each
 // load asks again while it stays there. A failed load waits for Try again.
@@ -29,12 +30,14 @@ export function LoadMore(props: LoadMoreProps) {
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
+    // The app shell scrolls its <main>, not the window. With the window as the
+    // root, <main> clips the sentinel and the margin has no effect.
     const observer = new IntersectionObserver(
       ([entry]) => {
         isInViewRef.current = entry.isIntersecting;
         loadIfInView();
       },
-      { rootMargin: SENTINEL_MARGIN },
+      { root: sentinel.closest("main"), rootMargin: SENTINEL_MARGIN },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();

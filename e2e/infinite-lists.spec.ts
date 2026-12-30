@@ -55,6 +55,39 @@ test("scrolling /favorites loads the rest after the first page", async ({
   await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
 });
 
+// Scrolls <main> until the end of the list is 200 px below its edge. The button
+// stands a few pixels under the sentinel; a scroll to it would load the next
+// page with any margin. The viewport is fixed: a window of 900 px asks for the
+// second page without a scroll (ADR 0025).
+async function scrollNearTheEnd(page: Page) {
+  const loadMore = await page
+    .getByRole("button", { name: "Load more" })
+    .elementHandle();
+  const pixelsBelowEdge = await page
+    .getByRole("main")
+    .evaluate((scroller, button) => {
+      if (!button) throw new Error("no Load more button");
+      const distance = () =>
+        button.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().bottom;
+      scroller.scrollTop += distance() - 200;
+      return distance();
+    }, loadMore);
+  expect(Math.round(pixelsBelowEdge)).toBe(200);
+}
+
+test("the next page of /favorites comes before the end is on screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/favorites");
+  await expect(favoriteStars(page)).toHaveCount(FAVORITES_PAGE);
+
+  await scrollNearTheEnd(page);
+
+  await expect(favoriteStars(page)).toHaveCount(E2E_LIST_ROWS);
+});
+
 test("Back to /favorites keeps every page loaded and the place", async ({
   page,
 }) => {

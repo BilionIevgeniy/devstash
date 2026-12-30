@@ -8,10 +8,15 @@ import { expectPending } from "../../../../test/pending";
 // jsdom has no IntersectionObserver: this one lets the test say when the
 // sentinel enters or leaves the view.
 let observerCallback: IntersectionObserverCallback | null = null;
+let observerOptions: IntersectionObserverInit | undefined;
 
 class FakeIntersectionObserver {
-  constructor(callback: IntersectionObserverCallback) {
+  constructor(
+    callback: IntersectionObserverCallback,
+    options?: IntersectionObserverInit,
+  ) {
     observerCallback = callback;
+    observerOptions = options;
   }
   observe() {}
   disconnect() {}
@@ -61,9 +66,25 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   observerCallback = null;
+  observerOptions = undefined;
 });
 
 describe("LoadMore", () => {
+  // With the window as the root, a <main> that scrolls clips the sentinel and
+  // the margin has no effect.
+  it("watches the end of the list in the <main> that scrolls it", () => {
+    render(<main>{ui()}</main>);
+
+    expect(observerOptions?.root).toBe(screen.getByRole("main"));
+    expect(observerOptions?.rootMargin).toBe("400px");
+  });
+
+  it("watches it in the window where no <main> is around it", () => {
+    render(ui());
+
+    expect(observerOptions?.root).toBeNull();
+  });
+
   it("asks for the next page when the end of the list comes into view", () => {
     render(ui());
 
