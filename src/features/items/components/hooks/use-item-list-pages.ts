@@ -11,6 +11,7 @@ import {
 } from "@/features/items/_internal/components/fetch/fetch-item-list-page";
 import { itemKeys } from "@/features/items/components/item-queries";
 import type { FavoriteItemSort } from "@/features/items/domain/list/favorite-sort";
+import { uniqueById } from "@/features/items/domain/list/list-rows";
 import type { PinnedItemSort } from "@/features/items/domain/list/pinned-items";
 import type {
   DashboardItem,
@@ -72,7 +73,7 @@ function useListPages<T extends DashboardItem>({
   });
 
   return {
-    rows: query.data?.pages.flatMap((page) => page.rows) ?? [],
+    rows: uniqueById(query.data?.pages.flatMap((page) => page.rows) ?? []),
     isPlaceholder: query.isPlaceholderData,
     firstPageFailed: query.isError && query.data === undefined,
     retryFirstPage: () => void query.refetch(),

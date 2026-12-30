@@ -7,7 +7,10 @@ import type { Prisma } from "@/generated/prisma/client";
 // The order and the "after this row" condition of the endless lists (ADR
 // 0017, ADR 0025). Both run in Postgres, so the comparison of a cursor value
 // uses the same collation as the ORDER BY ("und-x-icu" on Item.title) and a
-// page boundary never skips or repeats a row.
+// page boundary never skips or repeats a row that keeps its sort values. One
+// whose value changes between two reads (renamed, starred again, its type
+// renamed) can come twice (uniqueById) or not at all until the pages are read
+// again.
 
 type Direction = "asc" | "desc";
 

@@ -76,6 +76,35 @@ describe("useFavoritePages", () => {
     router.bfcacheId = "bf-1";
   });
 
+  // A row renamed or starred again elsewhere moves past the cursor and comes
+  // with a later page once more (ADR 0025).
+  it("shows a row once when a later page repeats it, and goes on from the server's cursor", async () => {
+    fetchFavoritePage
+      .mockResolvedValueOnce({
+        rows: [favorite("c"), favorite("a")],
+        nextCursor: "c2",
+      })
+      .mockResolvedValueOnce({ rows: [favorite("d")], nextCursor: null });
+    const { result } = renderHook(() =>
+      useFavoritePages("newest", first(["a", "b"])),
+    );
+
+    act(() => result.current.loadMore());
+    await waitFor(() =>
+      expect(ids(result.current.rows)).toEqual(["a", "b", "c"]),
+    );
+    act(() => result.current.loadMore());
+
+    await waitFor(() =>
+      expect(ids(result.current.rows)).toEqual(["a", "b", "c", "d"]),
+    );
+    expect(fetchFavoritePage).toHaveBeenLastCalledWith(
+      "newest",
+      "c2",
+      expect.any(AbortSignal),
+    );
+  });
+
   // A next page asked for during a refetch would join it and fetch nothing,
   // so the button shows that the list is busy.
   it("is busy while the loaded pages are refetched", async () => {
