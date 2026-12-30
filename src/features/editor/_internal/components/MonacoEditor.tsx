@@ -1,6 +1,6 @@
 import Editor, {
   loader,
-  type BeforeMount,
+  type EditorProps,
   type OnMount,
 } from "@monaco-editor/react";
 import { useImperativeHandle, useRef, type Ref } from "react";
@@ -8,11 +8,9 @@ import { useImperativeHandle, useRef, type Ref } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditorFallback } from "@/features/editor/_internal/components/EditorFallback";
 import { useMonacoLoadFailed } from "@/features/editor/_internal/components/hooks/use-monaco-load-failed";
-import {
-  MONACO_THEME_NAMES,
-  MONACO_THEMES,
-} from "@/features/editor/_internal/domain/editor-themes";
-import { EDITOR_THEMES } from "@/features/editor/_internal/domain/preferences";
+import { prepareMonaco } from "@/features/editor/_internal/components/prepare-monaco";
+import { MONACO_THEME_NAMES } from "@/features/editor/_internal/domain/editor-themes";
+import type { EditorPreferences } from "@/features/editor/_internal/domain/preferences";
 import { useEditorPreferences } from "@/features/editor/components/EditorPreferencesProvider";
 import type { EditorHandle } from "@/features/editor/types";
 
@@ -21,11 +19,49 @@ import type { EditorHandle } from "@/features/editor/types";
 // from a CDN.
 loader.config({ paths: { vs: process.env.NEXT_PUBLIC_MONACO_VS_PATH } });
 
-const defineThemes: BeforeMount = (monaco) => {
-  for (const theme of EDITOR_THEMES) {
-    monaco.editor.defineTheme(MONACO_THEME_NAMES[theme], MONACO_THEMES[theme]);
-  }
-};
+// Each of these asks the language worker about a text that is only looked at.
+// For TypeScript that worker is 6.9 MB and about 35 MB of memory.
+const READ_ONLY_OPTIONS = {
+  stickyScroll: { enabled: false },
+  hover: { enabled: "off" },
+  occurrencesHighlight: "off",
+} as const;
+
+function editorOptions(
+  preferences: EditorPreferences,
+  readOnly: boolean,
+  ariaLabel: string,
+): EditorProps["options"] {
+  return {
+    ariaLabel,
+    readOnly,
+    domReadOnly: readOnly,
+    renderLineHighlight: readOnly ? "none" : "line",
+    minimap: { enabled: preferences.minimap },
+    wordWrap: preferences.wordWrap ? "on" : "off",
+    scrollBeyondLastLine: false,
+    // Suggestions and hovers are not clipped by the rounded frame
+    fixedOverflowWidgets: true,
+    automaticLayout: true,
+    fontSize: preferences.fontSize,
+    // Detection would replace the chosen tab size with the content's own
+    tabSize: preferences.tabSize,
+    detectIndentation: false,
+    lineNumbersMinChars: 3,
+    folding: false,
+    glyphMargin: false,
+    padding: { top: 12, bottom: 12 },
+    overviewRulerLanes: 0,
+    hideCursorInOverviewRuler: true,
+    scrollbar: {
+      verticalScrollbarSize: 8,
+      horizontalScrollbarSize: 8,
+      useShadows: false,
+      alwaysConsumeMouseWheel: false,
+    },
+    ...(readOnly && READ_ONLY_OPTIONS),
+  };
+}
 
 interface MonacoEditorProps {
   value: string;
@@ -91,38 +127,11 @@ export function MonacoEditor({
       language={language}
       theme={MONACO_THEME_NAMES[preferences.theme]}
       height={height}
-      beforeMount={defineThemes}
+      beforeMount={prepareMonaco}
       onMount={handleMount}
       onChange={(next) => onChange?.(next ?? "")}
       loading={<Skeleton className="size-full rounded-none" />}
-      options={{
-        ariaLabel,
-        readOnly,
-        domReadOnly: readOnly,
-        renderLineHighlight: readOnly ? "none" : "line",
-        minimap: { enabled: preferences.minimap },
-        wordWrap: preferences.wordWrap ? "on" : "off",
-        scrollBeyondLastLine: false,
-        // Suggestions and hovers are not clipped by the rounded frame
-        fixedOverflowWidgets: true,
-        automaticLayout: true,
-        fontSize: preferences.fontSize,
-        // Detection would replace the chosen tab size with the content's own
-        tabSize: preferences.tabSize,
-        detectIndentation: false,
-        lineNumbersMinChars: 3,
-        folding: false,
-        glyphMargin: false,
-        padding: { top: 12, bottom: 12 },
-        overviewRulerLanes: 0,
-        hideCursorInOverviewRuler: true,
-        scrollbar: {
-          verticalScrollbarSize: 8,
-          horizontalScrollbarSize: 8,
-          useShadows: false,
-          alwaysConsumeMouseWheel: false,
-        },
-      }}
+      options={editorOptions(preferences, readOnly, ariaLabel)}
     />
   );
 }
