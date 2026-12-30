@@ -48,6 +48,33 @@ describe("useHasSession", () => {
     expect(result.current).toBe(false);
   });
 
+  // Back brings the homepage as it was left, with its JavaScript memory; the
+  // visitor may have signed in or out in another document meanwhile.
+  it("asks once more when the browser restores the document", async () => {
+    fetchHasSession.mockResolvedValue(true);
+    primeSessionCheck();
+    const first = renderHook(() => useHasSession());
+    renderHook(() => useHasSession());
+    await act(async () => {});
+    expect(fetchHasSession).toHaveBeenCalledOnce();
+
+    fetchHasSession.mockResolvedValue(false);
+    await act(async () => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: false }),
+      );
+    });
+    expect(first.result.current).toBe(true);
+
+    await act(async () => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+    expect(fetchHasSession).toHaveBeenCalledTimes(2);
+    expect(first.result.current).toBe(false);
+  });
+
   it("sends one request for the callers mounted together", async () => {
     const answer = Promise.withResolvers<boolean>();
     fetchHasSession.mockReturnValue(answer.promise);

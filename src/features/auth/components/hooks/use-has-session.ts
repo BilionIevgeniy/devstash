@@ -90,6 +90,25 @@ function joinCheck(): () => void {
   };
 }
 
+// Joins the check, and once more when the browser restores the document from
+// its back-forward cache: React does not run effects again there, and the
+// visitor may have signed in or out in another document meanwhile. A check
+// that already has its answer is not shared then, whatever its age.
+function keepChecking(): () => void {
+  let leave = joinCheck();
+  function checkIfRestored(event: PageTransitionEvent) {
+    if (!event.persisted) return;
+    if (running?.settled) running = null;
+    leave();
+    leave = joinCheck();
+  }
+  window.addEventListener("pageshow", checkIfRestored);
+  return () => {
+    window.removeEventListener("pageshow", checkIfRestored);
+    leave();
+  };
+}
+
 /**
  * Starts the check before its first caller mounts, for a module that renders
  * one: the callers of the first mount share it, also once it has its answer.
@@ -118,7 +137,7 @@ export function useHasSession(): boolean | null {
     readServerAnswer,
   );
 
-  useEffect(() => joinCheck(), []);
+  useEffect(keepChecking, []);
 
   return hasSession;
 }
