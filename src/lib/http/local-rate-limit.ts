@@ -27,6 +27,9 @@ export function consumeLocalRateLimit(
   const key = sha256Hex(`${policy.name}:${identifier}`);
   const current = windows.get(key);
   if (!current || current.resetAt <= now) {
+    // A Map keeps the place of a key that is set again: without the delete a
+    // renewed counter would still be the oldest and the first to be dropped.
+    windows.delete(key);
     if (windows.size >= MAX_KEYS) {
       const oldest = windows.keys().next().value;
       if (oldest !== undefined) windows.delete(oldest);

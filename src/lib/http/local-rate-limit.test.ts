@@ -60,4 +60,17 @@ describe("the window of consumeLocalRateLimit", () => {
     }
     expect(consumeLocalRateLimit(POLICY, "kept", now)).toBe(true);
   });
+
+  it("counts a key whose window was renewed as new, not as the oldest", () => {
+    const start = 50_000_000;
+    const renewed = start + 60_000;
+    consumeLocalRateLimit(POLICY, "renewed", start);
+    consumeLocalRateLimit(POLICY, "older", start);
+    consumeLocalRateLimit(POLICY, "renewed", renewed);
+    consumeLocalRateLimit(POLICY, "renewed", renewed);
+    for (let i = 0; i < 9_999; i++) {
+      consumeLocalRateLimit(POLICY, `later-${i}`, renewed);
+    }
+    expect(consumeLocalRateLimit(POLICY, "renewed", renewed)).toBe(false);
+  });
 });
