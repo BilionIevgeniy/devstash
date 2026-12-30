@@ -199,6 +199,39 @@ describe("LoadMore", () => {
     expect(onFocusRow).toHaveBeenCalledExactlyOnceWith(30);
   });
 
+  // Its rows are on screen already, or were removed elsewhere.
+  describe("a page with no new row", () => {
+    it("gives the focus to the last row when it takes the focused button away", () => {
+      const { rerender } = render(ui());
+      act(() => screen.getByRole("button").focus());
+      rerender(ui({ isLoading: true }));
+
+      rerender(ui({ hasMore: false }));
+
+      expect(onFocusRow).toHaveBeenCalledExactlyOnceWith(29);
+    });
+
+    it("moves no focus when the button did not have it", () => {
+      const { rerender } = render(ui());
+      rerender(ui({ isLoading: true }));
+
+      rerender(ui({ hasMore: false }));
+
+      expect(onFocusRow).not.toHaveBeenCalled();
+    });
+
+    it("leaves the focus on the button when there are more pages", () => {
+      const { rerender } = render(ui());
+      act(() => screen.getByRole("button").focus());
+      rerender(ui({ isLoading: true }));
+
+      rerender(ui());
+
+      expect(onFocusRow).not.toHaveBeenCalled();
+      expect(screen.getByRole("button")).toHaveFocus();
+    });
+  });
+
   it("leaves the focus on the button when a scrolled load brings more", () => {
     const { rerender } = render(ui());
     act(() => screen.getByRole("button").focus());

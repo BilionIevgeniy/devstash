@@ -16,7 +16,11 @@ export interface ShowMoreProps {
   isLoading: boolean;
   failed: boolean;
   onLoad: () => void;
-  /** Gives the focus to the row at this index, once a load the button asked for has ended. */
+  /**
+   * Gives the focus to the row at this index, once a load the button asked for
+   * has ended. -1, the place before the first row, when the button left with
+   * the focus and no row is loaded.
+   */
   onFocusRow: (index: number) => void;
 }
 
@@ -45,7 +49,9 @@ type LoadFocusProps = Pick<
 >;
 
 // The first new row takes the focus after a load the button asked for, and
-// after one the scroll asked for when it takes the focused button away.
+// after one the scroll asked for when it takes the focused button away. If that
+// load brought no new row (on screen already, or removed elsewhere), the last
+// row takes it.
 function useLoadFocus({
   rowCount,
   hasMore,
@@ -70,6 +76,9 @@ function useLoadFocus({
     askedAtRef.current = null;
     if (lostFocus) hasFocusRef.current = false;
     if (from !== null && rowCount > from) onFocusRow(from);
+    else if (lostFocus && document.activeElement === document.body) {
+      onFocusRow(rowCount - 1);
+    }
   }, [rowCount, isLoading, hasMore, failed, onFocusRow]);
 
   return {
