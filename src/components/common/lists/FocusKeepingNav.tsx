@@ -12,9 +12,9 @@ interface FocusKeepingNavProps {
   children: ReactNode;
 }
 
-// The <nav> of PaginationNav, which stays a server component (a page hands it
-// a function for its links): the focus after a page change is all that needs
-// the browser (usePaginationFocus).
+// The <nav> of PaginationNav, which most pages render on the server with a
+// function for its links (a type page renders it in the browser): the focus
+// after a page change is all that needs the browser (usePaginationFocus).
 export function FocusKeepingNav({
   label,
   page,
