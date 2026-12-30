@@ -81,6 +81,10 @@ test("a TSX snippet is shown and edited without false errors", async ({
   const word = drawer.getByText("setCount", { exact: true }).first();
   await word.hover();
   await word.click();
+  // Copying: the key alone makes Monaco look for the definition of the word
+  // under the pointer. Control: this browser profile says it is on Windows.
+  await word.hover();
+  await page.keyboard.press("Control+c");
   expect(await countMarkers(page)).toBe(0);
   expect(typescriptWorkers).toEqual([]);
 

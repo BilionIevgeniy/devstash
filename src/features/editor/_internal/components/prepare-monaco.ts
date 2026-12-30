@@ -19,7 +19,7 @@ type Monaco = typeof MonacoModule;
 // Suggestions stay on. The setting is one for the whole page and must be made
 // before the first text opens in a language: a later change stops the running
 // worker of an open editor, so a second editor leaves it alone.
-function turnOffDiagnostics({ typescript, json, css }: Monaco): void {
+function limitLanguageServices({ typescript, json, css }: Monaco): void {
   for (const defaults of [
     typescript.typescriptDefaults,
     typescript.javascriptDefaults,
@@ -29,8 +29,11 @@ function turnOffDiagnostics({ typescript, json, css }: Monaco): void {
     defaults.setModeConfiguration({
       ...modeConfiguration,
       diagnostics: false,
-      // Never shown, but they would ask the TypeScript worker for every text.
+      // Both would start the TypeScript worker (6.9 MB) for a text that is only
+      // read: hints for every text, though none is ever shown, a definition as
+      // soon as Ctrl or Cmd goes down over a word, for a copy as well.
       inlayHints: false,
+      definitions: false,
     });
   }
   for (const defaults of [
@@ -55,5 +58,5 @@ export function prepareMonaco(monaco: Monaco): void {
   for (const theme of EDITOR_THEMES) {
     monaco.editor.defineTheme(MONACO_THEME_NAMES[theme], MONACO_THEMES[theme]);
   }
-  turnOffDiagnostics(monaco);
+  limitLanguageServices(monaco);
 }

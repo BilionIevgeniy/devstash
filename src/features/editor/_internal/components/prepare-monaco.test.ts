@@ -59,6 +59,16 @@ describe("prepareMonaco", () => {
     }
   });
 
+  it("looks up no definition in TypeScript and JavaScript", () => {
+    const { monaco, languages } = fakeMonaco();
+
+    prepareMonaco(monaco);
+
+    for (const [name, { modeConfiguration }] of languages.slice(0, 2)) {
+      expect(modeConfiguration, name).toMatchObject({ definitions: false });
+    }
+  });
+
   it("leaves the languages alone for a second editor, whose worker may run", () => {
     const { monaco, languages } = fakeMonaco();
 
