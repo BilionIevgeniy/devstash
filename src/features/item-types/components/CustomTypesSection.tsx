@@ -31,7 +31,8 @@ export function CustomTypesSection({
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        {/* outline-none: only a script focuses it, after the last delete. */}
+        <h2 className="flex items-center gap-2 text-lg font-semibold outline-none">
           <Shapes className="size-4 text-muted-foreground" />
           {t("title")}
           {!isPro && <ProBadge />}
