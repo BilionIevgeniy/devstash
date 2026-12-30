@@ -14,38 +14,32 @@ const SENTINEL_MARGIN = "400px";
 type LoadMoreProps = Omit<ShowMoreProps, "label">;
 
 // The end of an endless list: a sentinel that asks for the next page when it
-// comes near the edge of <main>, and the Load more button for the keyboard, screen
-// readers and a browser that scrolls no further. A page that arrives while the
-// sentinel is still in view sends no new intersection, so the end of each
-// load asks again while it stays there. A failed load waits for Try again.
+// comes near the edge of <main>, and the Load more button for the keyboard,
+// screen readers and a browser that scrolls no further. A failed load waits
+// for Try again.
 export function LoadMore(props: LoadMoreProps) {
   const { hasMore, isLoading, failed, onLoad } = props;
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const isInViewRef = useRef(false);
+  const canLoad = hasMore && !isLoading && !failed;
+  const loadNextPage = useEffectEvent(onLoad);
 
-  const loadIfInView = useEffectEvent(() => {
-    if (isInViewRef.current && hasMore && !isLoading && !failed) onLoad();
-  });
-
+  // One observer per page. A new observer always reports where the sentinel is
+  // now, with the new rows laid out, so a page that did not push it away is
+  // followed by the next one, and what was true before the rows does not count.
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel) return;
+    if (!sentinel || !canLoad) return;
     // The app shell scrolls its <main>, not the window. With the window as the
     // root, <main> clips the sentinel and the margin has no effect.
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        isInViewRef.current = entry.isIntersecting;
-        loadIfInView();
+      (entries) => {
+        if (entries.at(-1)?.isIntersecting) loadNextPage();
       },
       { root: sentinel.closest("main"), rootMargin: SENTINEL_MARGIN },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!isLoading) loadIfInView();
-  }, [isLoading, hasMore]);
+  }, [canLoad]);
 
   return (
     <>

@@ -19,7 +19,9 @@ class FakeIntersectionObserver {
     observerOptions = options;
   }
   observe() {}
-  disconnect() {}
+  disconnect() {
+    observerCallback = null;
+  }
 }
 
 function setInView(isIntersecting: boolean) {
@@ -93,23 +95,36 @@ describe("LoadMore", () => {
     expect(onLoad).toHaveBeenCalledOnce();
   });
 
-  it("asks again when a page ends while the end is still in view", () => {
+  // The browser reports where the end is only after the new rows are on the
+  // page, so what it said before them does not count.
+  it("asks for one page when the new rows push the end out of view", () => {
     const { rerender } = render(ui());
     setInView(true);
     rerender(ui({ isLoading: true }));
 
     rerender(ui({ rowCount: 60 }));
+    setInView(false);
+
+    expect(onLoad).toHaveBeenCalledOnce();
+  });
+
+  it("asks again when the end is still in view under the new rows", () => {
+    const { rerender } = render(ui());
+    setInView(true);
+    rerender(ui({ isLoading: true }));
+
+    rerender(ui({ rowCount: 60 }));
+    setInView(true);
 
     expect(onLoad).toHaveBeenCalledTimes(2);
   });
 
-  it("stops asking once the end has left the view", () => {
+  it("asks for nothing while a page loads", () => {
     const { rerender } = render(ui());
     setInView(true);
     rerender(ui({ isLoading: true }));
-    setInView(false);
 
-    rerender(ui({ rowCount: 60 }));
+    setInView(true);
 
     expect(onLoad).toHaveBeenCalledOnce();
   });
@@ -120,6 +135,7 @@ describe("LoadMore", () => {
     setInView(true);
     rerender(ui({ isLoading: true }));
     rerender(ui({ failed: true }));
+    setInView(true);
 
     expect(onLoad).toHaveBeenCalledOnce();
     expect(screen.getByText("Couldn't load more items.")).toBeInTheDocument();

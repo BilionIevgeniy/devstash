@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test";
 import { E2E_LIST_ROWS } from "../scripts/e2e-user";
-import { LISTS_AUTH_FILE } from "./support/storage-state";
+import { signInFreshUser } from "./support/fresh-user";
+import { waitForAnswers } from "./support/network";
+import { LISTS_AUTH_FILE, SIGNED_OUT } from "./support/storage-state";
 
 // The endless lists of /favorites and /pinned (ADR 0025), as the second seeded
 // user, who has 40 snippets that are all starred and pinned. Read-only, so
@@ -86,6 +88,27 @@ test("the next page of /favorites comes before the end is on screen", async ({
   await scrollNearTheEnd(page);
 
   await expect(favoriteStars(page)).toHaveCount(E2E_LIST_ROWS);
+});
+
+test.describe("with many favorites", () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  test("coming near the end of /favorites once loads one page", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await signInFreshUser(page, "many-favorites");
+    await page.goto("/favorites");
+    const stars = page.getByRole("button", { name: /^Favorite Favorite / });
+    await expect(stars).toHaveCount(FAVORITES_PAGE);
+    await waitForAnswers(page);
+
+    await scrollNearTheEnd(page);
+
+    await expect(stars).not.toHaveCount(FAVORITES_PAGE);
+    await waitForAnswers(page);
+    await expect(stars).toHaveCount(FAVORITES_PAGE * 2);
+  });
 });
 
 test("Back to /favorites keeps every page loaded and the place", async ({
