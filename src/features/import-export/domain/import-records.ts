@@ -1,3 +1,4 @@
+import { typeNameKey } from "@/features/item-types/domain/custom-type";
 import {
   editableFields,
   TAG_MAX,
@@ -75,13 +76,13 @@ export function toCreateItemCandidate(record: ImportRecord) {
 
 // Two items are the same when their type, title and the text their type stores
 // match: two snippets with one title but different code are both kept.
-// The type name is compared in lower case: a custom type's name is unique per
-// user whatever its case, and a record may name it in another case than the
-// account stores (system names are lower case already).
+// The type name is compared by its key: a custom type's name is unique per user
+// by it, and a record may write the name in another way than the account stores
+// it (system names are lower case already).
 export function itemDuplicateKey(item: ItemIdentity): string {
   const fields = editableFields(item.typeName);
   return JSON.stringify([
-    item.typeName.toLowerCase(),
+    typeNameKey(item.typeName),
     item.title,
     fields.content ? item.content : null,
     fields.url ? item.url : null,

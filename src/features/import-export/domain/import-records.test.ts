@@ -137,6 +137,10 @@ describe("what an import reads of a record", () => {
     expect(itemDuplicateKey({ ...custom, typeName: "recipe" })).toBe(
       itemDuplicateKey(custom),
     );
+    const accent = { ...custom, typeName: "Caf\u00e9" };
+    expect(itemDuplicateKey({ ...accent, typeName: "Cafe\u0301" })).toBe(
+      itemDuplicateKey(accent),
+    );
     const note = { typeName: "note", title: "N", content: "x", url: null };
     expect(itemDuplicateKey({ ...note, url: "https://a.test" })).toBe(
       itemDuplicateKey(note),

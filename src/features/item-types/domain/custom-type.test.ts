@@ -72,14 +72,12 @@ describe("isReservedTypeName", () => {
 describe("sameTypeName", () => {
   it("ignores case and surrounding spaces", () => {
     expect(sameTypeName("Recipes", " recipes")).toBe(true);
+    expect(sameTypeName(" RECIPE ", "recipe")).toBe(true);
     expect(sameTypeName("Recipes", "Recipe")).toBe(false);
   });
-});
 
-describe("sameTypeName", () => {
-  it("ignores blanks and case on either side", () => {
-    expect(sameTypeName(" RECIPE ", "recipe")).toBe(true);
-    expect(sameTypeName("recipe", " RECIPE ")).toBe(true);
-    expect(sameTypeName("recipe", "recipes")).toBe(false);
+  it("takes an accent as one character or as two for the same letter", () => {
+    expect(sameTypeName("Caf\u00e9", "Cafe\u0301")).toBe(true);
+    expect(sameTypeName("Caf\u00e9", "Cafe")).toBe(false);
   });
 });

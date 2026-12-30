@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test";
 import { itemHeading, uniqueTitle } from "./support/items";
-import { PRO_AUTH_FILE } from "./support/storage-state";
+import { signInFreshUser } from "./support/fresh-user";
+import { PRO_AUTH_FILE, SIGNED_OUT } from "./support/storage-state";
 
 // ADR 0031: a Pro user creates a custom type and an item of it; a rename keeps
 // the URLs of the type and of the item. The type name is unique per run, and
@@ -62,4 +63,45 @@ test("a custom type keeps its URLs through a rename", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: title, exact: true }),
   ).toBeVisible();
+});
+
+// Spec 42: the row and its button go with the refreshed page, and the focus fell
+// to the body. A fresh user, so no type of another test stands in the list.
+test.describe("a type deleted with the keyboard", () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  test("leaves the focus on its neighbour, then on the title", async ({
+    page,
+  }) => {
+    await signInFreshUser(page, "pro");
+    await page.goto("/settings");
+    const main = page.getByRole("main");
+    for (const name of ["Alpha", "Beta"]) {
+      const create = await openTypeDialog(page, "New type", "New custom type");
+      await create.getByLabel("Name", { exact: true }).fill(name);
+      await create.getByRole("button", { name: "Create", exact: true }).click();
+      await expect(create).toBeHidden();
+    }
+
+    const deleteType = async (name: string) => {
+      await main
+        .getByRole("button", { name: `Delete ${name}`, exact: true })
+        .press("Enter");
+      const confirm = page.getByRole("alertdialog");
+      await confirm
+        .getByRole("button", { name: "Delete", exact: true })
+        .press("Enter");
+      await expect(confirm).toBeHidden();
+      await expect(main.getByRole("link", { name, exact: true })).toBeHidden();
+    };
+
+    await deleteType("Alpha");
+    await expect(
+      main.getByRole("link", { name: "Beta", exact: true }),
+    ).toBeFocused();
+    await deleteType("Beta");
+    await expect(
+      main.getByRole("heading", { level: 2, name: "Custom types" }),
+    ).toBeFocused();
+  });
 });

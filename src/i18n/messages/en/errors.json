@@ -73,7 +73,7 @@
   "uploadImageFirst": "Upload the image first",
   "typeHasNoFile": "This item type has no file",
   "fileNameMismatch": "The file name does not match the upload",
-  "invalidItemType": "Invalid item type",
+  "invalidItemType": "There is no item type with this name (any more).",
   "filesProOnly": "Files and images are a Pro feature",
   "fileAlreadySaved": "This file is already saved on another item",
   "collectionGone": "One of the collections no longer exists",

@@ -73,7 +73,7 @@
   "uploadImageFirst": "Lade zuerst das Bild hoch",
   "typeHasNoFile": "Dieser Eintragstyp hat keine Datei",
   "fileNameMismatch": "Der Dateiname passt nicht zum Upload",
-  "invalidItemType": "Ungültiger Eintragstyp",
+  "invalidItemType": "Einen Eintragstyp mit diesem Namen gibt es nicht (mehr).",
   "filesProOnly": "Dateien und Bilder sind eine Pro-Funktion",
   "fileAlreadySaved": "Diese Datei ist bereits in einem anderen Eintrag gespeichert",
   "collectionGone": "Eine der Sammlungen existiert nicht mehr",
