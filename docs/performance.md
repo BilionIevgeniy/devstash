@@ -33,6 +33,8 @@ The app pages need a session, so their layout shift and the create dialog were m
 
 Since feature 20, a visitor who allows it in the consent banner reports LCP, INP and CLS from their browser ([ADR 0034](adr/0034-consent-and-field-measurement.md)): `useReportWebVitals` in `components/common/consent/WebVitalsReporter.tsx`, mounted only after Allow, sends each metric once with the group of its page (`/items/[type]`, never the URL) to `POST /api/vitals`, which writes one log line per metric. Read them in the Vercel runtime logs: search for `Web Vital`, the value is under `numbers.value` (milliseconds for LCP and INP, unitless for CLS). No Vercel Speed Insights.
 
+The group is the page the browser's navigation belongs to (`navigationURL` of web-vitals). A browser that reports soft navigations (a recent Chromium) gives every page its own metrics. In any other one, INP and CLS belong to the whole document and are logged under the page it was opened on: in WebKit a slow click on `/favorites`, reached by a link from `/dashboard`, was logged as INP of `/dashboard` (measured 2026-12-30). So an INP from there points at a visit that began on that page, not at the page of the click.
+
 A portfolio has few visitors, so the field numbers prove the pipeline; the before/after numbers of a change stay the lab numbers above.
 
 ## Feature 13 (2026-11-14)
