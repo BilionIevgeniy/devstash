@@ -8,13 +8,20 @@ import { expectPending } from "../../../../test/pending";
 // jsdom has no IntersectionObserver: this one lets the test say when the
 // sentinel enters or leaves the view.
 let observerCallback: IntersectionObserverCallback | null = null;
+let observerOptions: IntersectionObserverInit | undefined;
 
 class FakeIntersectionObserver {
-  constructor(callback: IntersectionObserverCallback) {
+  constructor(
+    callback: IntersectionObserverCallback,
+    options?: IntersectionObserverInit,
+  ) {
     observerCallback = callback;
+    observerOptions = options;
   }
   observe() {}
-  disconnect() {}
+  disconnect() {
+    observerCallback = null;
+  }
 }
 
 function setInView(isIntersecting: boolean) {
@@ -61,9 +68,25 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   observerCallback = null;
+  observerOptions = undefined;
 });
 
 describe("LoadMore", () => {
+  // With the window as the root, a <main> that scrolls clips the sentinel and
+  // the margin has no effect.
+  it("watches the end of the list in the <main> that scrolls it", () => {
+    render(<main>{ui()}</main>);
+
+    expect(observerOptions?.root).toBe(screen.getByRole("main"));
+    expect(observerOptions?.rootMargin).toBe("400px");
+  });
+
+  it("watches it in the window where no <main> is around it", () => {
+    render(ui());
+
+    expect(observerOptions?.root).toBeNull();
+  });
+
   it("asks for the next page when the end of the list comes into view", () => {
     render(ui());
 
@@ -72,23 +95,36 @@ describe("LoadMore", () => {
     expect(onLoad).toHaveBeenCalledOnce();
   });
 
-  it("asks again when a page ends while the end is still in view", () => {
+  // The browser reports where the end is only after the new rows are on the
+  // page, so what it said before them does not count.
+  it("asks for one page when the new rows push the end out of view", () => {
     const { rerender } = render(ui());
     setInView(true);
     rerender(ui({ isLoading: true }));
 
     rerender(ui({ rowCount: 60 }));
+    setInView(false);
+
+    expect(onLoad).toHaveBeenCalledOnce();
+  });
+
+  it("asks again when the end is still in view under the new rows", () => {
+    const { rerender } = render(ui());
+    setInView(true);
+    rerender(ui({ isLoading: true }));
+
+    rerender(ui({ rowCount: 60 }));
+    setInView(true);
 
     expect(onLoad).toHaveBeenCalledTimes(2);
   });
 
-  it("stops asking once the end has left the view", () => {
+  it("asks for nothing while a page loads", () => {
     const { rerender } = render(ui());
     setInView(true);
     rerender(ui({ isLoading: true }));
-    setInView(false);
 
-    rerender(ui({ rowCount: 60 }));
+    setInView(true);
 
     expect(onLoad).toHaveBeenCalledOnce();
   });
@@ -99,6 +135,7 @@ describe("LoadMore", () => {
     setInView(true);
     rerender(ui({ isLoading: true }));
     rerender(ui({ failed: true }));
+    setInView(true);
 
     expect(onLoad).toHaveBeenCalledOnce();
     expect(screen.getByText("Couldn't load more items.")).toBeInTheDocument();

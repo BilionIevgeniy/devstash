@@ -1,7 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test";
 import { E2E_LIST_ROWS } from "../scripts/e2e-user";
-import { LISTS_AUTH_FILE } from "./support/storage-state";
+import { signInFreshUser } from "./support/fresh-user";
+import { waitForAnswers } from "./support/network";
+import { LISTS_AUTH_FILE, SIGNED_OUT } from "./support/storage-state";
 
 // The endless lists of /favorites and /pinned (ADR 0025), as the second seeded
 // user, who has 40 snippets that are all starred and pinned. Read-only, so
@@ -53,6 +55,60 @@ test("scrolling /favorites loads the rest after the first page", async ({
 
   await scrollToAll(page);
   await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+});
+
+// Scrolls <main> until the end of the list is 200 px below its edge. The button
+// stands a few pixels under the sentinel; a scroll to it would load the next
+// page with any margin. The viewport is fixed: a window of 900 px asks for the
+// second page without a scroll (ADR 0025).
+async function scrollNearTheEnd(page: Page) {
+  const loadMore = await page
+    .getByRole("button", { name: "Load more" })
+    .elementHandle();
+  const pixelsBelowEdge = await page
+    .getByRole("main")
+    .evaluate((scroller, button) => {
+      if (!button) throw new Error("no Load more button");
+      const distance = () =>
+        button.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().bottom;
+      scroller.scrollTop += distance() - 200;
+      return distance();
+    }, loadMore);
+  expect(Math.round(pixelsBelowEdge)).toBe(200);
+}
+
+test("the next page of /favorites comes before the end is on screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/favorites");
+  await expect(favoriteStars(page)).toHaveCount(FAVORITES_PAGE);
+
+  await scrollNearTheEnd(page);
+
+  await expect(favoriteStars(page)).toHaveCount(E2E_LIST_ROWS);
+});
+
+test.describe("with many favorites", () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  test("coming near the end of /favorites once loads one page", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await signInFreshUser(page, "many-favorites");
+    await page.goto("/favorites");
+    const stars = page.getByRole("button", { name: /^Favorite Favorite / });
+    await expect(stars).toHaveCount(FAVORITES_PAGE);
+    await waitForAnswers(page);
+
+    await scrollNearTheEnd(page);
+
+    await expect(stars).not.toHaveCount(FAVORITES_PAGE);
+    await waitForAnswers(page);
+    await expect(stars).toHaveCount(FAVORITES_PAGE * 2);
+  });
 });
 
 test("Back to /favorites keeps every page loaded and the place", async ({
