@@ -75,7 +75,7 @@ export function SummaryPreview({
           variant="ghost"
           size="xs"
           className={ACCEPT_CLASS}
-          disabled={isPending}
+          pending={isPending}
           onClick={() => handle(onAccept)}
         >
           <Check aria-hidden />

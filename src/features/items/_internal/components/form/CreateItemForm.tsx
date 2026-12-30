@@ -157,11 +157,11 @@ function CreateFormFooter({ isCreating, canCreate }: CreateFormFooterProps) {
   return (
     <DialogFooter>
       <DialogClose asChild>
-        <Button type="button" variant="ghost" disabled={isCreating}>
+        <Button type="button" variant="ghost" pending={isCreating}>
           {t("cancel")}
         </Button>
       </DialogClose>
-      <Button type="submit" disabled={isCreating || !canCreate}>
+      <Button type="submit" pending={isCreating} disabled={!canCreate}>
         {isCreating ? t("creating") : t("create")}
       </Button>
     </DialogFooter>

@@ -1,3 +1,4 @@
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { PageHeader } from "@/app/(app)/_components/PageHeader";
 import {
   CollectionsSkeleton,
@@ -11,6 +12,7 @@ import {
 export default function DashboardLoading() {
   return (
     <div className="space-y-8">
+      <LoadingTitle message="pages.dashboard.title" />
       <PageHeader namespace="pages.dashboard" />
       <StatsSkeleton />
       <CollectionsSkeleton />

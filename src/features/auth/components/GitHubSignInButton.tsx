@@ -18,7 +18,7 @@ export function GitHubSignInButton({ label }: { label: string }) {
       variant="outline"
       size="lg"
       className="w-full"
-      disabled={pending}
+      pending={pending}
     >
       {pending ? (
         <>

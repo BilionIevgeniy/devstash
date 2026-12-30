@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("sonner", () => ({ toast: { success: toastSuccess } }));
 
 import { ConfirmEmailForm } from "@/features/auth/components/forms/ConfirmEmailForm";
+import { expectPending } from "../../../../../test/pending";
 
 const SUCCESS: AuthActionState = { success: true, data: null, error: null };
 
@@ -164,9 +165,7 @@ describe("ConfirmEmailForm", () => {
 
     await fillAndSubmit(user);
 
-    expect(
-      await screen.findByRole("button", { name: "Verifying…" }),
-    ).toBeDisabled();
+    expectPending(await screen.findByRole("button", { name: "Verifying…" }));
     pending.resolve(failure("generic"));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });

@@ -14,8 +14,8 @@ interface DeleteConfirmFooterProps {
   onConfirm?: (event: MouseEvent<HTMLButtonElement>) => void;
 }
 
-// Cancel and Delete of a delete dialog: while the delete runs both are
-// disabled and the button says so.
+// Cancel and Delete of a delete dialog: while the delete runs neither
+// answers and the button says so.
 export function DeleteConfirmFooter({
   isDeleting,
   onConfirm,
@@ -27,7 +27,7 @@ export function DeleteConfirmFooter({
       {onConfirm && (
         <AlertDialogAction
           variant="destructive"
-          disabled={isDeleting}
+          pending={isDeleting}
           onClick={onConfirm}
         >
           {isDeleting ? (

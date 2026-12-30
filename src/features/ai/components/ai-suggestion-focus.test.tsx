@@ -15,6 +15,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), info: vi.fn() } }));
 import { AiDescriptionSummary } from "@/features/ai/components/AiDescriptionSummary";
 import { AiTagSuggestions } from "@/features/ai/components/AiTagSuggestions";
 import { fail, ok, type ActionResult } from "@/lib/errors/action-result";
+import { expectReady } from "../../../../test/pending";
 
 // Both suggestions of an item form, as ItemFields composes them.
 function Form() {
@@ -73,7 +74,7 @@ describe("the focus after an AI suggestion", () => {
 
     await act(async () => summary.resolve(ok("A debounce hook.")));
 
-    expect(button("Accept")).toBeEnabled();
+    expectReady(button("Accept"));
     expect(button("Accept")).toHaveFocus();
   });
 
@@ -125,7 +126,7 @@ describe("the focus after an AI suggestion", () => {
 
     await act(async () => summary.resolve(ok("A debounce hook.")));
 
-    expect(button("Accept")).toBeEnabled();
+    expectReady(button("Accept"));
     expect(screen.getByLabelText("Title")).toHaveFocus();
   });
 
@@ -137,7 +138,7 @@ describe("the focus after an AI suggestion", () => {
     await act(async () => tags.resolve(ok(["hooks"])));
 
     expect(button("Add tag hooks")).toBeVisible();
-    expect(forTags()).toHaveAttribute("aria-disabled", "false");
+    expect(forTags()).not.toHaveAttribute("aria-disabled", "true");
     expect(forDescription()).toHaveAttribute("aria-disabled", "true");
     await act(async () => summary.resolve(ok("A debounce hook.")));
   });

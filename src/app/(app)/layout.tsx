@@ -21,7 +21,7 @@ import { getSessionUser } from "@/features/auth/nextauth/session";
 import { EditorPreferencesProvider } from "@/features/editor/components/EditorPreferencesProvider";
 import { getEditorPreferences } from "@/features/editor/queries";
 import { appMessages } from "@/i18n/messages";
-import { TITLE_TEMPLATE } from "@/app/page-title";
+import { TITLE_TEMPLATE } from "@/app/title-template";
 
 // The layout reads the request at its top (the locale, the sidebar cookie)
 // and every page below reads the session, so this segment blocks on the

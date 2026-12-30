@@ -63,14 +63,14 @@ test("a star and a pin survive a reload", async ({ page }) => {
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
   // Saved once the override is gone: the value then comes from the server.
-  await expect(star).toHaveAttribute("aria-disabled", "false");
+  await expect(star).not.toHaveAttribute("aria-disabled", "true");
 
   await itemLink(page, title).click();
   const drawer = page.getByRole("dialog", { name: title, exact: true });
   const pin = drawer.getByRole("button", { name: "Pin", exact: true });
   await pin.click();
   await expect(pin).toHaveAttribute("aria-pressed", "true");
-  await expect(pin).toHaveAttribute("aria-disabled", "false");
+  await expect(pin).not.toHaveAttribute("aria-disabled", "true");
 
   await page.goto("/items/snippets");
   await expect(star).toHaveAttribute("aria-pressed", "true");
@@ -109,7 +109,7 @@ test("a star the server fails to save falls back and says so", async ({
 
   await expect(page.getByText("Couldn't update the favorite.")).toBeVisible();
   await expect(star).toHaveAttribute("aria-pressed", "false");
-  await expect(star).toHaveAttribute("aria-disabled", "false");
+  await expect(star).not.toHaveAttribute("aria-disabled", "true");
   expect(await recordedStar(page)).toEqual(["false", "true", "false"]);
   expect(failed).toBe(true);
   await page.unrouteAll({ behavior: "wait" });
@@ -121,7 +121,7 @@ test("a star the server fails to save falls back and says so", async ({
 // updates after the action's await (use-optimistic-toggle.ts). If that copy
 // lands after the optimistic override has gone, the star shows "not starred"
 // for a moment. A final-state check passes either way, so every value the
-// star takes is recorded, until the override is gone (aria-disabled="false")
+// star takes is recorded, until the override is gone (no aria-disabled)
 // and a frame has painted.
 // Checked once (2026-11-19): onSaved deferred past the end of the transition
 // (a setTimeout) turns this test red. A plain onSaved(...) in place of
@@ -150,7 +150,7 @@ test("the drawer's star never falls back while its save completes", async ({
   await recordStar(page, { button: "Favorite", dialog: title });
   await star.click();
   await expect(star).toHaveAttribute("aria-pressed", "true");
-  await expect(star).toHaveAttribute("aria-disabled", "false");
+  await expect(star).not.toHaveAttribute("aria-disabled", "true");
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(resolve)),
   );

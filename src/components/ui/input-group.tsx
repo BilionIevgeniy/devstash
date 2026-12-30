@@ -89,7 +89,7 @@ function InputGroupButton({
   variant = "ghost",
   size = "xs",
   ...props
-}: Omit<React.ComponentProps<typeof Button>, "size"> &
+}: Omit<React.ComponentProps<typeof Button>, "size" | "asChild" | "pending"> &
   VariantProps<typeof inputGroupButtonVariants>) {
   return (
     <Button

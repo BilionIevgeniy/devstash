@@ -12,6 +12,7 @@ vi.mock("@/features/import-export/_internal/components/fetch-export", () => ({
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
 
 import { ExportButton } from "@/features/import-export/_internal/components/ExportButton";
+import { expectPending, expectReady } from "../../../../../test/pending";
 
 describe("ExportButton", () => {
   it("is pending and disabled until the download is done", async () => {
@@ -21,9 +22,9 @@ describe("ExportButton", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Export JSON" }));
 
-    expect(screen.getByRole("button", { name: "Exporting…" })).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Exporting…" }));
     await act(async () => download.resolve({ error: null }));
-    expect(screen.getByRole("button", { name: "Export JSON" })).toBeEnabled();
+    expectReady(screen.getByRole("button", { name: "Export JSON" }));
     expect(toastError).not.toHaveBeenCalled();
   });
 

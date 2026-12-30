@@ -1,3 +1,4 @@
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { PageHeader } from "@/app/(app)/_components/PageHeader";
 import { AccountActionsSkeleton } from "@/app/(app)/settings/_components/AccountActionsSkeleton";
 import { AppearanceSkeleton } from "@/app/(app)/settings/_components/AppearanceSkeleton";
@@ -12,6 +13,7 @@ import { isStripeTestMode } from "@/lib/vendors/stripe";
 export default function SettingsLoading() {
   return (
     <div className="space-y-8">
+      <LoadingTitle message="pages.settings.title" />
       <PageHeader namespace="pages.settings" />
       <AppearanceSkeleton />
       <EditorPreferencesSkeleton />

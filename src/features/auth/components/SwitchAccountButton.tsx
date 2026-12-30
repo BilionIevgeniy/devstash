@@ -31,7 +31,7 @@ function SubmitButton() {
   const t = useTranslations("auth.switch");
 
   return (
-    <Button type="submit" size="lg" className="w-full" disabled={pending}>
+    <Button type="submit" size="lg" className="w-full" pending={pending}>
       {pending ? (
         <>
           <Loader2Icon className="size-4 animate-spin" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { useTranslations } from "next-intl";
 
 import { LockedFilesHeader } from "@/app/(app)/settings/locked-files/_components/LockedFilesHeader";
@@ -13,6 +14,7 @@ export default function LockedFilesLoading() {
   const t = useTranslations("pages.lockedFiles");
   return (
     <div className="space-y-8">
+      <LoadingTitle message="pages.lockedFiles.title" />
       <LockedFilesHeader
         actions={
           <>

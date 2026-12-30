@@ -8,6 +8,7 @@ import type { ItemFields } from "@/features/items/_internal/components/fields/It
 import type { ActionResult } from "@/lib/errors/action-result";
 
 import { CatchBoundary } from "../../../../test/catch-boundary";
+import { expectPending } from "../../../../test/pending";
 
 const { createItem, toast, rethrow } = vi.hoisted(() => ({
   createItem: vi.fn(),
@@ -114,7 +115,7 @@ describe("CreateItemDialog", () => {
     await user.keyboard("{Escape}");
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Creating…" })).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Creating…" }));
     // React holds later transitions behind one that never ends: settle it,
     // with a failure, so no close and no toast run into the next test.
     await act(async () =>

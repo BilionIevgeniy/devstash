@@ -91,10 +91,10 @@ export function CancelContractForm({ contract }: CancelContractFormProps) {
             values={state.values}
             signedIn={signedIn}
             kinds={kinds}
-            disabled={isPending}
+            readOnly={isPending}
           />
           {state.error && !isPending && <BilingualError error={state.error} />}
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" pending={isPending}>
             {isPending && (
               <Loader2 className="animate-spin" aria-hidden="true" />
             )}

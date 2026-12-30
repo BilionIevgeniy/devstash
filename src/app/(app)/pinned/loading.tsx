@@ -1,3 +1,4 @@
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { PageHeader } from "@/app/(app)/_components/PageHeader";
 import { SORT_SELECT_WIDTH } from "@/app/(app)/_components/SortSelect";
 import {
@@ -14,6 +15,7 @@ const GROUP_ROWS = [4, 3, 2];
 export default function PinnedLoading() {
   return (
     <div className="space-y-8">
+      <LoadingTitle message="pages.pinned.title" />
       <PageHeader namespace="pages.pinned" />
       <div className="space-y-8">
         <div className={PINNED_SORT_ROW}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingTitle } from "@/app/(app)/_components/LoadingTitle";
 import { useTranslations } from "next-intl";
 
 import { DeletionNoticeSkeleton } from "@/app/(app)/settings/delete-account/_components/DeletionNoticeSkeleton";
@@ -8,10 +9,13 @@ import { DeletionNoticeSkeleton } from "@/app/(app)/settings/delete-account/_com
 export default function DeleteAccountLoading() {
   const t = useTranslations("account");
   return (
-    <DeletionNoticeSkeleton
-      title={t("confirmTitle")}
-      description={t("dialogDescription")}
-      button={t("confirmButton")}
-    />
+    <>
+      <LoadingTitle message="account.confirmTitle" />
+      <DeletionNoticeSkeleton
+        title={t("confirmTitle")}
+        description={t("dialogDescription")}
+        button={t("confirmButton")}
+      />
+    </>
   );
 }

@@ -28,9 +28,3 @@ export function titleOf(namespace: TitleNamespace) {
     return { title: t("title") };
   };
 }
-
-/** The template of the app's and the auth pages' titles. */
-export const TITLE_TEMPLATE = {
-  default: "DevStash",
-  template: "%s | DevStash",
-};

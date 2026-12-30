@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { act, render, screen } from "../../../../test/intl";
 import { LoadMore } from "@/components/common/lists/LoadMore";
+import { expectPending } from "../../../../test/pending";
 
 // jsdom has no IntersectionObserver: this one lets the test say when the
 // sentinel enters or leaves the view.
@@ -108,7 +109,7 @@ describe("LoadMore", () => {
   it("shows the pending state on the button while a page loads", () => {
     render(ui({ isLoading: true }));
 
-    expect(screen.getByRole("button", { name: "Loading…" })).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Loading…" }));
   });
 
   it("gives the focus to the first new row after a load the button asked for, and announces it", async () => {
@@ -134,5 +135,49 @@ describe("LoadMore", () => {
     rerender(ui({ rowCount: 60 }));
 
     expect(onFocusRow).not.toHaveBeenCalled();
+  });
+
+  it("speaks every page of the same size, also when the next load starts at once", () => {
+    const { rerender } = render(ui());
+    const status = screen.getByRole("status");
+    rerender(ui({ isLoading: true }));
+    // The end is still in view, so the next page is asked for in one go.
+    rerender(ui({ rowCount: 60, isLoading: true }));
+    expect(status).toHaveTextContent("30 more items loaded");
+    const first = status.firstElementChild;
+
+    rerender(ui({ rowCount: 90 }));
+    expect(status).toHaveTextContent("30 more items loaded");
+    // The same words: only a new node is spoken.
+    expect(status.firstElementChild).not.toBe(first);
+  });
+
+  it("gives the focus to the first new row when a scrolled load takes the focused button away", () => {
+    const { rerender } = render(ui());
+    rerender(ui({ isLoading: true }));
+    act(() => screen.getByRole("button").focus());
+
+    rerender(ui({ rowCount: 45, hasMore: false }));
+
+    expect(onFocusRow).toHaveBeenCalledExactlyOnceWith(30);
+  });
+
+  it("leaves the focus on the button when a scrolled load brings more", () => {
+    const { rerender } = render(ui());
+    act(() => screen.getByRole("button").focus());
+    rerender(ui({ isLoading: true }));
+
+    rerender(ui({ rowCount: 60 }));
+
+    expect(onFocusRow).not.toHaveBeenCalled();
+    expect(screen.getByRole("button")).toHaveFocus();
+  });
+
+  it("announces a page that failed", () => {
+    render(ui({ failed: true }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't load more items.",
+    );
   });
 });

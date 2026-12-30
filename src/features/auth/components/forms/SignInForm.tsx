@@ -82,7 +82,7 @@ function SignInFormBody({ callbackUrl, initialError }: SignInFormProps) {
           {errorText(error)}
         </p>
       )}
-      <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+      <Button type="submit" size="lg" className="w-full" pending={isPending}>
         {isPending ? t("signIn.pending") : t("signIn.submit")}
       </Button>
       {error?.error === "emailNotVerified" && (

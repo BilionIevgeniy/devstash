@@ -46,7 +46,7 @@ async function writeLater(text: Promise<string>): Promise<void> {
 }
 
 // A button that copies a text, shows a check for a moment and confirms with a
-// toast. With getValue it is disabled while the text is read.
+// toast. With getValue it waits while the text is read.
 export function CopyButton({
   value,
   getValue,
@@ -82,7 +82,7 @@ export function CopyButton({
       className={className}
       aria-label={label}
       aria-busy={isCopying}
-      disabled={isCopying}
+      pending={isCopying}
       onClick={handleCopy}
     >
       {isCopying ? (

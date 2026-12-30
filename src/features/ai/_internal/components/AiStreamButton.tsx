@@ -41,8 +41,7 @@ interface AiStreamButtonProps {
 }
 
 // The header button of a streamed AI answer: its label changes from idle to
-// again, so the focus stays on it. While a request runs it is aria-disabled,
-// not disabled, so the focus is not dropped, and a click does nothing.
+// again, so the focus stays on it.
 export function AiStreamButton({
   labels,
   canUseAi,
@@ -54,7 +53,6 @@ export function AiStreamButton({
   ref,
 }: AiStreamButtonProps) {
   if (!canUseAi) return <UpgradeLink label={labels.idle} />;
-  const isInactive = isPending || isBlocked;
 
   return (
     <Button
@@ -63,10 +61,8 @@ export function AiStreamButton({
       variant="ghost"
       size="xs"
       aria-describedby={describedBy}
-      aria-disabled={isInactive}
-      onClick={() => {
-        if (!isInactive) onClick();
-      }}
+      pending={isPending || isBlocked}
+      onClick={() => onClick()}
     >
       {isPending ? (
         <Loader2 className="animate-spin" aria-hidden />

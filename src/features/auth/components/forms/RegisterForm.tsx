@@ -112,7 +112,7 @@ function RegisterFormBody() {
           {errorText(error)}
         </p>
       )}
-      <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+      <Button type="submit" size="lg" className="w-full" pending={isPending}>
         {isPending ? t("register.pending") : t("register.submit")}
       </Button>
     </form>

@@ -31,6 +31,7 @@ import { redirect } from "next/navigation";
 import type * as Navigation from "next/navigation";
 
 import { ImportButton } from "@/features/import-export/_internal/components/ImportButton";
+import { expectPending, expectReady } from "../../../../../test/pending";
 
 // The error Next itself throws when an action redirects (a session that ended).
 function redirectError(): unknown {
@@ -159,7 +160,7 @@ describe("ImportButton", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The file could not be read",
     );
-    expect(screen.getByRole("button", { name: "Import JSON" })).toBeEnabled();
+    expectReady(screen.getByRole("button", { name: "Import JSON" }));
   });
 
   it("shows how far it got when a batch is refused, and the failures", async () => {
@@ -225,7 +226,7 @@ describe("ImportButton", () => {
     const button = screen.getByRole("button", {
       name: "Importing… 0 of 3",
     });
-    expect(button).toBeDisabled();
+    expectPending(button);
 
     await act(async () => {
       collections.resolve({
@@ -235,7 +236,7 @@ describe("ImportButton", () => {
       });
     });
     expect(await screen.findByRole("status")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Import JSON" })).toBeEnabled();
+    expectReady(screen.getByRole("button", { name: "Import JSON" }));
   });
 
   it("stops at the next batch when the page is left, with no refresh", async () => {
@@ -266,9 +267,9 @@ describe("ImportButton", () => {
       </Activity>,
     );
     await choose(jsonFile(exportFile));
-    expect(
+    expectPending(
       await screen.findByRole("button", { name: "Importing… 1 of 3" }),
-    ).toBeDisabled();
+    );
 
     rerender(
       <Activity mode="hidden">
@@ -284,7 +285,7 @@ describe("ImportButton", () => {
       </Activity>,
     );
 
-    expect(screen.getByRole("button", { name: "Import JSON" })).toBeEnabled();
+    expectReady(screen.getByRole("button", { name: "Import JSON" }));
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });

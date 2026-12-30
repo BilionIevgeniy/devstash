@@ -123,7 +123,7 @@ function ResetPasswordFormBody({
           {errorText(error)}
         </p>
       )}
-      <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+      <Button type="submit" size="lg" className="w-full" pending={isPending}>
         {isPending ? t("reset.pending") : t("reset.submit")}
       </Button>
       {error?.error === "invalidResetLink" && (

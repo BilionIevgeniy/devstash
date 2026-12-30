@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "cn";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 
-import { Button } from "@/components/ui/button";
+import { Button, ignoreClick } from "@/components/ui/button";
 
 function AlertDialog({
   ...props
@@ -147,19 +147,25 @@ function AlertDialogDescription({
   );
 }
 
+// `pending` as on Button. The handler goes to the primitive itself, where it
+// takes the caller's place and keeps the dialog open.
 function AlertDialogAction({
   className,
   variant = "default",
   size = "default",
+  pending = false,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+  Pick<React.ComponentProps<typeof Button>, "variant" | "size"> & {
+    pending?: boolean;
+  }) {
   return (
     <Button variant={variant} size={size} asChild>
       <AlertDialogPrimitive.Action
         data-slot="alert-dialog-action"
         className={cn(className)}
         {...props}
+        {...(pending && { "aria-disabled": true, onClick: ignoreClick })}
       />
     </Button>
   );

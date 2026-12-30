@@ -23,7 +23,7 @@ export function ExportButton() {
   }
 
   return (
-    <Button type="button" disabled={isPending} onClick={exportData}>
+    <Button type="button" pending={isPending} onClick={exportData}>
       <Download />
       {isPending ? t("exporting") : t("export")}
     </Button>

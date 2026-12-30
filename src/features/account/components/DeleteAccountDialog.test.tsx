@@ -14,6 +14,7 @@ vi.mock("@/features/account/_internal/actions/delete-account", () => ({
 }));
 
 import { DeleteAccountDialog } from "@/features/account/components/DeleteAccountDialog";
+import { expectPending, expectReady } from "../../../../test/pending";
 
 const EMAIL = "ada@example.com";
 
@@ -46,7 +47,7 @@ describe("DeleteAccountDialog without a password", () => {
     await user.click(
       screen.getByRole("button", { name: "Email me a confirmation link" }),
     );
-    expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Sending…" }));
 
     sent.resolve(ok());
 
@@ -69,11 +70,11 @@ describe("DeleteAccountDialog without a password", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("20");
     // The pending label goes in its own commit, after the one of the error.
-    expect(
+    expectReady(
       await screen.findByRole("button", {
         name: "Email me a confirmation link",
       }),
-    ).toBeEnabled();
+    );
   });
 
   it("stays open on Esc while the link is sent", async () => {
@@ -126,7 +127,7 @@ describe("DeleteAccountDialog with a password", () => {
 
     await user.keyboard("{Escape}");
 
-    expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
+    expectPending(screen.getByRole("button", { name: "Deleting…" }));
     deleted.resolve(fail("incorrectPassword"));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });

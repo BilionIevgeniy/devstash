@@ -17,7 +17,7 @@ export function ConfirmAccountDeletion({ token }: { token: string }) {
       {error && <DeleteError error={error} />}
       <Button
         variant="destructive"
-        disabled={isPending}
+        pending={isPending}
         onClick={() => submit({ token })}
       >
         {isPending ? tActions("deleting") : t("confirmButton")}
