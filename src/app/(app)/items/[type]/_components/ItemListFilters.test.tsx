@@ -6,6 +6,7 @@ const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 import { ItemListFilters } from "@/app/(app)/items/[type]/_components/ItemListFilters";
+import { ItemListViewProvider } from "@/app/(app)/items/[type]/_components/ItemListViewProvider";
 import {
   DEFAULT_ITEM_LIST_PARAMS,
   type ItemListParams,
@@ -15,11 +16,12 @@ const BASE = "/items/snippets";
 
 function filters(params: Partial<ItemListParams>, tags: string[]) {
   return (
-    <ItemListFilters
+    <ItemListViewProvider
       basePath={BASE}
       params={{ ...DEFAULT_ITEM_LIST_PARAMS, ...params }}
-      tags={tags}
-    />
+    >
+      <ItemListFilters tags={tags} />
+    </ItemListViewProvider>
   );
 }
 

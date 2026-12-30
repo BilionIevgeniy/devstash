@@ -5,10 +5,11 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 
 import { ItemListFilters } from "@/app/(app)/items/[type]/_components/ItemListFilters";
+import { ItemListPagination } from "@/app/(app)/items/[type]/_components/ItemListPagination";
+import { ItemListViewProvider } from "@/app/(app)/items/[type]/_components/ItemListViewProvider";
 import { ItemsHeader } from "@/app/(app)/items/[type]/_components/ItemsHeader";
 import { ItemsListing } from "@/app/(app)/items/[type]/_components/ItemsListing";
 import { ListingSkeleton } from "@/app/(app)/items/[type]/_components/ListingSkeleton";
-import { PaginationNav } from "@/components/common/lists/PaginationNav";
 import { getSessionUser } from "@/features/auth/nextauth/session";
 import { UPGRADE_PATH } from "@/features/billing/domain/upgrade";
 import { getEntitlements } from "@/features/billing/queries";
@@ -17,7 +18,6 @@ import {
   getItemTypeBySlug,
 } from "@/features/item-types/queries";
 import { typeListing } from "@/features/items/domain/item-fields";
-import { itemListHref } from "@/features/items/domain/list/list-params";
 import {
   countItemsOfType,
   getTypeTagNames,
@@ -33,10 +33,11 @@ import { typePagePath } from "@/features/item-types/domain/item-type";
 // has no key: every change here is a navigation in a transition, which keeps
 // the rows on screen, dimmed through `group-has-data-pending/list:` (the
 // filters and the page links set data-pending), until the new ones are ready.
-// The group is named: an unnamed one would match every `group-hover:` below it,
-// such as the zoom of each gallery card. The filters show for an empty type
-// too, so the skeleton of loading.tsx fits every type. The first load and a
-// change of type show loading.tsx.
+// The group is named: an unnamed one would match every `group-hover:` below
+// it, such as the zoom of each gallery card. The filters show for an empty
+// type too, so the skeleton of loading.tsx fits every type. The provider
+// shares a choice still on its way with the page links and "Clear filters"
+// (spec 44). The first load and a change of type show loading.tsx.
 // The type's name, from the read the page makes too (cache()).
 export async function generateMetadata({
   params,
@@ -71,7 +72,6 @@ export default async function ItemsByTypePage({
   ]);
   const position = pagePosition(totalCount, CARDS_PER_PAGE, requested.page);
   const current = { ...requested, page: position.page };
-  const basePath = typePagePath(slug);
   return (
     <div className="group/list space-y-8">
       <ItemsHeader
@@ -80,28 +80,27 @@ export default async function ItemsByTypePage({
         isPro={isPro}
         customTypeNames={customTypeNames}
       />
-      <div className="space-y-4">
-        <ItemListFilters basePath={basePath} params={current} tags={tags} />
-        <div className="transition-opacity group-has-data-pending/list:opacity-50">
-          <Suspense
-            fallback={<ListingSkeleton listing={typeListing(type.name)} />}
-          >
-            <ItemsListing
-              userId={userId}
-              type={type}
-              params={current}
-              totalCount={totalCount}
-              basePath={basePath}
-            />
-          </Suspense>
+      <ItemListViewProvider basePath={typePagePath(slug)} params={current}>
+        <div className="space-y-4">
+          <ItemListFilters tags={tags} />
+          <div className="transition-opacity group-has-data-pending/list:opacity-50">
+            <Suspense
+              fallback={<ListingSkeleton listing={typeListing(type.name)} />}
+            >
+              <ItemsListing
+                userId={userId}
+                type={type}
+                params={current}
+                totalCount={totalCount}
+              />
+            </Suspense>
+          </div>
         </div>
-      </div>
-      <PaginationNav
-        basePath={basePath}
-        page={position.page}
-        totalPages={position.totalPages}
-        hrefFor={(page) => itemListHref(basePath, current, { page })}
-      />
+        <ItemListPagination
+          page={position.page}
+          totalPages={position.totalPages}
+        />
+      </ItemListViewProvider>
     </div>
   );
 }

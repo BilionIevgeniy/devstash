@@ -11,8 +11,10 @@ export async function holdRoute(
   const held: Route[] = [];
   let released = false;
   await page.route(pattern, async (route) => {
-    if (released || !(await isHeld(route.request()))) await route.continue();
-    else held.push(route);
+    const isWanted = !released && (await isHeld(route.request()));
+    // Asked again: the release may have come while isHeld was reading.
+    if (isWanted && !released) held.push(route);
+    else await route.continue();
   });
   return async () => {
     await expect.poll(() => held.length).toBeGreaterThan(0);

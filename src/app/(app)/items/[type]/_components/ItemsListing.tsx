@@ -8,7 +8,6 @@ import { ItemList } from "@/features/items/components/lists/ItemList";
 import { typeListing } from "@/features/items/domain/item-fields";
 import {
   isFilteredList,
-  itemListHref,
   type ItemListParams,
 } from "@/features/items/domain/list/list-params";
 import { getItemsOfType } from "@/features/items/queries/type-page";
@@ -21,7 +20,6 @@ interface ItemsListingProps {
   type: ItemTypeInfo;
   params: ItemListParams;
   totalCount: number;
-  basePath: string;
 }
 
 // The rows of one page, in the Suspense of the page. The page is already
@@ -33,15 +31,10 @@ export async function ItemsListing({
   type,
   params,
   totalCount,
-  basePath,
 }: ItemsListingProps) {
   const t = await getTranslations("pages.items");
   if (totalCount === 0 && isFilteredList(params)) {
-    return (
-      <FilteredEmpty
-        clearHref={itemListHref(basePath, params, { tag: null })}
-      />
-    );
+    return <FilteredEmpty />;
   }
 
   const typeName = await getTranslations("itemTypes");

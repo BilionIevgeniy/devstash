@@ -1,4 +1,5 @@
 import { expect, test } from "./support/test";
+import { holdRoute } from "./support/held/hold-route";
 import {
   cardTitles,
   chooseOption,
@@ -6,6 +7,8 @@ import {
   itemHeading,
   uniqueTitle,
 } from "./support/items";
+import { waitForAnswers } from "./support/network";
+import { LISTS_AUTH_FILE } from "./support/storage-state";
 
 // A tag of its own for each run, so the filter shows only the cards of this
 // test among the items of the whole run.
@@ -83,4 +86,40 @@ test("the sort of favorite items survives a reload", async ({ page }) => {
   await expect(
     page.getByRole("combobox", { name: "Sort items", exact: true }),
   ).toHaveText("A-Z");
+});
+
+// The page links must carry a sort the server has not answered yet (spec 44).
+// The user of the long lists has 40 snippets, two pages: Newest starts with 40,
+// A-Z with 01.
+test.describe("a list of two pages", () => {
+  test.use({ storageState: LISTS_AUTH_FILE });
+
+  test("a page link keeps a sort that is still on its way", async ({
+    page,
+  }) => {
+    await page.goto("/items/snippets");
+    await expect(cardTitles(page).first()).toHaveText("List item 40");
+    await waitForAnswers(page);
+    const release = await holdRoute(
+      page,
+      /\/items\/snippets\?/,
+      async (request) => {
+        const headers = await request.allHeaders();
+        return "rsc" in headers && !("next-router-prefetch" in headers);
+      },
+    );
+
+    await chooseOption(page, "Sort items", "A-Z");
+    await page.getByRole("link", { name: "Page 2", exact: true }).click();
+    const sort = page.getByRole("combobox", {
+      name: "Sort items",
+      exact: true,
+    });
+    await expect(sort).toHaveText("A-Z");
+    await release();
+
+    await expect(page).toHaveURL(urlOf("/items/snippets?sort=a-z&page=2"));
+    await expect(cardTitles(page).first()).toHaveText("List item 22");
+    await expect(sort).toHaveText("A-Z");
+  });
 });
