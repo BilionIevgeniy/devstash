@@ -75,6 +75,24 @@ describe("useHasSession", () => {
     expect(first.result.current).toBe(false);
   });
 
+  it("does not take an answer asked for before the document was left", async () => {
+    const before = Promise.withResolvers<boolean>();
+    fetchHasSession.mockReturnValue(before.promise);
+    const first = renderHook(() => useHasSession());
+    renderHook(() => useHasSession());
+
+    fetchHasSession.mockResolvedValue(true);
+    await act(async () => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+
+    expect(fetchHasSession).toHaveBeenCalledTimes(2);
+    expect(fetchHasSession.mock.calls[0][0].aborted).toBe(true);
+    expect(first.result.current).toBe(true);
+  });
+
   it("sends one request for the callers mounted together", async () => {
     const answer = Promise.withResolvers<boolean>();
     fetchHasSession.mockReturnValue(answer.promise);

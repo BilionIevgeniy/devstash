@@ -92,13 +92,18 @@ function joinCheck(): () => void {
 
 // Joins the check, and once more when the browser restores the document from
 // its back-forward cache: React does not run effects again there, and the
-// visitor may have signed in or out in another document meanwhile. A check
-// that already has its answer is not shared then, whatever its age.
+// visitor may have signed in or out in another document meanwhile. No check from
+// before that is shared: the first caller to hear of the restore drops it.
+let lastRestore: PageTransitionEvent | null = null;
+
 function keepChecking(): () => void {
   let leave = joinCheck();
   function checkIfRestored(event: PageTransitionEvent) {
     if (!event.persisted) return;
-    if (running?.settled) running = null;
+    if (lastRestore !== event) {
+      lastRestore = event;
+      running = null;
+    }
     leave();
     leave = joinCheck();
   }
