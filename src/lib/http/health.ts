@@ -11,7 +11,10 @@ export interface Health {
   /** The git commit this deployment was built from; null outside Vercel. */
   version: string | null;
   database: "ok" | "down";
-  /** The rate limiter (Upstash and its keys): without it nobody signs in. */
+  /**
+   * The rate limiter (Upstash and its keys): without it nobody signs in. "ok"
+   * may be a minute old.
+   */
   rateLimit: "ok" | "down";
   /** When the daily run last came to its end (ISO), or null when unknown. */
   dailyRunAt: string | null;
@@ -29,7 +32,7 @@ const KEPT_MS = 10_000;
 
 // Upstash counts its commands: a free database has 500,000 a month, which the
 // limiter of sign-in lives on too, and the daily run changes once a day.
-const DAILY_RUN_KEPT_MS = 10 * 60_000;
+const DAILY_RUN_KEPT_MS = 60_000;
 
 let dailyRun: { readAt: number; at: string } | undefined;
 

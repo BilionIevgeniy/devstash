@@ -173,7 +173,9 @@ async function scriptFailures(origin: string): Promise<string[]> {
   if (!path) return ["names no script"];
   const { status, headers } = await answerOf(origin, path);
   const isScript = headers["content-type"]?.includes("javascript");
-  return status === 200 && isScript ? [] : [`its script answers ${status}`];
+  return status === 200 && isScript
+    ? []
+    : [`its script answers ${status} ${headers["content-type"]}`];
 }
 
 async function failures(

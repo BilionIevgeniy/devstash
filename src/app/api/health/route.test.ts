@@ -87,7 +87,7 @@ describe("GET /api/health", () => {
     expect((await (await load())()).status).toBe(200);
   });
 
-  it("asks the vendors once in ten seconds, however many ask", async () => {
+  it("asks the database once in ten seconds, however many ask", async () => {
     const ask = await load();
     await Promise.all([ask("203.0.113.1"), ask("203.0.113.2")]);
     await vi.advanceTimersByTimeAsync(9_999);
@@ -100,7 +100,7 @@ describe("GET /api/health", () => {
     expect(getLastDailyRun).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the time of the daily run for ten minutes, but not a missing one", async () => {
+  it("keeps the time of the daily run for a minute, but not a missing one", async () => {
     getLastDailyRun.mockResolvedValueOnce({ at: null });
     const ask = await load();
     await ask();
@@ -109,7 +109,7 @@ describe("GET /api/health", () => {
       dailyRunAt: RUN,
     });
 
-    await vi.advanceTimersByTimeAsync(10 * 60_000 - 1);
+    await vi.advanceTimersByTimeAsync(60_000 - 1);
     await ask();
     expect(getLastDailyRun).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(10_000);
