@@ -170,24 +170,22 @@ describe("scrubEvent", () => {
     expect(event.tags).toEqual({ userId: "cuid1" });
   });
 
-  it("keeps tags that are text, numbers or flags and redacts emails in them", () => {
+  it("redacts an email in a tag it keeps", () => {
     const event = scrubEvent(
       leakyEvent({
         tags: {
           digest: "1234567890",
-          status: 500,
-          handled: false,
-          owner: "alice@example.com",
-          nothing: undefined,
+          errorStatus: 500,
+          ownerId: "alice@example.com",
+          otherId: undefined,
         },
       }),
     );
 
     expect(event.tags).toEqual({
       digest: "1234567890",
-      status: 500,
-      handled: false,
-      owner: "[email]",
+      errorStatus: 500,
+      ownerId: "[email]",
     });
   });
 
@@ -211,5 +209,74 @@ describe("scrubEvent", () => {
     expect(scrubEvent({ type: undefined, event_id: "evt2" })).toMatchObject({
       event_id: "evt2",
     });
+  });
+});
+
+// The address of a custom type's page is made of the name its user gave it.
+describe("the name of a custom type", () => {
+  const PAGE = "https://devstash.test/items/therapie-notizen";
+
+  it("leaves in no part of a server event", () => {
+    const scrubbed = scrubEvent({
+      type: undefined,
+      transaction: "GET /items/therapie-notizen/cm1abc",
+      request: { method: "GET", url: `${PAGE}/cm1abc?sort=title` },
+      contexts: { nextjs: { request_path: "/items/therapie-notizen/cm1abc" } },
+    });
+
+    expect(JSON.stringify(scrubbed)).not.toContain("therapie");
+    expect(scrubbed.request?.url).toBe(
+      "https://devstash.test/items/[type]/cm1abc",
+    );
+    expect(scrubbed.transaction).toBe("GET /items/[type]/cm1abc");
+  });
+
+  it("leaves in no frame of an inline script, and the file of a chunk stays", () => {
+    const chunk = "https://devstash.test/_next/static/chunks/items/ab.js";
+    const scrubbed = scrubEvent({
+      type: undefined,
+      exception: {
+        values: [
+          {
+            type: "TypeError",
+            stacktrace: {
+              frames: [
+                { filename: PAGE, abs_path: PAGE },
+                { filename: chunk, abs_path: chunk },
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    expect(JSON.stringify(scrubbed)).not.toContain("therapie");
+    expect(
+      scrubbed.exception?.values?.[0].stacktrace?.frames?.[1].filename,
+    ).toBe(chunk);
+  });
+});
+
+describe("the tags of an event", () => {
+  it("are the ones our code sets, and none that somebody adds", () => {
+    const scrubbed = scrubEvent({
+      type: undefined,
+      fingerprint: ["Salary talk"],
+      tags: {
+        itemId: "cm1abc",
+        digest: "123",
+        errorCode: "P2002",
+        errorStatus: "500",
+        title: "Salary talk",
+      },
+    });
+
+    expect(scrubbed.tags).toEqual({
+      itemId: "cm1abc",
+      digest: "123",
+      errorCode: "P2002",
+      errorStatus: "500",
+    });
+    expect(JSON.stringify(scrubbed)).not.toContain("Salary");
   });
 });

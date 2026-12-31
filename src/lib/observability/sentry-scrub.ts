@@ -43,10 +43,25 @@ export function stripQuery(url: string | undefined): string | undefined {
     : redact(url.replace(/[?#][\s\S]*$/, ""));
 }
 
+// The page of a custom type has an address made of the name its user gave it
+// ("/items/therapie-notizen"), which is content like a title. The id of an item
+// after it stays.
+function cleanPath(url: string): string;
+function cleanPath(url: string | undefined): string | undefined;
+function cleanPath(url: string | undefined): string | undefined {
+  return stripQuery(url)?.replace(/(\/items\/)[^/\s]+/, "$1[type]");
+}
+
+// The file of a frame. An inline script has the address of its page instead.
+function cleanFile(file: string | undefined): string | undefined {
+  const isPage = /^https?:/.test(file ?? "") && !file?.includes("/_next/");
+  return isPage ? cleanPath(file) : stripQuery(file);
+}
+
 function scrubFrame(frame: StackFrame): StackFrame {
   return {
-    filename: stripQuery(frame.filename),
-    abs_path: stripQuery(frame.abs_path),
+    filename: cleanFile(frame.filename),
+    abs_path: cleanFile(frame.abs_path),
     function: cleanText(frame.function),
     module: cleanText(frame.module),
     platform: frame.platform,
@@ -76,14 +91,14 @@ function scrubException(value: Exception, keepMessage: boolean): Exception {
 
 function scrubRequest(request: ErrorEvent["request"]): ErrorEvent["request"] {
   if (!request) return undefined;
-  return { method: request.method, url: stripQuery(request.url) };
+  return { method: request.method, url: cleanPath(request.url) };
 }
 
 // `captureRequestError` of the SDK describes the failed request here, with its
 // path including the query string.
 function scrubNextContext(context: Record<string, unknown>) {
   return {
-    request_path: stripQuery(pickText(context.request_path)),
+    request_path: cleanPath(pickText(context.request_path)),
     router_kind: pickText(context.router_kind),
     router_path: pickText(context.router_path),
     route_type: pickText(context.route_type),
@@ -102,11 +117,24 @@ function scrubContexts(
   return kept;
 }
 
+// The tags our code sets: ids (`itemId`), and what tells one failure from
+// another. A tag of the SDK or of a later line of ours stays out until its name
+// is here.
+const SAFE_TAGS: ReadonlySet<string> = new Set([
+  "digest",
+  "errorCode",
+  "errorStatus",
+]);
+
+function isSafeTag(key: string): boolean {
+  return key.endsWith("Id") || SAFE_TAGS.has(key);
+}
+
 function scrubTags(tags: ErrorEvent["tags"]): ErrorEvent["tags"] {
   if (!tags) return undefined;
   const kept: Tags = {};
   for (const [key, value] of Object.entries(tags)) {
-    if (key === SAFE_MESSAGE_TAG) continue;
+    if (!isSafeTag(key)) continue;
     if (typeof value === "string") kept[key] = redact(value);
     else if (typeof value === "number" || typeof value === "boolean") {
       kept[key] = value;
@@ -130,13 +158,12 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
     release: event.release,
     environment: event.environment,
     sdk: event.sdk,
-    fingerprint: event.fingerprint,
     // Source maps are matched to a build by the debug ids in here.
     debug_meta: event.debug_meta,
     // Deleted by the SDK when it builds the envelope, after reading the
     // sampling context from it.
     sdkProcessingMetadata: event.sdkProcessingMetadata,
-    transaction: stripQuery(event.transaction),
+    transaction: cleanPath(event.transaction),
     message: keepMessage ? cleanText(event.message) : undefined,
     exception: event.exception && {
       values: event.exception.values?.map((value) =>

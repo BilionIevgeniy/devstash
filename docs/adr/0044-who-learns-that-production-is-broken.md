@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-31
-- Amends: [ADR 0016](0016-error-monitoring-with-sentry.md) (the filter of the alert, how often a failure is reported, the tags of an event), [ADR 0043](0043-withdrawal-until-settled.md) (who watches the daily run), rule 6 of the architecture rules
+- Amends: [ADR 0016](0016-error-monitoring-with-sentry.md) (the filter of the alert, how often a failure is reported, the tags and the path of an event), [ADR 0043](0043-withdrawal-until-settled.md) (who watches the daily run), rule 6 of the architecture rules
 
 ## Context
 
@@ -33,6 +33,7 @@ Option 2, and the words.
 - **The error code `newVersion`**: "DevStash was updated while this page was open. Copy any text you haven't saved, then reload the page." `thrownCode` (`lib/errors/thrown-code.ts`) gives it for the error Next.js throws, and `toastThrown` shows it until it is closed (a dialog stays open under a click on a toast, or the text would be gone with it); a guard test fails for a browser file that imports an action, has a catch and never asks
 - **`updates-check.yml`** looks every Wednesday whether the weekly run finished, and tells the owner in the same way. Vitest is out of Dependabot's hands and moves by hand, its packages together
 - **One throttle for every report** (`lib/observability/report-throttle.ts`): the same failure, caught or not, goes to Sentry once a minute per instance; `Dedupe` is off on the server. The same means the sentence, the class, the codes and the first frames of our own code, so two bugs of one page rarely hide each other; a promise that rejects with nobody listening counts too. The reference on a later error page may then have no event, so the digest is in the line of the log too
+- **The name of a custom type no longer leaves.** The address of its page is made of that name (`/items/therapie-notizen`), and the path went to Sentry with every event of the page, against ADR 0016 and the privacy notice. It is `/items/[type]` now, in the request, the transaction and the frames of inline scripts. Of the tags only the ids and three named ones pass; before, every tag did
 - **`errorCode` and `errorStatus` are tags** of an event: every Prisma error has one class name, and the stand-in has no message
 - **A stranger's request to Auth.js is no event.** `GET /api/auth/callback/credentials` was one, with a mail: its `InvalidProvider` is a refused request now. A provider we do not have (`/callback/google`) made Auth.js throw a plain error; the route answers it 404 before Auth.js sees it (`auth/domain/auth-route.ts`). A POST with broken JSON still is an event
 
