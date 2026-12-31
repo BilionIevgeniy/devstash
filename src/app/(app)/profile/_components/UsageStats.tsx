@@ -1,6 +1,6 @@
 import { BarChart3, FolderOpen, Package } from "lucide-react";
 import { typeLabel } from "@/features/item-types/domain/item-type";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 
 import { StatCard } from "@/app/(app)/_components/StatCard";
@@ -17,6 +17,7 @@ import type { SidebarItemType } from "@/features/item-types/types";
 
 function TypeCount({ type }: { type: SidebarItemType }) {
   const typeName = useTranslations("itemTypes");
+  const format = useFormatter();
   return (
     <li className="flex items-center gap-3 rounded-lg border bg-card p-3">
       <TypeIcon
@@ -26,7 +27,7 @@ function TypeCount({ type }: { type: SidebarItemType }) {
       />
       <span>{typeLabel(typeName, type.name, "other")}</span>
       <span className="ml-auto text-sm font-medium tabular-nums">
-        {type.itemCount}
+        {format.number(type.itemCount)}
       </span>
     </li>
   );

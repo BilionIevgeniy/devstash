@@ -1,6 +1,6 @@
 import { TypeIcon } from "@/features/item-types/components/TypeIcon";
 import { typeTint } from "@/features/item-types/components/type-color";
-import { useFormatter } from "next-intl";
+import { useListDate } from "@/components/common/hooks/use-list-date";
 import { AiGeneratedLabel } from "@/features/ai/components/AiGeneratedLabel";
 import { aiMarkProps } from "@/features/ai/domain/marking";
 import { ItemTagBadges } from "@/features/items/_internal/components/cards/ItemTagBadges";
@@ -13,7 +13,7 @@ interface ItemCardProps {
 }
 
 export function ItemCard({ item }: ItemCardProps) {
-  const format = useFormatter();
+  const listDate = useListDate();
   const { type } = item;
 
   return (
@@ -62,7 +62,7 @@ export function ItemCard({ item }: ItemCardProps) {
           dateTime={item.createdAt.toISOString()}
           className="ml-auto shrink-0 text-xs text-muted-foreground"
         >
-          {format.dateTime(item.createdAt, "short")}
+          {listDate(item.createdAt)}
         </time>
       </div>
     </article>

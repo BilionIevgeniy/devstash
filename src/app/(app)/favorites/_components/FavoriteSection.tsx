@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useFormatter } from "next-intl";
 
 // Shared with loading.tsx, so the title does not move when the content commits.
 export const FAVORITE_SECTION_HEADER =
@@ -19,11 +20,15 @@ export function FavoriteSection({
   action,
   children,
 }: FavoriteSectionProps) {
+  const format = useFormatter();
   return (
     <section className="space-y-2">
       <div className={FAVORITE_SECTION_HEADER}>
         <h2 className="font-mono text-sm font-semibold">
-          {title} <span className="text-muted-foreground">({count})</span>
+          {title}{" "}
+          <span className="text-muted-foreground">
+            ({format.number(count)})
+          </span>
         </h2>
         {action}
       </div>

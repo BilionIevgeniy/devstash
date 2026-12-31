@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useRef } from "react";
 
 import { focusListRow } from "@/app/(app)/_components/hooks/use-row-focus";
@@ -34,6 +34,7 @@ export function PinnedGroup({
   onToggle,
 }: PinnedGroupProps) {
   const typeName = useTranslations("itemTypes");
+  const format = useFormatter();
   const { hiddenIds, pinOverrides } = useItemDrawer();
   const pages = usePinnedGroupPages(group.type.id, sort, group.first);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -65,7 +66,9 @@ export function PinnedGroup({
           >
             <span>
               <span>{label}</span>{" "}
-              <span className="text-muted-foreground">({count})</span>
+              <span className="text-muted-foreground">
+                ({format.number(count)})
+              </span>
             </span>
             <ChevronDown
               className={cn(
