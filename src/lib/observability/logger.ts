@@ -1,4 +1,5 @@
 import { errorFrames, errorSummary } from "@/lib/errors/error-summary";
+import { shouldReport } from "@/lib/observability/report-throttle";
 import { captureSafeError, flushSentry } from "@/lib/observability/sentry";
 
 // The one place that writes a log line. One JSON object per line, so Vercel's
@@ -20,13 +21,7 @@ export type LogContext = {
 
 type Level = "info" | "warn" | "error";
 
-// A dependency that is down fails every request, and each failure would be an
-// event. The same failure is sent once a minute per server instance; every
-// occurrence is still in the log.
-const REPORT_INTERVAL_MS = 60_000;
-const MAX_TRACKED_FAILURES = 200;
 const MAX_LOGGED_FRAMES = 10;
-const lastReported = new Map<string, number>();
 
 function describeError(error: unknown) {
   const frames = errorFrames(error).slice(0, MAX_LOGGED_FRAMES);
@@ -49,17 +44,6 @@ function write(level: Level, message: string, context: LogContext): void {
     // throw: the message alone is still a line.
     console[level](JSON.stringify({ level, message }));
   }
-}
-
-function shouldReport(message: string, error: unknown): boolean {
-  const { name, code, status } = errorSummary(error);
-  const key = `${message}|${name}|${code ?? ""}|${status ?? ""}`;
-  const now = Date.now();
-  const last = lastReported.get(key);
-  if (last !== undefined && now - last < REPORT_INTERVAL_MS) return false;
-  if (lastReported.size >= MAX_TRACKED_FAILURES) lastReported.clear();
-  lastReported.set(key, now);
-  return true;
 }
 
 // The ids go to Sentry as tags, apart from the user, who is the one person an

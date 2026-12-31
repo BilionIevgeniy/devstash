@@ -1,4 +1,5 @@
 import { renderHook } from "@testing-library/react";
+import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
 import { describe, expect, it, vi } from "vitest";
 
 import { useReportError } from "@/components/common/hooks/use-report-error";
@@ -22,6 +23,12 @@ describe("useReportError", () => {
 
     expect(logger.error).toHaveBeenCalledExactlyOnceWith(MESSAGE, { error });
     expect(result.current).toBeUndefined();
+  });
+
+  it("does not report an action the server no longer knows, after a deploy", () => {
+    setup(new UnrecognizedActionError("not found on the server"));
+
+    expect(logger.error).not.toHaveBeenCalled();
   });
 
   it("does not report a server error: onRequestError already did, and returns its digest", () => {

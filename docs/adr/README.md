@@ -47,6 +47,7 @@ One short file per decision that shapes the structure of the code, in the [MADR]
 | [0041](0041-cross-site-routes.md)                                  | A route only our pages call refuses a foreign page                                                | accepted           |
 | [0042](0042-right-of-withdrawal.md)                                | The right of withdrawal stays, and it has a function of its own                                   | accepted           |
 | [0043](0043-withdrawal-until-settled.md)                           | A withdrawal is followed until it is settled, and the open form changes no contract               | accepted           |
+| [0044](0044-who-learns-that-production-is-broken.md)               | Who learns that production is broken, and what an old tab says                                    | accepted           |
 
 Records up to 0026 that name `context/todo.md` mean the deferred list that was split on 2026-11-14 into the specs of `context/features/plan/` and `context/todo-before-live.md`; the table "Where the former `context/todo.md` went" in `context/features/plan/README.md` says where each item is now.
 

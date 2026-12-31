@@ -30,7 +30,10 @@ function probeSecrets() {
 type Secrets = ReturnType<typeof probeSecrets>;
 
 function probeUrl(path: string, secrets: Secrets): string {
-  return `/e2e-throw/${path}?${new URLSearchParams(secrets).toString()}`;
+  // A code of its own, so the throttle takes no failure for an earlier one.
+  const run = `E2E_${randomUUID().slice(0, 8)}`;
+  const params = new URLSearchParams({ ...secrets, run });
+  return `/e2e-throw/${path}?${params.toString()}`;
 }
 
 async function expectOneEvent(name: string): Promise<void> {
@@ -98,15 +101,17 @@ test("each server error is one event, without its message, and the log keeps it 
     await expect.poll(() => eventsWith("E2eActionProbeError")).toBe(1);
   }).toPass();
 
+  await request.get(probeUrl("rejected", secrets));
+  await expectOneEvent("E2eRejectedProbeError");
+
   // A caught error, logged by the app: its fixed message, an id, no text.
-  await request.get(
-    `${probeUrl("logged", secrets)}&run=E2E_${randomUUID().slice(0, 8)}`,
-  );
+  await request.get(probeUrl("logged", secrets));
   await expectOneEvent("The end-to-end probe failed");
 
   await waitForServerLog("E2eServerProbeError");
   await waitForServerLog("E2eRouteProbeError");
   await waitForServerLog("E2eActionProbeError");
+  await waitForServerLog("E2eRejectedProbeError");
   await expectNothingLeaked(secrets);
 
   // Still one each once everything has arrived.
@@ -114,11 +119,29 @@ test("each server error is one event, without its message, and the log keeps it 
     "E2eServerProbeError",
     "E2eRouteProbeError",
     "E2eActionProbeError",
+    "E2eRejectedProbeError",
     "E2eLoggedProbeError",
     "The end-to-end probe failed",
   ]) {
     expect(await eventsWith(name)).toBe(1);
   }
+});
+
+test("a stranger's request to Auth.js is no event", async ({ request }) => {
+  const invalid = await request.get("/api/auth/callback/credentials", {
+    maxRedirects: 0,
+  });
+  expect(invalid.status()).toBeLessThan(500);
+  for (const path of ["callback/google", "signin/google", "callback"]) {
+    const response = await request.get(`/api/auth/${path}`);
+    expect(response.status(), path).toBe(404);
+  }
+  expect((await request.post("/api/auth/callback")).status()).toBe(404);
+
+  // The sentinel: once its event is in, any event before it would be too.
+  await request.get(probeUrl("route", probeSecrets()));
+  await expectOneEvent("E2eRouteProbeError");
+  expect(await ingestRequests()).toHaveLength(1);
 });
 
 test("a render error and an event handler error in the browser are one event each", async ({

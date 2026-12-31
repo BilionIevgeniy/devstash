@@ -6,6 +6,7 @@ import { leaveSession } from "@/features/auth/components/leave-session";
 import { homePath } from "@/i18n/config";
 import type { ErrorRef } from "@/i18n/error-codes";
 import { isNavigationError } from "@/lib/errors/navigation-error";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 export interface DeleteAccountInput {
   password?: string;
@@ -47,7 +48,7 @@ export function useDeleteAccount() {
         else refuse(result);
       } catch (error) {
         if (isNavigationError(error)) leave();
-        else refuse({ error: "generic" });
+        else refuse({ error: thrownCode(error, "generic") });
       }
     });
   }

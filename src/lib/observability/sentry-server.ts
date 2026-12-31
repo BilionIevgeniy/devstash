@@ -1,4 +1,8 @@
-import { httpIntegration, init } from "@sentry/nextjs";
+import {
+  httpIntegration,
+  init,
+  onUnhandledRejectionIntegration,
+} from "@sentry/nextjs";
 import {
   type Integration,
   sentryBaseOptions,
@@ -7,6 +11,21 @@ import {
 // The server half of the Sentry client, apart from lib/observability/sentry.ts because the
 // browser build of the SDK has no `httpIntegration` and the two halves share
 // that file. Only src/instrumentation.ts imports it, on the Node.js runtime.
+
+const REMOVED_INTEGRATIONS: ReadonlySet<string> = new Set([
+  // With these two the SDK counts every request as a "session" and sends the
+  // counts to Sentry once a minute, errors or not. Release health is not used,
+  // and nothing should leave the server without an error.
+  "Http",
+  "ProcessSession",
+  // It drops an event that equals the one before, however long ago that was, so
+  // an outage of hours would read as one event. How often the same failure goes
+  // out is decided in one place, report-throttle.ts.
+  "Dedupe",
+  // Replaced below: by default it prints the stack of the error, its message
+  // included, and as text, which installSafeConsoleError lets pass.
+  "OnUnhandledRejection",
+]);
 
 export function initSentryServer(): void {
   // The DSN of the browser ships in the page, so anyone can post events with
@@ -18,15 +37,12 @@ export function initSentryServer(): void {
   init({
     ...sentryBaseOptions(dsn),
     integrations: (integrations: Integration[]) => [
-      // Without these two the SDK counts every request as a "session" and sends
-      // the counts to Sentry once a minute, errors or not. Release health is
-      // not used, and nothing should leave the server without an error.
-      ...integrations.filter(
-        ({ name }) => name !== "Http" && name !== "ProcessSession",
-      ),
+      ...integrations.filter(({ name }) => !REMOVED_INTEGRATIONS.has(name)),
       // The replacement for the Http integration of the Next.js SDK, which
       // leaves the spans of incoming requests to Next.js itself.
       httpIntegration({ disableIncomingRequestSpans: true, sessions: false }),
+      // Reports and prints nothing: Next.js prints the error itself, as an Error.
+      onUnhandledRejectionIntegration({ mode: "none" }),
     ],
   });
 }

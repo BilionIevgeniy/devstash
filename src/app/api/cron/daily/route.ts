@@ -6,12 +6,14 @@ import { sweepUnclaimedUploads } from "@/features/items/services/upload-sweep";
 import { fail } from "@/lib/errors/action-result";
 import { jsonError, jsonOk } from "@/lib/http/api-response";
 import { isCronRequest, runCronJobs, type CronJob } from "@/lib/http/cron";
+import { recordDailyRun } from "@/lib/http/daily-run";
 
 // The daily jobs of the data retention (ADR 0030), the § 312k declarations left
 // open (ADR 0040) and the Stripe reconciliation (ADR 0033), called by Vercel
-// Cron (vercel.json): one service per job and nothing else. 60 s
-// is the limit on Hobby without Fluid compute; the budgets add up to 45 s, the
-// jobs stop paging at theirs, and what is left waits for the next day.
+// Cron (vercel.json): one service per job, then the time of the run,
+// which the check of the live site reads (ADR 0044). 60 s is the limit on Hobby
+// without Fluid compute; the budgets add up to 45 s, the jobs stop paging at
+// theirs, and what is left waits for the next day.
 export const maxDuration = 60;
 
 const JOBS: CronJob[] = [
@@ -59,7 +61,7 @@ export async function GET(request: Request) {
   }
 
   const { reports, failed } = await runCronJobs(JOBS, new Date());
-  return failed.length > 0
-    ? jsonError(fail("serverError"), 500)
-    : jsonOk(reports);
+  if (failed.length > 0) return jsonError(fail("serverError"), 500);
+  await recordDailyRun(new Date());
+  return jsonOk(reports);
 }

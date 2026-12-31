@@ -17,7 +17,10 @@ const { resetPassword, replace, toastSuccess } = vi.hoisted(() => ({
 vi.mock("@/features/auth/_internal/actions/password-reset", () => ({
   resetPassword,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  useRouter: () => ({ replace }),
+}));
 vi.mock("sonner", () => ({ toast: { success: toastSuccess } }));
 
 import { ResetPasswordForm } from "@/features/auth/components/forms/ResetPasswordForm";

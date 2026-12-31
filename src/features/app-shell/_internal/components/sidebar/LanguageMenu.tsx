@@ -11,6 +11,8 @@ import {
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { setLocale } from "@/features/app-shell/actions/locale";
 import { LOCALES, type Locale } from "@/i18n/config";
+import { toastOutdatedPage } from "@/components/common/toast-thrown";
+import { isOutdatedPageError } from "@/lib/errors/thrown-code";
 
 // The language of the app in the user menu. The menu stays open while the
 // switch runs, so "Switching…" is seen; the refresh of the action brings the
@@ -29,7 +31,8 @@ export function LanguageMenu() {
       } catch (error) {
         // A session that ended redirects to sign-in, which must go on.
         unstable_rethrow(error);
-        toast.error(t("failed"));
+        if (isOutdatedPageError(error)) toastOutdatedPage(errorText);
+        else toast.error(t("failed"));
       }
     });
   }

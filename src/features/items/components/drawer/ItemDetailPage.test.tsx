@@ -18,6 +18,7 @@ vi.mock("sonner", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => navigation,
   useParams: () => ({}),
+  unstable_isUnrecognizedActionError: () => false,
   unstable_rethrow: vi.fn(),
 }));
 // The view has its own tests; this probe is the page's Delete.

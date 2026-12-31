@@ -1,12 +1,17 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { deleteExpiredTokens, finishDeclarations, reconcileSubscriptions } =
-  vi.hoisted(() => ({
-    deleteExpiredTokens: vi.fn(),
-    finishDeclarations: vi.fn(),
-    reconcileSubscriptions: vi.fn(),
-  }));
+const {
+  deleteExpiredTokens,
+  finishDeclarations,
+  reconcileSubscriptions,
+  recordDailyRun,
+} = vi.hoisted(() => ({
+  recordDailyRun: vi.fn(async () => {}),
+  deleteExpiredTokens: vi.fn(),
+  finishDeclarations: vi.fn(),
+  reconcileSubscriptions: vi.fn(),
+}));
 vi.mock("@/features/auth/services/retention", () => ({ deleteExpiredTokens }));
 vi.mock("@/features/account/services/retention", () => ({
   purgeStaleRegistrations: vi.fn(async () => ({
@@ -26,6 +31,7 @@ vi.mock("@/features/billing/services/cancellation-declaration", () => ({
 vi.mock("@/features/billing/services/reconciliation", () => ({
   reconcileSubscriptions,
 }));
+vi.mock("@/lib/http/daily-run", () => ({ recordDailyRun }));
 vi.mock("@/lib/observability/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(async () => {}) },
 }));
@@ -120,5 +126,14 @@ describe("GET /api/cron/daily", () => {
     const response = await call(`Bearer ${SECRET}`);
 
     expect(response.status).toBe(500);
+    expect(recordDailyRun).not.toHaveBeenCalled();
+  });
+
+  it("leaves the time of a run whose jobs all came to their end", async () => {
+    await call("Bearer wrong");
+    expect(recordDailyRun).not.toHaveBeenCalled();
+
+    await call(`Bearer ${SECRET}`);
+    expect(recordDailyRun).toHaveBeenCalledExactlyOnceWith(expect.any(Date));
   });
 });

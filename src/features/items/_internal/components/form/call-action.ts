@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { PlainErrorCode } from "@/i18n/error-codes";
 import type { ErrorText } from "@/i18n/error-text";
 import type { ActionResult } from "@/lib/errors/action-result";
+import { toastThrown } from "@/components/common/toast-thrown";
 
 // Calls a Server Action whose success always carries data, from a transition:
 // the data, or null after a failure with its toast already shown (the server's
@@ -24,7 +25,7 @@ export async function callAction<T>(
     toast.error(errorText(result));
   } catch (error) {
     unstable_rethrow(error);
-    toast.error(errorText(failCode));
+    toastThrown(error, failCode, errorText);
   }
   return null;
 }

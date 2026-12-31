@@ -57,7 +57,7 @@ function leakyEvent(overrides: Partial<ErrorEvent> = {}): ErrorEvent {
           stacktrace: {
             frames: [
               {
-                filename: "/app/src/item.ts?v=VERSION123",
+                filename: "/app/.next/server/item.js?v=VERSION123",
                 function: "createItem",
                 lineno: 41,
                 colno: 9,
@@ -121,7 +121,7 @@ describe("scrubEvent", () => {
       stacktrace: {
         frames: [
           {
-            filename: "/app/src/item.ts",
+            filename: "/app/.next/server/item.js",
             function: "createItem",
             lineno: 41,
             colno: 9,
@@ -170,24 +170,22 @@ describe("scrubEvent", () => {
     expect(event.tags).toEqual({ userId: "cuid1" });
   });
 
-  it("keeps tags that are text, numbers or flags and redacts emails in them", () => {
+  it("redacts an email in a tag it keeps", () => {
     const event = scrubEvent(
       leakyEvent({
         tags: {
           digest: "1234567890",
-          status: 500,
-          handled: false,
-          owner: "alice@example.com",
-          nothing: undefined,
+          errorStatus: 500,
+          ownerId: "alice@example.com",
+          otherId: undefined,
         },
       }),
     );
 
     expect(event.tags).toEqual({
       digest: "1234567890",
-      status: 500,
-      handled: false,
-      owner: "[email]",
+      errorStatus: 500,
+      ownerId: "[email]",
     });
   });
 
@@ -210,6 +208,111 @@ describe("scrubEvent", () => {
   it("passes an event that has none of the optional parts", () => {
     expect(scrubEvent({ type: undefined, event_id: "evt2" })).toMatchObject({
       event_id: "evt2",
+    });
+  });
+});
+
+// The address of a custom type's page is made of the name its user gave it.
+describe("the name of a custom type", () => {
+  const PAGE = "https://devstash.test/items/therapie-notizen";
+
+  it("leaves in no part of a server event", () => {
+    const scrubbed = scrubEvent({
+      type: undefined,
+      transaction: "GET /items/therapie-notizen/cm1abc",
+      request: { method: "GET", url: `${PAGE}/cm1abc?sort=title` },
+      contexts: { nextjs: { request_path: "/items/therapie-notizen/cm1abc" } },
+    });
+
+    expect(JSON.stringify(scrubbed)).not.toContain("therapie");
+    expect(scrubbed.request?.url).toBe(
+      "https://devstash.test/items/[type]/cm1abc",
+    );
+    expect(scrubbed.transaction).toBe("GET /items/[type]/cm1abc");
+  });
+
+  it("does not take a path of our API for a page", () => {
+    const { request } = scrubEvent({
+      type: undefined,
+      request: { url: "https://devstash.test/api/items/cm1abc" },
+    });
+    expect(request?.url).toBe("https://devstash.test/api/items/cm1abc");
+  });
+});
+
+describe("the tags of an event", () => {
+  it("are the ones our code sets, and none that somebody adds", () => {
+    const scrubbed = scrubEvent({
+      type: undefined,
+      fingerprint: ["Salary talk"],
+      tags: {
+        itemId: "cm1abc",
+        digest: "123",
+        errorCode: "P2002",
+        errorStatus: "500",
+        title: "Salary talk",
+      },
+    });
+
+    expect(scrubbed.tags).toEqual({
+      itemId: "cm1abc",
+      digest: "123",
+      errorCode: "P2002",
+      errorStatus: "500",
+    });
+    expect(JSON.stringify(scrubbed)).not.toContain("Salary");
+  });
+});
+
+// The frames as the SDK hands them over in the browser: its integration has
+// already put "app://" in the place of the origin (the real one is in
+// sentry-client-integrations.test.tsx).
+describe("the frames of an event", () => {
+  function framesOf(...filenames: string[]) {
+    const event = scrubEvent({
+      type: undefined,
+      exception: {
+        values: [
+          {
+            stacktrace: {
+              frames: filenames.map((filename) => ({
+                filename,
+                abs_path: filename,
+                function: `called in ${filename}`,
+                lineno: 1,
+              })),
+            },
+          },
+        ],
+      },
+    });
+    return event.exception?.values?.[0].stacktrace?.frames;
+  }
+
+  it("keep the files of the build, the packages and Node", () => {
+    const files = [
+      "app:///_next/static/chunks/items/ab.js",
+      "app:///_next/server/chunks/ssr/ab.js",
+      "app:///monaco/0.58.0/vs/editor/editor.main.js",
+      "/var/task/node_modules/@prisma/client/runtime/client.js",
+      "/var/task/___next_launcher.cjs",
+      "node:internal/process/task_queues",
+    ];
+    expect(framesOf(...files)?.map(({ filename }) => filename)).toEqual(files);
+  });
+
+  it("say nothing of a page, nor of a line of the message that looks like a frame", () => {
+    const frames = framesOf(
+      "app:///items/therapie-notizen",
+      "app:///plan",
+      "/tmp/plan.txt",
+      "/Users/anna/src/plan.ts",
+      "app:///items/src?from=/_next/therapie",
+    );
+    expect(JSON.stringify(frames)).not.toMatch(/therapie|plan/);
+    expect(frames?.[0]).toMatchObject({
+      filename: "[outside the build]",
+      lineno: 1,
     });
   });
 });

@@ -7,6 +7,7 @@ import {
 import type { CancellationKind } from "@/features/billing/domain/cancellation";
 import { isNavigationError } from "@/lib/errors/navigation-error";
 import type { ErrorRef } from "@/i18n/error-codes";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 export interface CancellationValues {
   name: string;
@@ -57,7 +58,11 @@ export function useCancellation(signedIn: boolean) {
         : { values, error: result, declaredAt: null };
     } catch (error) {
       if (isNavigationError(error)) throw error;
-      return { values, error: { error: "generic" }, declaredAt: null };
+      return {
+        values,
+        error: { error: thrownCode(error, "generic") },
+        declaredAt: null,
+      };
     }
   }
 

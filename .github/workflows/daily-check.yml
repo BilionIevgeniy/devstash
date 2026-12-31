@@ -1,0 +1,19 @@
+# The check of the live site (post-deploy.yml), once a day after the daily cron
+# (vercel.json: 03:00 to 03:59 UTC). A file of its own: in a public repository
+# GitHub disables a workflow with a schedule after 60 days without activity, and
+# the check after a deploy must not go with it (ADR 0044).
+name: daily-check
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  live-site:
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/post-deploy.yml

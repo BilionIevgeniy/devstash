@@ -18,6 +18,7 @@ vi.mock("@/features/collections/actions/collection", () => ({
   deleteCollection,
 }));
 vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
   unstable_rethrow: rethrow,
   useRouter: () => router,
 }));

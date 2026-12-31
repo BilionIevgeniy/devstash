@@ -8,12 +8,14 @@ import {
 } from "@/features/files/domain/file-rules";
 import type { UploadedFile } from "@/features/files/types";
 import type { ErrorRef } from "@/i18n/error-codes";
+import { fail } from "@/lib/errors/action-result";
 import { isNavigationError } from "@/lib/errors/navigation-error";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 // The router is already leaving the page (a session that ended).
 const NAVIGATING = "navigating";
 
-const UPLOAD_FAILED: ErrorRef = { error: "uploadFailed" };
+const UPLOAD_FAILED = "uploadFailed";
 
 export type UploadState =
   | { status: "idle" }
@@ -22,14 +24,16 @@ export type UploadState =
   | { status: "failed"; file: File | null; error: ErrorRef; attempt: number }
   | { status: "done"; file: File };
 
-// null when the request itself failed (the connection, a server error), so the
-// upload ends as failed instead of staying at 0%. The redirect of a signed-out
-// caller rejects too: the router navigates on its own, so it is no failure.
+// A request that failed itself (the connection, a server error) is a failure
+// like a refusal, so the upload ends as failed instead of staying at 0%. The
+// redirect of a signed-out caller rejects too: the router navigates on its own,
+// so it is no failure.
 async function requestSignedUpload(input: Parameters<typeof requestUpload>[0]) {
   try {
     return await requestUpload(input);
   } catch (error) {
-    return isNavigationError(error) ? NAVIGATING : null;
+    if (isNavigationError(error)) return NAVIGATING;
+    return fail(thrownCode(error, UPLOAD_FAILED));
   }
 }
 
@@ -72,9 +76,8 @@ export function useFileUpload(
       size: file.size,
     });
     if (attempt !== attemptRef.current || signed === NAVIGATING) return;
-    if (!signed?.success) {
-      const error = signed ?? UPLOAD_FAILED;
-      setState({ status: "failed", file, error, attempt });
+    if (!signed.success) {
+      setState({ status: "failed", file, error: signed, attempt });
       return;
     }
 
@@ -88,7 +91,8 @@ export function useFileUpload(
       onDone: (isOk) => {
         requestRef.current = null;
         if (!isOk) {
-          setState({ status: "failed", file, error: UPLOAD_FAILED, attempt });
+          const error = { error: UPLOAD_FAILED } as const;
+          setState({ status: "failed", file, error, attempt });
           return;
         }
         setState({ status: "done", file });

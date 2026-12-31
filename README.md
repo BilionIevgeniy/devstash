@@ -69,7 +69,13 @@ Before every commit: `npm run format:check`, `npm run test`, `npm run typecheck`
 
 ### After a production deploy
 
-`.github/workflows/post-deploy.yml` runs when Vercel reports a successful production deployment: `scripts/post-deploy-smoke.ts` asks the live domain for the homepage, `/de`, the sign-in and registration, Auth.js's session, the app's redirect to sign-in, the imprint and `robots.txt`, with up to five rounds while the domain moves to the new deployment. A red run means the live site is broken although the build passed; the way back is Instant Rollback in Vercel's dashboard. Run it by hand with `SMOKE_ORIGIN=https://devstash.ievgenbilion.de node scripts/post-deploy-smoke.ts`.
+`.github/workflows/post-deploy.yml` asks the live site how it is (`scripts/post-deploy-smoke.ts`, [ADR 0044](docs/adr/0044-who-learns-that-production-is-broken.md)): after each production deployment that Vercel reports, and every day at 05:17 UTC (`daily-check.yml`; GitHub disables it after 60 days without activity in the repository: Actions > daily-check > Enable workflow).
+
+- **What it asks:** `/api/health` (the commit of the deployment, the database, and in the daily run that the cron of the night came to its end; the rate limiter, without which nobody signs in with a password), the homepage, `/de`, the sign-in and registration, Auth.js's session, the app's redirect to sign-in, the imprint, `robots.txt` and one script of the sign-in page, with up to five rounds while the domain moves
+- **When it is red** it opens an issue assigned to the owner, "The live site fails its check", or comments on the open one. Read the failed step, and close the issue once the site is well
+- **The way back** from a bad deployment is Instant Rollback in Vercel's dashboard. It does not undo a migration, and until a deployment is promoted again a new merge may not take the domain: the check then says that another commit answers. A deployment from before 2026-12-31 has no `/api/health`, so the daily check stays red on it
+- **No time of a daily run:** look at Vercel > Cron Jobs, then run the cron by hand ("Scheduled jobs" below)
+- **By hand:** `SMOKE_ORIGIN=https://devstash.ievgenbilion.de node scripts/post-deploy-smoke.ts` on your machine, or Actions > post-deploy > Run workflow. With an origin that does not answer this tests the alarm. An old run started again is red by design: its commit is no longer live
 
 ### Integration tests
 
@@ -173,7 +179,7 @@ Visitors who allow it in the consent banner send their real-user Web Vitals (LCP
 
 ### Error monitoring
 
-Sentry, in its EU data region ([ADR 0016](docs/adr/0016-error-monitoring-with-sentry.md): what leaves the server and what never does). Without `NEXT_PUBLIC_SENTRY_DSN` the SDK is off, so local development needs no account. In Vercel set `NEXT_PUBLIC_SENTRY_DSN` for Production and Preview (it is built into the bundle: redeploy after a change) and, optionally, `SENTRY_DSN` for the same two (a second client key of the project that only the server uses, so forged events through the public key cannot starve the errors of the server), and `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` for Production only: they upload the source maps in the build, and a build without the token generates none. Each is explained in `.env.example`. The alert for new issues is set in Sentry, filtered to `environment:production`. The token is a secret: it goes into Vercel or `.env.local`, never into `.env.example`.
+Sentry, in its EU data region ([ADR 0016](docs/adr/0016-error-monitoring-with-sentry.md): what leaves the server and what never does). Without `NEXT_PUBLIC_SENTRY_DSN` the SDK is off, so local development needs no account. In Vercel set `NEXT_PUBLIC_SENTRY_DSN` for Production and Preview (it is built into the bundle: redeploy after a change) and, optionally, `SENTRY_DSN` for the same two (a second client key of the project that only the server uses, so forged events through the public key cannot starve the errors of the server), and `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` for Production only: they upload the source maps in the build, and a build without the token generates none. Each is explained in `.env.example`. The alert for new issues is set in Sentry; it has no filter on the environment yet ([ADR 0044](docs/adr/0044-who-learns-that-production-is-broken.md)). The token is a secret: it goes into Vercel or `.env.local`, never into `.env.example`.
 
 ### CI and branch protection
 

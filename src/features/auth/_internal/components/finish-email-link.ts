@@ -10,6 +10,7 @@ import {
 import { SIGN_IN_PATH } from "@/features/auth/domain/auth-paths";
 import type { FormActionState } from "@/features/auth/types";
 import type { OperationResult } from "@/lib/errors/action-result";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 type Router = ReturnType<typeof useRouter>;
 
@@ -51,8 +52,8 @@ export async function submitEmailLink<Field extends string>(
     if (!result.success) return { error: result, values };
     finishEmailLink(router, done);
     return initial;
-  } catch {
+  } catch (error) {
     // A rejection left in an action would show the error page.
-    return { error: { error: "generic" }, values };
+    return { error: { error: thrownCode(error, "generic") }, values };
   }
 }

@@ -11,7 +11,9 @@ import { logger } from "@/lib/observability/logger";
 // the rules of "Logging" in context/coding-standards.md and reach Sentry too.
 
 // Requests that anybody on the internet can send: a bot calls an Auth.js route
-// it does not serve (`UnknownAction`), posts without the CSRF cookie
+// it does not serve (`UnknownAction`) or opens the callback of a provider that
+// has none (`InvalidProvider`, `GET /api/auth/callback/credentials`), posts
+// without the CSRF cookie
 // (`MissingCSRF`), replays an OAuth callback (`InvalidCheck`) or sends a session
 // cookie that no longer decrypts (`JWTSessionError`), or signs in with GitHub
 // when a password account already has that address (`OAuthAccountNotLinked`,
@@ -27,6 +29,7 @@ import { logger } from "@/lib/observability/logger";
 // callback.
 const REFUSED_REQUEST_TYPES: ReadonlySet<string> = new Set([
   "UnknownAction",
+  "InvalidProvider",
   "MissingCSRF",
   "InvalidCheck",
   "JWTSessionError",

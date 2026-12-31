@@ -27,6 +27,7 @@ import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { useRemountOnReveal } from "@/components/common/hooks/use-remount-on-reveal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 const FIELDS = [
   {
@@ -83,7 +84,7 @@ async function submit(formData: FormData): Promise<State> {
     }
   } catch (error) {
     unstable_rethrow(error);
-    return { error: { error: "generic" }, values };
+    return { error: { error: thrownCode(error, "generic") }, values };
   }
 
   // The change revoked every session, this one included; signing out clears

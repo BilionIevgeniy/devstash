@@ -66,8 +66,8 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_MONACO_VS_PATH: `${MONACO_PATH}/vs`,
     // Which deployment an event came from, in the server and in the browser
-    // bundle alike (VERCEL_ENV itself is not in the browser). The alert for new
-    // issues filters on production.
+    // bundle alike (VERCEL_ENV itself is not in the browser). The alert in
+    // Sentry can filter on it (ADR 0044: it does not yet).
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.VERCEL_ENV ?? "development",
   },
   async headers() {

@@ -78,6 +78,14 @@ describe("errorSummary", () => {
     });
   });
 
+  it("keeps the digest, so the reference of an error page finds its line", () => {
+    const failure = Object.assign(new Error("x"), { digest: "1234567890" });
+    expect(errorSummary(failure)).toEqual({
+      name: "Error",
+      digest: "1234567890",
+    });
+  });
+
   it("drops a reason that is a sentence", () => {
     const error = errorWith("Error", { reason: "quoted alice@example.com" });
 
@@ -217,6 +225,16 @@ describe("errorFrames", () => {
     ].join("\n");
 
     expect(errorFrames(error)).toEqual([
+      "    at createItem (/app/src/item.ts:41:9)",
+    ]);
+  });
+
+  it("does not take the frames of a stack trace that the message quotes", () => {
+    const saved = "Cannot save\n    at mySecret (/tmp/plan.txt:1:2)\nend";
+    const failure = Object.assign(new Error(saved), {
+      stack: `Error: ${saved}\n    at createItem (/app/src/item.ts:41:9)`,
+    });
+    expect(errorFrames(failure)).toEqual([
       "    at createItem (/app/src/item.ts:41:9)",
     ]);
   });

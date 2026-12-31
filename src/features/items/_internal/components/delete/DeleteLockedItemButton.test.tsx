@@ -12,7 +12,10 @@ const { deleteItem, toast, rethrow } = vi.hoisted(() => ({
   rethrow: vi.fn(),
 }));
 vi.mock("@/features/items/actions/item", () => ({ deleteItem }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  unstable_rethrow: rethrow,
+}));
 vi.mock("sonner", () => ({ toast }));
 
 import { DeleteLockedItemButton } from "@/features/items/_internal/components/delete/DeleteLockedItemButton";

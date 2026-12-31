@@ -10,6 +10,12 @@ import { PrismaClient } from "@/generated/prisma/client";
 // timers, so a long timeout can leave stale sockets.
 const DEV_IDLE_TIMEOUT_MS = 4 * 60 * 1000;
 
+// Without a limit a database that takes the connection and never answers hangs
+// every page until the platform ends it, with no error and no event (ADR 0044).
+// It covers the wait for a free connection of the pool too. A suspended Neon
+// compute is awake long before.
+const CONNECTION_TIMEOUT_MS = 10_000;
+
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
@@ -21,6 +27,7 @@ function createPrismaClient() {
   }
   const adapter = new PrismaPg({
     connectionString,
+    connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
     ...(process.env.NODE_ENV === "development" && {
       idleTimeoutMillis: DEV_IDLE_TIMEOUT_MS,
     }),

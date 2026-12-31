@@ -1,9 +1,9 @@
 import "server-only";
 
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
 import { hmacSha256Hex } from "@/lib/hash";
 import { logger } from "@/lib/observability/logger";
+import { getRedis } from "@/lib/vendors/redis";
 
 export interface RateLimitPolicy {
   name: string;
@@ -27,26 +27,10 @@ export class RateLimitUnavailableError extends Error {
 }
 
 let hasWarnedAboutMissingIp = false;
-let redis: Redis | undefined;
 
 // One limiter per policy, kept at module level so its in-memory cache of
 // blocked identifiers survives between requests on a warm instance.
 const limiters = new Map<string, Ratelimit>();
-
-// Created on first use so a build never needs the credentials.
-function getRedis(): Redis {
-  if (redis) return redis;
-
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) {
-    throw new Error(
-      "UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set",
-    );
-  }
-  redis = new Redis({ url, token });
-  return redis;
-}
 
 function getLimiter(policy: RateLimitPolicy): Ratelimit {
   let limiter = limiters.get(policy.name);

@@ -6,7 +6,7 @@ import {
   init,
 } from "@sentry/nextjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SAFE_MESSAGE_TAG, scrubEvent } from "@/lib/observability/sentry-scrub";
+import { SAFE_MESSAGE_TAG } from "@/lib/observability/sentry-scrub";
 // The relative path: `@/lib/observability/sentry` is the stub of vitest.shared.mts.
 import {
   captureSafeError,
@@ -95,12 +95,11 @@ describe("sentryBaseOptions", () => {
     },
   );
 
-  it("collects nothing optional and scrubs every event", () => {
+  it("collects nothing optional", () => {
     expect(sentryBaseOptions(DSN)).toMatchObject({
       maxBreadcrumbs: 0,
       sendClientReports: false,
       tracePropagationTargets: [],
-      beforeSend: scrubEvent,
       dataCollection: {
         userInfo: false,
         cookies: false,
@@ -251,6 +250,95 @@ describe("onRequestError", () => {
     onRequestError(new Error("x"), request, context);
 
     expect(scope.setTag).not.toHaveBeenCalledWith("digest", expect.anything());
+  });
+});
+
+describe("how often onRequestError reports", () => {
+  const request = { path: "/dashboard", method: "GET", headers: {} };
+  const context = (routePath: string) => ({
+    routerKind: "App Router",
+    routePath,
+    routeType: "render",
+  });
+  const refused = () =>
+    Object.assign(new Error("x"), {
+      code: "ECONNREFUSED",
+      stack: "Error: x\n    at query (/app/db.js:1:2)",
+    });
+
+  it("is once a minute for the same failure of a page, and again after it", () => {
+    vi.useFakeTimers();
+    for (let i = 0; i < 20; i++) {
+      onRequestError(refused(), request, context("/throttle/a"));
+    }
+    expect(captureRequestError).toHaveBeenCalledTimes(1);
+    expect(scope.setTags).toHaveBeenCalledWith({ errorCode: "ECONNREFUSED" });
+
+    onRequestError(refused(), request, context("/throttle/b"));
+    vi.advanceTimersByTime(60_000);
+    onRequestError(refused(), request, context("/throttle/a"));
+    expect(captureRequestError).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  it("does not let one bug of a page hide another", () => {
+    const at = (line: number) =>
+      Object.assign(new TypeError("x"), {
+        stack: `TypeError: x\n    at render (/app/page.js:${line}:2)`,
+      });
+    onRequestError(at(1), request, context("/throttle/c"));
+    onRequestError(at(2), request, context("/throttle/c"));
+    expect(captureRequestError).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("two reads of one page that fail in the same library", () => {
+  // The stack of a refused connection, as Prisma 7 throws it.
+  const failedRead = (caller: string) =>
+    Object.assign(new Error("x"), {
+      name: "PrismaClientKnownRequestError",
+      code: "ECONNREFUSED",
+      stack: [
+        "Error: x",
+        "    at vn.handleRequestError (/app/node_modules/@prisma/client/runtime/client.js:65:8640)",
+        "    at vn.handleAndLogRequestError (/app/node_modules/@prisma/client/runtime/client.js:65:7929)",
+        "    at vn.request (/app/node_modules/@prisma/client/runtime/client.js:65:7636)",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async a (/app/node_modules/@prisma/client/runtime/client.js:99:6921)",
+        `    at async ${caller} (/app/.next/server/chunks/ssr/${caller}.js:1:1968)`,
+      ].join("\n"),
+    });
+
+  it("are two events", () => {
+    const request = { path: "/dashboard", method: "GET", headers: {} };
+    const context = {
+      routerKind: "App Router",
+      routePath: "/throttle/reads",
+      routeType: "render",
+    };
+    for (let i = 0; i < 3; i++) {
+      onRequestError(failedRead("getTypes"), request, context);
+      onRequestError(failedRead("getItems"), request, context);
+    }
+    expect(captureRequestError).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("an error that no code of ours reported", () => {
+  it("is sent once a minute, scrubbed, in the browser and on the server", () => {
+    const { beforeSend } = sentryBaseOptions(DSN);
+    const rejection = new Error("quoted alice@example.com");
+    const send = (tags?: Record<string, string>) =>
+      beforeSend?.(
+        { type: undefined, message: "quoted alice@example.com", tags },
+        { originalException: rejection },
+      );
+
+    expect(send()).toMatchObject({ message: undefined });
+    expect(send()).toBeNull();
+    // Ours were counted when they were captured.
+    expect(send({ [SAFE_MESSAGE_TAG]: "1" })).not.toBeNull();
+    expect(send({ [SAFE_MESSAGE_TAG]: "1" })).not.toBeNull();
   });
 });
 

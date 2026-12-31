@@ -1,4 +1,8 @@
-import { httpIntegration, init } from "@sentry/nextjs";
+import {
+  httpIntegration,
+  init,
+  onUnhandledRejectionIntegration,
+} from "@sentry/nextjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sentryBaseOptions } from "@/lib/observability/sentry";
 import { initSentryServer } from "@/lib/observability/sentry-server";
@@ -6,6 +10,10 @@ import { initSentryServer } from "@/lib/observability/sentry-server";
 vi.mock("@sentry/nextjs", () => ({
   init: vi.fn(),
   httpIntegration: vi.fn((options: object) => ({ name: "Http", options })),
+  onUnhandledRejectionIntegration: vi.fn((options: object) => ({
+    name: "OnUnhandledRejection",
+    options,
+  })),
 }));
 
 // The base options are tested with lib/observability/sentry.ts; here they are a marker.
@@ -70,7 +78,7 @@ describe("initSentryServer", () => {
     }
   });
 
-  it("drops the integrations that count requests as sessions", () => {
+  it("drops what counts requests as sessions, and the dedupe that forgets nothing", () => {
     const names = integrationsOf([
       { name: "Dedupe" },
       { name: "Http" },
@@ -78,9 +86,8 @@ describe("initSentryServer", () => {
       { name: "LinkedErrors" },
     ]).map(({ name }) => name);
 
-    // `Http` comes back once, as the replacement that has sessions off.
-    expect(names).toEqual(["Dedupe", "LinkedErrors", "Http"]);
-    expect(names).not.toContain("ProcessSession");
+    // Two come back as our replacements: no sessions, and nothing printed.
+    expect(names).toEqual(["LinkedErrors", "Http", "OnUnhandledRejection"]);
   });
 
   it("replaces Http by one with no sessions and no incoming-request spans", () => {
@@ -89,6 +96,14 @@ describe("initSentryServer", () => {
     expect(httpIntegration).toHaveBeenCalledExactlyOnceWith({
       disableIncomingRequestSpans: true,
       sessions: false,
+    });
+  });
+
+  it("lets the SDK print nothing of a rejected promise", () => {
+    integrationsOf([{ name: "OnUnhandledRejection" }]);
+
+    expect(onUnhandledRejectionIntegration).toHaveBeenCalledExactlyOnceWith({
+      mode: "none",
     });
   });
 });

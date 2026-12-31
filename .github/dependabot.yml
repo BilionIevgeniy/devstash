@@ -7,16 +7,23 @@ updates:
     schedule:
       interval: weekly
     # A dependency joins the first group it matches, so the groups of packages
-    # that must keep one version come first, for majors too:
-    # @vitest/browser-playwright peers vitest at exactly its own version, the
+    # that must keep one version come first, for majors too: the
     # Storybook packages peer storybook at theirs, and `playwright` stays the
     # version of @playwright/test, so the story tests and e2e launch the same
-    # Chromium.
+    # Chromium. react-dom peers react, eslint-config-next follows next, and the
+    # Prisma and Tailwind packages come in one version each.
     groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: [major]
+      next:
+        patterns: ["next", "eslint-config-next"]
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
       storybook:
         patterns: ["storybook", "@storybook/*"]
-      vitest:
-        patterns: ["vitest", "@vitest/*"]
       playwright:
         patterns: ["playwright", "@playwright/test"]
       minor-and-patch:
@@ -25,7 +32,14 @@ updates:
     # - @types/node follows the Node major of .nvmrc, engines and Vercel (24)
     # - eslint 10 waits for its plugins (Watch in context/todo-before-live.md)
     # - typescript waits for typescript-eslint, whose peer range ends below 6.1
+    # - vitest and @vitest/* move together, by hand ("Dependency updates" in
+    #   context/ai-interaction.md). Dependabot moves the packages of a group one
+    #   by one, and `npm install vitest@<new> --force` beside the old
+    #   @vitest/browser-playwright, which peers it exactly, never ends (npm
+    #   12.2.0): the whole weekly run was cancelled from 2026-11-24 on
     ignore:
+      - dependency-name: vitest
+      - dependency-name: "@vitest/*"
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       - dependency-name: eslint

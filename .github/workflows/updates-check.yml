@@ -1,0 +1,47 @@
+# Whether Dependabot's weekly npm run (.github/dependabot.yml, on Tuesdays) came
+# to its end. GitHub cancels a run after 55 minutes and tells nobody: from
+# 2026-11-24 on it was cancelled every week, and the missing PRs looked like a
+# quiet time (ADR 0044). On Wednesdays, so a red week is one comment.
+name: updates-check
+
+on:
+  schedule:
+    - cron: "17 5 * * 3"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dependabot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # "npm_and_yarn in /." is the run over all packages; the ones "for" a
+      # package only refresh an open PR.
+      - name: Read the last weekly run
+        run: |
+          last=$(gh run list --event dynamic --status completed --limit 100 --json name,conclusion,createdAt,url --jq '[.[] | select(.name | startswith("npm_and_yarn in /."))][0]')
+          echo "$last"
+          test "$(jq -r .conclusion <<< "$last")" = success
+          # Not older than nine days: a schedule that stopped is silent too.
+          test "$(jq -r '.createdAt | fromdate' <<< "$last")" -gt "$(( $(date +%s) - 9 * 86400 ))"
+      - name: Tell the owner
+        if: ${{ failure() }}
+        env:
+          OWNER: ${{ github.repository_owner }}
+          TITLE: Dependabot does not finish
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="@$OWNER: the last weekly npm run of Dependabot was cancelled, failed or is missing, so no update comes: $RUN_URL
+
+          The log of that run (Actions, the workflow \"npm_and_yarn in /.\") names the package it stopped at. context/ai-interaction.md, \"Dependency updates (Dependabot)\", says what to do."
+          number=$(gh issue list --state open --limit 100 --json number,title,author --jq "map(select(.title == env.TITLE and .author.is_bot)) | .[0].number // empty") || number=""
+          if [ -z "$number" ] || ! gh issue comment "$number" --body "$body"; then
+            gh issue create --title "$TITLE" --assignee "$OWNER" --body "$body"
+          fi

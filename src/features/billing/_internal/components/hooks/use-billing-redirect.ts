@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import type { ActionResult } from "@/lib/errors/action-result";
+import { toastThrown } from "@/components/common/toast-thrown";
 
 // A successful redirect to Stripe arrives as a rejection and the page then
 // navigates away, so the error must go on and isPending holds until unload.
@@ -18,7 +19,7 @@ export function useBillingRedirect() {
         if (!result.success) toast.error(errorText(result));
       } catch (error) {
         unstable_rethrow(error);
-        toast.error(errorText("billingUnreachable"));
+        toastThrown(error, "billingUnreachable", errorText);
       }
     });
   }

@@ -16,7 +16,10 @@ const { createItem, toast, rethrow } = vi.hoisted(() => ({
   rethrow: vi.fn(),
 }));
 vi.mock("@/features/items/actions/item", () => ({ createItem }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  unstable_rethrow: rethrow,
+}));
 vi.mock("sonner", () => ({ toast }));
 // The real fields pull in the editors. The probe keeps only the title, which
 // is all a snippet needs to be sent, and an accepted AI summary, which hands

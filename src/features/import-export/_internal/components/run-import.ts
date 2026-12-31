@@ -21,6 +21,7 @@ import type { ImportSummary } from "@/features/import-export/types";
 import type { ErrorRef } from "@/i18n/error-codes";
 import { fail, type ActionResult } from "@/lib/errors/action-result";
 import { isNavigationError } from "@/lib/errors/navigation-error";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 const LIMITS = {
   maxRecords: IMPORT_BATCH_MAX_RECORDS,
@@ -56,7 +57,7 @@ async function send<T>(
     return await action(batch);
   } catch (error) {
     if (isNavigationError(error)) return null;
-    return fail("importConnectionLost");
+    return fail(thrownCode(error, "importConnectionLost"));
   }
 }
 

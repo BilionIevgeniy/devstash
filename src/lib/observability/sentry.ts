@@ -1,4 +1,6 @@
 import {
+  type ErrorEvent,
+  type EventHint,
   type getDefaultIntegrations,
   captureException,
   captureMessage,
@@ -7,7 +9,12 @@ import {
   init,
   withScope,
 } from "@sentry/nextjs";
-import { errorDigest, safeError } from "@/lib/errors/error-summary";
+import {
+  errorDigest,
+  errorSummary,
+  safeError,
+} from "@/lib/errors/error-summary";
+import { shouldReport } from "@/lib/observability/report-throttle";
 import { allowedSentryDsn } from "@/lib/observability/sentry-dsn";
 import {
   SAFE_MESSAGE_TAG,
@@ -56,6 +63,17 @@ const EXTENSION_URLS = [
   /^safari(-web)?-extension:\/\//i,
 ];
 
+// What our own capture functions report is throttled before it gets here. A
+// promise that rejects with nobody listening, and an uncaught error of the
+// browser, go to the SDK directly, so they are counted here.
+function throttledScrub(event: ErrorEvent, hint: EventHint): ErrorEvent | null {
+  const isOurs = event.tags?.[SAFE_MESSAGE_TAG] === "1";
+  if (!isOurs && !shouldReport("Outside our code", hint.originalException)) {
+    return null;
+  }
+  return scrubEvent(event);
+}
+
 // What the server and the browser have in common. lib/observability/sentry-server.ts adds the
 // part that only exists on the server.
 export function sentryBaseOptions(dsn: string | undefined): InitOptions {
@@ -90,7 +108,7 @@ export function sentryBaseOptions(dsn: string | undefined): InitOptions {
       stackFrameVariables: false,
       frameContextLines: 0,
     },
-    beforeSend: scrubEvent,
+    beforeSend: throttledScrub,
   };
 }
 
@@ -110,6 +128,16 @@ export interface CaptureContext {
   ids?: Record<string, string>;
 }
 
+// What tells a refused connection from a broken unique key: the class alone is
+// the same for every Prisma error, and the stand-in has no message.
+function codeTags(error: unknown): Record<string, string> {
+  const { code, status } = errorSummary(error);
+  return {
+    ...(code !== undefined && { errorCode: code }),
+    ...(status !== undefined && { errorStatus: String(status) }),
+  };
+}
+
 // Reports a caught error with a message the calling code wrote. The error
 // itself gives only its class name and its frames (`safeError`).
 export function captureSafeError(
@@ -119,7 +147,7 @@ export function captureSafeError(
 ): void {
   withScope((scope) => {
     scope.setTag(SAFE_MESSAGE_TAG, "1");
-    scope.setTags(ids);
+    scope.setTags({ ...ids, ...codeTags(error) });
     if (userId) scope.setUser({ id: userId });
     if (error === undefined) captureMessage(message, "error");
     else captureException(safeError(error, message));
@@ -129,21 +157,22 @@ export function captureSafeError(
 // `onRequestError` of Next.js: an error nobody caught, in a Server Component,
 // a Route Handler or a Server Action. The SDK flushes this one itself. It gets
 // the path without its query string and no headers, and the digest as a tag, so
-// the reference an error page shows finds the event.
+// the reference an error page shows finds the event. The same failure goes once a
+// minute, as a caught one: the reference of a later one is in the log alone.
 export function onRequestError(
   error: unknown,
   request: RequestInfo,
   context: ErrorContext,
 ): void {
+  const message = `Unhandled error in ${context.routeType} of ${context.routePath}`;
+  if (!shouldReport(message, error)) return;
   const digest = errorDigest(error);
   withScope((scope) => {
     scope.setTag(SAFE_MESSAGE_TAG, "1");
+    scope.setTags(codeTags(error));
     if (digest) scope.setTag("digest", digest);
     captureRequestError(
-      safeError(
-        error,
-        `Unhandled error in ${context.routeType} of ${context.routePath}`,
-      ),
+      safeError(error, message),
       { path: stripQuery(request.path), method: request.method, headers: {} },
       context,
     );

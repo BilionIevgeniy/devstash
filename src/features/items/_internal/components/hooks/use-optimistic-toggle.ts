@@ -6,6 +6,7 @@ import type { ToggleOptions } from "@/features/items/components/hooks/use-item-d
 import type { PlainErrorCode } from "@/i18n/error-codes";
 import type { ActionResult } from "@/lib/errors/action-result";
 import { isNavigationError } from "@/lib/errors/navigation-error";
+import { toastThrown } from "@/components/common/toast-thrown";
 
 const NO_OVERRIDES: ReadonlyMap<string, boolean> = new Map();
 
@@ -64,7 +65,7 @@ export function useOptimisticToggle(
         notify(id, value, options, () => toggle(id, !value));
       } catch (error) {
         if (isNavigationError(error)) return;
-        toast.error(errorText(failCode));
+        toastThrown(error, failCode, errorText);
       }
     });
   }
