@@ -7,7 +7,6 @@ import {
 import {
   EXPLAIN_CODE_MAX,
   EXPLAIN_TITLE_MAX,
-  truncateForModel,
 } from "@/features/ai/domain/input";
 import { EXPLAIN_SETTINGS } from "@/features/ai/domain/model";
 import type { ExplainInput } from "@/features/ai/schemas";
@@ -16,6 +15,7 @@ import {
   type TextStreamStart,
 } from "@/features/ai/services/text-stream";
 import { languageLabel } from "@/features/editor/domain/code-language";
+import { truncateText } from "@/lib/utils";
 
 // The explanation of the code the caller passes: this feature never reads items.
 export function startExplanation(
@@ -31,9 +31,9 @@ export function startExplanation(
       settings: EXPLAIN_SETTINGS,
       instructions: EXPLAIN_INSTRUCTIONS,
       input: explainInput(
-        truncateForModel(input.title, EXPLAIN_TITLE_MAX),
+        truncateText(input.title, EXPLAIN_TITLE_MAX),
         input.language ? languageLabel(input.language) : null,
-        truncateForModel(input.code, EXPLAIN_CODE_MAX),
+        truncateText(input.code, EXPLAIN_CODE_MAX),
       ),
     },
     clientSignal,

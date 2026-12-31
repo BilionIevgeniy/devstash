@@ -15,6 +15,18 @@ export function firstCharacter(text: string): string {
   return first;
 }
 
+function isHighSurrogate(code: number): boolean {
+  return code >= 0xd800 && code <= 0xdbff;
+}
+
+// Cuts to at most `max` UTF-16 units, the unit of a schema's `.max()`, without
+// splitting an emoji or another character outside the basic plane in half.
+export function truncateText(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const end = isHighSurrogate(text.charCodeAt(max - 1)) ? max - 1 : max;
+  return text.slice(0, end);
+}
+
 export function getInitials(name: string): string {
   return name
     .split(" ")

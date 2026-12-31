@@ -13,6 +13,7 @@ import {
 import { SEARCH_TEXT_MAX } from "@/features/search/domain/limits";
 import { uniqueById } from "@/features/items/domain/list/list-rows";
 import { toSearchMatch } from "@/features/items/domain/search-text";
+import { truncateText } from "@/lib/utils";
 import type { PaletteResults } from "@/features/search/types";
 
 /** A pause in typing this long sends the request. */
@@ -89,13 +90,8 @@ function replaceRequest(
 export function usePaletteSearch(text: string): PaletteSearch {
   // A text that can match nothing ("r", "!!") is sent nowhere: the recent list
   // stays, as for an empty text.
-  // A pasted text longer than the route takes is searched by its start, without
-  // the half of a character the cut may leave.
-  const start = text
-    .trim()
-    .slice(0, SEARCH_TEXT_MAX)
-    .replace(/[\uD800-\uDBFF]$/, "")
-    .trimEnd();
+  // A pasted text longer than the route takes is searched by its start.
+  const start = truncateText(text.trim(), SEARCH_TEXT_MAX).trimEnd();
   const query = toSearchMatch(start) === null ? "" : start;
   const [recent, setRecent] = useState<SearchOutcome | null>(null);
   const [search, setSearch] = useState<SettledSearch | null>(null);

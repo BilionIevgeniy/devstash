@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { compareNames, getInitials } from "@/lib/utils";
+import {
+  compareNames,
+  firstCharacter,
+  getInitials,
+  truncateText,
+} from "@/lib/utils";
 
 describe("getInitials", () => {
   it("takes the first letter of the first two words, uppercased", () => {
@@ -39,5 +44,49 @@ describe("compareNames", () => {
 
   it("takes names that differ only in case as equal", () => {
     expect(compareNames("snippet", "Snippet")).toBe(0);
+  });
+});
+
+describe("truncateText", () => {
+  it("keeps a text at the limit as it is", () => {
+    expect(truncateText("abcde", 5)).toBe("abcde");
+  });
+
+  it("cuts a text past the limit", () => {
+    expect(truncateText("abcdef", 5)).toBe("abcde");
+  });
+
+  it("does not split a character outside the basic plane", () => {
+    // "😀" is two UTF-16 units; the limit falls between them.
+    expect(truncateText("abcd😀", 5)).toBe("abcd");
+  });
+});
+
+describe("truncateText at its edges", () => {
+  it("leaves a text of exactly the limit alone", () => {
+    expect(truncateText("abcd", 4)).toBe("abcd");
+    expect(truncateText("abcde", 4)).toBe("abcd");
+  });
+
+  it.each(["\ud800\udc00", "\udbff\udfff"])(
+    "does not cut the pair %j in half",
+    (pair) => {
+      expect(truncateText(`ab${pair}`, 3)).toBe("ab");
+    },
+  );
+
+  it.each(["\ud7ff", "\udc00"])(
+    "cuts after %j, which opens no pair",
+    (char) => {
+      expect(truncateText(`ab${char}c`, 3)).toBe(`ab${char}`);
+    },
+  );
+});
+
+describe("firstCharacter", () => {
+  it("is a whole character, or nothing", () => {
+    expect(firstCharacter("ada@devstash.io")).toBe("a");
+    expect(firstCharacter("😀@devstash.io")).toBe("😀");
+    expect(firstCharacter("")).toBe("");
   });
 });

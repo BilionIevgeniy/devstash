@@ -3,7 +3,6 @@ import "server-only";
 import {
   PROMPT_OPTIMIZE_CONTENT_MAX,
   PROMPT_OPTIMIZE_TITLE_MAX,
-  truncateForModel,
 } from "@/features/ai/domain/input";
 import { PROMPT_OPTIMIZE_SETTINGS } from "@/features/ai/domain/model";
 import {
@@ -15,6 +14,7 @@ import {
   startTextStream,
   type TextStreamStart,
 } from "@/features/ai/services/text-stream";
+import { truncateText } from "@/lib/utils";
 
 // The improved version of the prompt the caller passes. Nothing is written:
 // accepting it is a save of `items`, after the user has read it.
@@ -31,8 +31,8 @@ export function startPromptOptimization(
       settings: PROMPT_OPTIMIZE_SETTINGS,
       instructions: PROMPT_OPTIMIZE_INSTRUCTIONS,
       input: promptOptimizeInput(
-        truncateForModel(input.title, PROMPT_OPTIMIZE_TITLE_MAX),
-        truncateForModel(input.prompt, PROMPT_OPTIMIZE_CONTENT_MAX),
+        truncateText(input.title, PROMPT_OPTIMIZE_TITLE_MAX),
+        truncateText(input.prompt, PROMPT_OPTIMIZE_CONTENT_MAX),
       ),
     },
     clientSignal,

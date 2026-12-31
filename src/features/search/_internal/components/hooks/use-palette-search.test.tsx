@@ -123,6 +123,13 @@ describe("usePaletteSearch", () => {
     expect(sent.startsWith("word word")).toBe(true);
   });
 
+  it("does not send half of an emoji that stands at the limit", async () => {
+    renderSearch(`${"x".repeat(99)}😀 and more`);
+    await pause();
+
+    expect(fetchSearchResults.mock.lastCall?.[0]).toBe("x".repeat(99));
+  });
+
   it("sends one request per pause in typing", async () => {
     const { rerender } = renderSearch();
     for (const value of ["r", "re", "rea", "reac", "react"]) {

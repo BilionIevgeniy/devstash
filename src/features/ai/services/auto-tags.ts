@@ -6,7 +6,6 @@ import {
   AUTO_TAG_CONTENT_MAX,
   AUTO_TAG_TITLE_MAX,
   itemInput,
-  truncateForModel,
 } from "@/features/ai/domain/input";
 import { AI_MODEL, AUTO_TAG_SETTINGS } from "@/features/ai/domain/model";
 import {
@@ -16,6 +15,7 @@ import {
 import { tagSuggestionsSchema, type AiItemInput } from "@/features/ai/schemas";
 import { ok, type OperationResult } from "@/lib/errors/action-result";
 import { generateStructured } from "@/lib/vendors/openai";
+import { truncateText } from "@/lib/utils";
 
 export type SuggestTagsResult = OperationResult<string[]>;
 
@@ -35,8 +35,8 @@ export async function suggestTags(
       ...AUTO_TAG_SETTINGS,
       instructions: AUTO_TAG_INSTRUCTIONS,
       input: itemInput(
-        truncateForModel(title, AUTO_TAG_TITLE_MAX),
-        truncateForModel(content, AUTO_TAG_CONTENT_MAX),
+        truncateText(title, AUTO_TAG_TITLE_MAX),
+        truncateText(content, AUTO_TAG_CONTENT_MAX),
       ),
       schema: tagSuggestionsSchema,
       schemaName: "tag_suggestions",
