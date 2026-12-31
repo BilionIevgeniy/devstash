@@ -17,6 +17,7 @@ import {
   sendEmails,
 } from "@/features/billing/_internal/services/declaration-steps";
 import { sendDigest } from "@/features/billing/_internal/services/declaration-digest";
+import { followUpWithdrawals } from "@/features/billing/_internal/services/open-withdrawals";
 import {
   claimDeclaration,
   deleteDeclaration,
@@ -31,6 +32,10 @@ import {
   isForDigest,
   type DeclarationKind,
 } from "@/features/billing/domain/declaration";
+import {
+  isFollowed,
+  refundDeadline,
+} from "@/features/billing/domain/open-withdrawal";
 import {
   checkDeclarationLimit,
   checkOwnDeclarationLimit,
@@ -98,7 +103,18 @@ export async function declareForOwnContract(
   return ok({ declaredAt: now.toISOString() });
 }
 
-/** True when nothing is left to do: the row is deleted, or kept for the digest. */
+// The operator has it: from here only the daily job looks at the row, and only
+// when it is a withdrawal to follow (ADR 0043). `handedOverAt` keeps every worker
+// away, also one of a deployment that does not know `settleBy`, which would
+// delete the row after a rollback.
+function giveToOperator(row: DeclarationRow): Promise<DeclarationRow> {
+  return recordStep(row, {
+    handedOverAt: new Date(),
+    ...(isFollowed(row) ? { settleBy: refundDeadline(row.declaredAt) } : {}),
+  });
+}
+
+/** True when nothing is left to do here: the row is deleted, or waits. */
 async function runSteps(
   row: DeclarationRow,
   request: StripeRequestOptions,
@@ -107,6 +123,8 @@ async function runSteps(
   if (!(await sendEmails(ended))) return false;
   if (isForDigest(ended)) {
     await recordStep(ended, { forDigest: true });
+  } else if (isFollowed(ended)) {
+    await giveToOperator(ended);
   } else {
     await deleteDeclaration(row);
   }
@@ -135,7 +153,7 @@ async function handOver(claimed: DeclarationRow): Promise<DeclarationOutcome> {
     });
     return "failed";
   }
-  await recordStep(claimed, { handedOverAt: new Date() });
+  await giveToOperator(row);
   return "handedOver";
 }
 
@@ -162,9 +180,10 @@ async function work(
 }
 
 // Works on one stored declaration: after the answer (the action's after()),
-// before it for a holder signed in, and in the daily job. Safe to call twice: only the worker that claims the row goes
-// on, and it goes on from the steps the row records. A failed row keeps its
-// lease, so a second delivery of the cron does not use up the next attempt.
+// before it for a holder signed in, and in the daily job. Safe to call twice:
+// only the worker that claims the row goes on, and it goes on from the steps the
+// row records. A failed row keeps its lease, so a second delivery of the cron
+// does not use up the next attempt.
 export async function processCancellationDeclaration(
   id: string,
   now: Date,
@@ -189,8 +208,9 @@ export async function processCancellationDeclaration(
 }
 
 // The daily job (app/api/cron/daily, ADR 0040): deletes what the operator got
-// long ago, sends the digest, then finishes the declarations a lost instance or a failure left
-// open.
+// long ago, sends the digest, finishes the declarations a lost instance or a
+// failure left open, and last, with the time that is left, follows the open
+// withdrawals (ADR 0043).
 export async function finishDeclarations({
   now,
   deadline,
@@ -217,5 +237,10 @@ export async function finishDeclarations({
     );
     counts[outcome] += 1;
   }
-  return { counts, stoppedEarly: counts.left > 0 };
+  const followed = await followUpWithdrawals({
+    now,
+    deadline,
+    request: CRON_REQUEST,
+  });
+  return { counts: { ...counts, ...followed }, stoppedEarly: counts.left > 0 };
 }

@@ -57,6 +57,7 @@
     "name": "Name: {name}",
     "nameOnRecord": "Den angegebenen Namen haben wir gespeichert. Er stimmt nicht mit dem Namen des Kontos überein und steht deshalb nicht in dieser E-Mail.",
     "noRenewal": "Dein Abonnement verlängert sich nicht mehr.",
+    "unchanged": "Weil das Formular ohne Anmeldung ausgefüllt wurde, fragen wir dich zuerst unter dieser Adresse. Bis dahin ändert sich an deinem Abonnement nichts.",
     "next": "Ist der Widerruf rechtzeitig, beenden wir den Vertrag und erstatten deine Zahlung spätestens vierzehn Tage nach diesem Eingang, abzüglich eines Anteils, den du für die genutzte Zeit schuldest. Sonst melden wir uns.",
     "notYou": "Wenn du das nicht warst, schreib bitte bald an {email}.",
     "resume": "Dein Abonnement kannst du unter „Abrechnung verwalten“ in den Einstellungen fortsetzen, bis es endet."

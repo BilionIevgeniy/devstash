@@ -7,7 +7,7 @@ import {
 } from "@/features/billing/_internal/queries";
 import { notifyOperator } from "@/features/billing/_internal/services/contract-end";
 import { deleteDigested } from "@/features/billing/_internal/services/declaration-store";
-import { refundDeadline } from "@/features/billing/domain/declaration";
+import { refundDeadline } from "@/features/billing/domain/open-withdrawal";
 
 // One declaration as JSON on one line: every field keeps its name and its
 // quotes, so a stranger's text cannot look like another field.

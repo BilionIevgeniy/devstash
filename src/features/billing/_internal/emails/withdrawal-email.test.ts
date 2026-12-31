@@ -6,7 +6,7 @@ const RECORD = {
   locale: "en" as const,
   name: "Ada Lovelace",
   declaredAt: new Date("2026-12-31T09:00:00Z"),
-  stopsRenewal: true,
+  renewal: "stopped" as const,
 };
 
 describe("buildWithdrawalEmail", () => {
@@ -24,11 +24,17 @@ describe("buildWithdrawalEmail", () => {
     const { text } = buildWithdrawalEmail({
       ...RECORD,
       name: null,
-      stopsRenewal: false,
+      renewal: "none",
     });
     expect(text).toContain("on record");
     expect(text).not.toContain("will not renew");
     expect(text).not.toContain("resume");
+  });
+
+  it("says that nothing changes yet when nobody was signed in", () => {
+    const { text } = buildWithdrawalEmail({ ...RECORD, renewal: "unchanged" });
+    expect(text).toContain("nothing changes in your subscription");
+    expect(text).not.toMatch(/will not renew|resume/);
   });
 
   it("is written in German for a German request", () => {

@@ -21,12 +21,13 @@ import {
   declarationKind,
   isForDigest,
   isReceiptLimited,
+  mayEndContract,
   nameForHolder,
   needsConfirmation,
   needsOperatorNotice,
-  refundDeadline,
   type DeclarationKind,
 } from "@/features/billing/domain/declaration";
+import { refundDeadline } from "@/features/billing/domain/open-withdrawal";
 import { isReceiptAllowed } from "@/features/billing/services/cancellation-limits";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
 import type { BuiltEmail } from "@/lib/html";
@@ -47,16 +48,22 @@ export async function endContract(
   if (step === "none") return recordStep(row, { userId, effect: "none" });
   if (step === "cancelled") return recordCancelled(row, row.periodEnd);
 
+  // The ids are kept with the row: the contract goes with the account, and an
+  // open withdrawal is followed by them (ADR 0043).
+  const customerId = contract?.stripeCustomerId ?? null;
+  const subscriptionId = contract?.stripeSubscriptionId ?? null;
   const periodEnd = contract?.currentPeriodEnd ?? null;
+  const named = { userId, customerId, subscriptionId, periodEnd };
   if (step === "already") {
-    return recordStep(row, { userId, effect: "already", periodEnd });
+    return recordStep(row, { ...named, effect: "already" });
   }
-  const customerId = contract?.stripeCustomerId;
-  const subscriptionId = contract?.stripeSubscriptionId;
   if (!customerId || !subscriptionId) {
     return recordStep(row, { userId, effect: "none" });
   }
-  const marked = await recordStep(row, { userId, subscriptionId, periodEnd });
+  if (!mayEndContract(row)) {
+    return recordStep(row, { ...named, effect: "untouched" });
+  }
+  const marked = await recordStep(row, named);
   return recordCancelled(
     marked,
     await endWithTerm(
@@ -64,6 +71,11 @@ export async function endContract(
       request,
     ),
   );
+}
+
+function renewalAfter(effect: string | null): "stopped" | "unchanged" | "none" {
+  if (effect === "none") return "none";
+  return effect === "untouched" ? "unchanged" : "stopped";
 }
 
 // The email to the holder. From the open form it repeats none of the visitor's
@@ -77,8 +89,8 @@ function holderEmail(
   const name = nameForHolder(row, accountName);
   const { declaredAt, periodEnd } = row;
   if (kind === "withdrawal") {
-    const stopsRenewal = row.effect !== "none";
-    return buildWithdrawalEmail({ locale, name, declaredAt, stopsRenewal });
+    const renewal = renewalAfter(row.effect);
+    return buildWithdrawalEmail({ locale, name, declaredAt, renewal });
   }
   return buildCancellationEmail({
     locale,
@@ -128,6 +140,7 @@ export async function operatorFacts(
     email: row.email,
     reason: row.reason,
     contract: row.effect,
+    renewsAt: row.effect === "untouched" ? row.periodEnd?.toISOString() : null,
     acknowledged: row.receiptSkippedAt
       ? "no, too many for this address today: do it by hand"
       : null,
@@ -136,7 +149,7 @@ export async function operatorFacts(
         ? refundDeadline(row.declaredAt).toISOString()
         : null,
     userId: row.userId,
-    customerId: contract?.stripeCustomerId,
+    customerId: row.customerId ?? contract?.stripeCustomerId,
     subscriptionId: row.subscriptionId ?? contract?.stripeSubscriptionId,
     orderedAt: contract?.withdrawalWaiverAt?.toISOString(),
     termsVersion: contract?.termsVersion,

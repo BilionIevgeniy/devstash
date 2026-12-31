@@ -6,8 +6,8 @@ import {
   isReceiptLimited,
   nameForHolder,
   needsConfirmation,
+  mayEndContract,
   needsOperatorNotice,
-  refundDeadline,
   type ContractSnapshot,
 } from "@/features/billing/domain/declaration";
 
@@ -180,8 +180,8 @@ it("refuses a kind it does not know", () => {
   expect(() => declarationKind("later")).toThrow("unknown kind");
 });
 
-it("gives the operator fourteen days for the refund", () => {
-  expect(refundDeadline(DECLARED_AT)).toEqual(
-    new Date("2027-01-08T10:00:00.000Z"),
-  );
+it("lets only the holder, signed in, change a contract by a withdrawal", () => {
+  expect(mayEndContract({ kind: "withdrawal", signedIn: false })).toBe(false);
+  expect(mayEndContract({ kind: "withdrawal", signedIn: true })).toBe(true);
+  expect(mayEndContract({ kind: "ordinary", signedIn: false })).toBe(true);
 });
