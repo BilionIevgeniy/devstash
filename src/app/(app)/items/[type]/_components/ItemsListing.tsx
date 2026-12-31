@@ -1,5 +1,8 @@
 import { FilteredEmpty } from "@/app/(app)/items/[type]/_components/FilteredEmpty";
-import { typeLabel } from "@/features/item-types/domain/item-type";
+import {
+  isSystemTypeName,
+  typeLabel,
+} from "@/features/item-types/domain/item-type";
 import { getTranslations } from "next-intl/server";
 import type { ItemTypeInfo } from "@/features/item-types/types";
 import { FileList } from "@/features/items/components/lists/FileList";
@@ -38,9 +41,11 @@ export async function ItemsListing({
   }
 
   const typeName = await getTranslations("itemTypes");
-  const emptyMessage = t("empty", {
-    type: typeLabel(typeName, type.name, "other"),
-  });
+  // The user's own name of a type has no plural we could know ("Noch keine
+  // Rezept."), so its sentence leaves the name as it is.
+  const emptyMessage = isSystemTypeName(type.name)
+    ? t("empty", { type: typeLabel(typeName, type.name, "other") })
+    : t("emptyCustom", { type: type.name });
   const read = [
     userId,
     type.id,

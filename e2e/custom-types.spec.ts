@@ -40,6 +40,8 @@ test("a custom type keeps its URLs through a rename", async ({ page }) => {
   await page.getByRole("link", { name, exact: true }).click();
   await expect(page).toHaveURL(`/items/${slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  // The user's own name has no plural we could know.
+  await expect(page.getByText(`Nothing in “${name}” yet.`)).toBeVisible();
 
   const title = uniqueTitle("Pancakes");
   const newItem = await openTypeDialog(page, `New ${name}`, `New ${name}`);

@@ -43,6 +43,7 @@
   },
   "items": {
     "empty": "No {type} yet.",
+    "emptyCustom": "Nothing in “{type}” yet.",
     "filteredEmpty": "No items match these filters.",
     "clearFilters": "Clear filters",
     "sort": "Sort items",
