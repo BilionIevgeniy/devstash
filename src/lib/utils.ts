@@ -6,12 +6,22 @@ export function compareNames(a: string, b: string): number {
   return a.localeCompare(b, "en", { sensitivity: "base" });
 }
 
+// The first character of a text, whole: `text[0]` of an emoji is half of it,
+// which the server writes as U+FFFD and the browser does not, so hydration
+// fails. By code point, not by grapheme: Intl.Segmenter follows the Unicode
+// version of the runtime, and Node and the browser may differ.
+export function firstCharacter(text: string): string {
+  const [first = ""] = text;
+  return first;
+}
+
 export function getInitials(name: string): string {
   return name
     .split(" ")
-    .map((part) => part[0])
-    .join("")
+    .map(firstCharacter)
+    .filter(Boolean)
     .slice(0, 2)
+    .join("")
     .toUpperCase();
 }
 

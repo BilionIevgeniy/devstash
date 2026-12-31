@@ -13,6 +13,18 @@ describe("getInitials", () => {
   it("returns one letter for a single word", () => {
     expect(getInitials("Ada")).toBe("A");
   });
+
+  it("never cuts a character in half", () => {
+    expect(getInitials("😀 Max")).toBe("😀M");
+    expect(getInitials("Ada 🚀")).toBe("A🚀");
+    expect(getInitials("😀 😀")).toBe("😀😀");
+    expect(getInitials("𝒜da").isWellFormed()).toBe(true);
+  });
+
+  it("skips the empty parts of doubled blanks", () => {
+    expect(getInitials("Ada  Lovelace")).toBe("AL");
+    expect(getInitials("")).toBe("");
+  });
 });
 
 // The order of the custom types, the /pinned groups and the favorite collections.
