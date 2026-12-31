@@ -16,16 +16,22 @@ function lastReported(): Map<string, number> {
   return (globalStore[STORE] ??= new Map());
 }
 
-// The first frames of an error of Prisma or pg are the library's own, the same
-// for every query; the caller comes after them.
-const KEY_FRAMES = 5;
+// The first frames of an error of Prisma are the library's own, five of them and
+// the same for every query. Which of our reads failed stands after them.
+const FOREIGN_FRAME = /[\\/]node_modules[\\/]|\(?node:/;
+const KEY_FRAMES = 3;
 
-// The same failure: our sentence, the class and codes of the error, and where
-// it was thrown, so two bugs of one page rarely hide each other.
+function ownFrames(error: unknown): string[] {
+  const frames = errorFrames(error);
+  const own = frames.filter((frame) => !FOREIGN_FRAME.test(frame));
+  return (own.length > 0 ? own : frames).slice(0, KEY_FRAMES);
+}
+
+// The same failure: our sentence, the class and codes of the error, and where in
+// our code it was thrown in, so two bugs of one page rarely hide each other.
 function failureKey(message: string, error: unknown): string {
   const { name, code, status } = errorSummary(error);
-  const frames = errorFrames(error).slice(0, KEY_FRAMES);
-  return [message, name, code, status, ...frames].join("|");
+  return [message, name, code, status, ...ownFrames(error)].join("|");
 }
 
 export function shouldReport(message: string, error: unknown): boolean {

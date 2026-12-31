@@ -101,7 +101,9 @@ export function healthProblems(
   const problems: string[] = [];
   if (health.database !== "ok") problems.push("the database does not answer");
   if (health.rateLimit !== "ok") {
-    problems.push("the rate limiter does not answer, so nobody can sign in");
+    problems.push(
+      "the rate limiter does not answer, so nobody can sign in with a password",
+    );
   }
   if (sha && health.version !== sha) {
     problems.push(

@@ -293,6 +293,38 @@ describe("how often onRequestError reports", () => {
   });
 });
 
+describe("two reads of one page that fail in the same library", () => {
+  // The stack of a refused connection, as Prisma 7 throws it.
+  const failedRead = (caller: string) =>
+    Object.assign(new Error("x"), {
+      name: "PrismaClientKnownRequestError",
+      code: "ECONNREFUSED",
+      stack: [
+        "Error: x",
+        "    at vn.handleRequestError (/app/node_modules/@prisma/client/runtime/client.js:65:8640)",
+        "    at vn.handleAndLogRequestError (/app/node_modules/@prisma/client/runtime/client.js:65:7929)",
+        "    at vn.request (/app/node_modules/@prisma/client/runtime/client.js:65:7636)",
+        "    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "    at async a (/app/node_modules/@prisma/client/runtime/client.js:99:6921)",
+        `    at async ${caller} (/app/.next/server/chunks/ssr/${caller}.js:1:1968)`,
+      ].join("\n"),
+    });
+
+  it("are two events", () => {
+    const request = { path: "/dashboard", method: "GET", headers: {} };
+    const context = {
+      routerKind: "App Router",
+      routePath: "/throttle/reads",
+      routeType: "render",
+    };
+    for (let i = 0; i < 3; i++) {
+      onRequestError(failedRead("getTypes"), request, context);
+      onRequestError(failedRead("getItems"), request, context);
+    }
+    expect(captureRequestError).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("flushSentry", () => {
   it("waits for the queue for two seconds at most", async () => {
     await flushSentry();

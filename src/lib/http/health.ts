@@ -12,8 +12,8 @@ export interface Health {
   version: string | null;
   database: "ok" | "down";
   /**
-   * The rate limiter (Upstash and its keys): without it nobody signs in. "ok"
-   * may be a minute old.
+   * The rate limiter (Upstash and its keys): without it nobody signs in with a
+   * password. "ok" may be a minute old.
    */
   rateLimit: "ok" | "down";
   /** When the daily run last came to its end (ISO), or null when unknown. */

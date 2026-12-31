@@ -85,7 +85,7 @@ describe("healthProblems", () => {
 
   it("names a rate limiter that does not answer", () => {
     expect(healthProblems({ ...healthy, rateLimit: "down" }, {})).toEqual([
-      "the rate limiter does not answer, so nobody can sign in",
+      "the rate limiter does not answer, so nobody can sign in with a password",
     ]);
   });
 
