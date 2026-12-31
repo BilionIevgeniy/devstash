@@ -19,7 +19,7 @@ describe("isDatabaseUp", () => {
     const answer = Promise.withResolvers<unknown>();
     queryRaw.mockReturnValue(answer.promise);
 
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 11; i++) {
       const check = isDatabaseUp();
       await vi.advanceTimersByTimeAsync(5_000);
       await expect(check).resolves.toBe(false);
@@ -32,5 +32,17 @@ describe("isDatabaseUp", () => {
     queryRaw.mockResolvedValue([]);
     await expect(isDatabaseUp()).resolves.toBe(true);
     expect(queryRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives a query up that never settles, so a database that is back is seen", async () => {
+    queryRaw.mockReturnValueOnce(new Promise(() => {}));
+    const first = isDatabaseUp();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await expect(first).resolves.toBe(false);
+
+    queryRaw.mockResolvedValue([]);
+    await vi.advanceTimersByTimeAsync(55_000);
+
+    await expect(isDatabaseUp()).resolves.toBe(true);
   });
 });
