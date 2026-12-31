@@ -38,6 +38,7 @@ test("a tab from before a deploy says to reload, and keeps the text", async ({
   await expect(
     page.getByText("DevStash was updated while this page was open."),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Close toast" }).click();
   await expect(dialog.getByLabel("Title", { exact: true })).toHaveValue(title);
 
   await page.unroute("**/items/snippets");

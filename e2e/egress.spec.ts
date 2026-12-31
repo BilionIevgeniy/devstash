@@ -121,6 +121,23 @@ test("each server error is one event, without its message, and the log keeps it 
   }
 });
 
+test("a stranger's request to Auth.js is no event", async ({ request }) => {
+  const invalid = await request.get("/api/auth/callback/credentials", {
+    maxRedirects: 0,
+  });
+  expect(invalid.status()).toBeLessThan(500);
+  for (const path of ["callback/google", "signin/google", "callback"]) {
+    const response = await request.get(`/api/auth/${path}`);
+    expect(response.status(), path).toBe(404);
+  }
+  expect((await request.post("/api/auth/callback")).status()).toBe(404);
+
+  // The sentinel: once its event is in, any event before it would be too.
+  await request.get(probeUrl("route", probeSecrets()));
+  await expectOneEvent("E2eRouteProbeError");
+  expect(await ingestRequests()).toHaveLength(1);
+});
+
 test("a render error and an event handler error in the browser are one event each", async ({
   page,
 }) => {

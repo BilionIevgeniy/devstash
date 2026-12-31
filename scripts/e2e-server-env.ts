@@ -35,7 +35,7 @@ export function buildE2eServerEnv({
     // Not "production", which a pulled .env.production may carry: the legal
     // pages fail the build while they hold placeholders, and only then.
     VERCEL_ENV: "development",
-    // What /api/health names as its version (e2e/health.spec.ts).
+    // What /api/health names as its version (e2e/after-deploy.spec.ts).
     VERCEL_GIT_COMMIT_SHA: E2E_COMMIT,
     DATABASE_URL: databaseUrl,
     DIRECT_URL: databaseUrl,
