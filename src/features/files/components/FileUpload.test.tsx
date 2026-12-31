@@ -120,6 +120,28 @@ describe("FileUpload", () => {
     expect(screen.getByLabelText("Title")).toHaveFocus();
   });
 
+  it("does not cancel the retry it started when Enter is held", async () => {
+    setup();
+    act(() => zone().focus());
+    await pick(FILE);
+    act(() => FakeXhr.last().fail());
+
+    await userEvent.keyboard("{Enter>4/}");
+
+    expect(button("Cancel upload")).toHaveFocus();
+    expect(FakeXhr.last().aborted).toBe(false);
+  });
+
+  it("speaks the same refusal again for the next file", async () => {
+    setup();
+    await pick(new File(["x"], "virus.exe"));
+    const first = screen.getByRole("alert");
+    await pick(new File(["x"], "other.exe"));
+
+    expect(screen.getByRole("alert")).not.toBe(first);
+    expect(screen.getByRole("alert")).toHaveTextContent(first.textContent);
+  });
+
   it("does not open the picker for an Enter still held", async () => {
     setup();
     const open = vi.spyOn(HTMLInputElement.prototype, "click");

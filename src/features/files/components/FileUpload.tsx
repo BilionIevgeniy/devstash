@@ -86,7 +86,9 @@ function UploadStart({ kind, disabled, failure, onFile }: UploadStartProps) {
       <DropZone kind={kind} disabled={disabled} onFile={onFile} />
       {failure && (
         <div className="flex items-center gap-2 text-sm text-destructive">
-          <span role="alert" className="flex-1">
+          {/* A new element for each failure, or the same words again would
+              change nothing and nothing would be spoken. */}
+          <span key={failure.attempt} role="alert" className="flex-1">
             {errorText(failure.error)}
           </span>
           {failedFile && (

@@ -2,6 +2,7 @@ import {
   useLayoutEffect,
   useRef,
   type FocusEvent,
+  type KeyboardEvent,
   type RefObject,
 } from "react";
 
@@ -38,6 +39,11 @@ export function useUploadFocus(
     // element is still the active one. A removed element reports no blur.
     onBlur: (event: FocusEvent) => {
       if (document.activeElement !== event.target) isInsideRef.current = false;
+    },
+    // An Enter still held arrives at the control the focus moved to: held on
+    // Retry, it would cancel the attempt it has just started.
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.repeat && event.key === "Enter") event.preventDefault();
     },
   };
 }
