@@ -11,8 +11,18 @@ updates:
     # @vitest/browser-playwright peers vitest at exactly its own version, the
     # Storybook packages peer storybook at theirs, and `playwright` stays the
     # version of @playwright/test, so the story tests and e2e launch the same
-    # Chromium.
+    # Chromium. react-dom peers react, eslint-config-next follows next, and the
+    # Prisma and Tailwind packages come in one version each.
     groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: [major]
+      next:
+        patterns: ["next", "eslint-config-next"]
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
       storybook:
         patterns: ["storybook", "@storybook/*"]
       vitest:
