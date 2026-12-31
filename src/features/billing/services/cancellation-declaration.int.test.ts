@@ -9,12 +9,13 @@ import {
   insertDeclaration,
   LeaseLostError,
   recordStep,
+  type NewDeclaration,
 } from "@/features/billing/_internal/services/declaration-store";
 import { DECLARATION_LEASE_MS } from "@/features/billing/domain/declaration";
 import { getContractState } from "@/features/billing/queries";
-import type { CancellationDeclarationInput } from "@/features/billing/schemas";
 import {
-  acceptCancellationDeclaration,
+  acceptDeclaration,
+  declareForOwnContract,
   finishDeclarations,
   processCancellationDeclaration,
 } from "@/features/billing/services/cancellation-declaration";
@@ -56,10 +57,7 @@ function fakeStripe({ isEnding = false } = {}) {
   return { update };
 }
 
-function declare(
-  email: string,
-  input: Partial<CancellationDeclarationInput> = {},
-) {
+function declare(email: string, input: Partial<NewDeclaration> = {}) {
   return insertDeclaration(
     { name: "Ada", email, kind: "ordinary", ...input },
     "en",
@@ -67,6 +65,7 @@ function declare(
   );
 }
 
+const withdrawal = { kind: "withdrawal" } as const;
 const forGoodCause = { kind: "extraordinary", reason: "Moved" } as const;
 
 function daysLater(days: number): Date {
@@ -78,6 +77,7 @@ function runCron(now = new Date()) {
 }
 
 const recipients = () => vi.mocked(sendEmail).mock.calls.map(([m]) => m.to);
+const sent = () => vi.mocked(sendEmail).mock.calls.map(([mail]) => mail);
 const rows = () => prisma.cancellationDeclaration.findMany();
 
 // The mark a worker writes before it calls Stripe, its lease run out since.
@@ -106,16 +106,11 @@ beforeEach(async () => {
   vi.mocked(sendEmail).mockClear();
 });
 
-describe("acceptCancellationDeclaration", () => {
+describe("acceptDeclaration", () => {
   const input = { name: "Ada", email: "nobody@example.com", ...forGoodCause };
 
   it("stores the declaration, with or without an account", async () => {
-    const result = await acceptCancellationDeclaration(
-      input,
-      null,
-      "de",
-      DECLARED_AT,
-    );
+    const result = await acceptDeclaration(input, null, "de", DECLARED_AT);
 
     expect(result.success).toBe(true);
     expect(await rows()).toMatchObject([
@@ -130,12 +125,7 @@ describe("acceptCancellationDeclaration", () => {
       reset: DECLARED_AT.getTime() + 60_000,
     });
 
-    const result = await acceptCancellationDeclaration(
-      input,
-      null,
-      "de",
-      DECLARED_AT,
-    );
+    const result = await acceptDeclaration(input, null, "de", DECLARED_AT);
 
     expect(result.error).toBe("tooManyAttempts");
     expect(await rows()).toEqual([]);
@@ -436,5 +426,166 @@ describe("a declaration that fails", () => {
       processCancellationDeclaration(id, daysLater(1)),
     ).resolves.toBe("handedOver");
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("a withdrawal (§ 356a BGB)", () => {
+  it("signed out: stops the renewal, acknowledges it and tells the operator", async () => {
+    const { update } = fakeStripe();
+    const id = await declare(t.b.email, { ...withdrawal, name: "evil.test" });
+
+    await expect(processCancellationDeclaration(id, new Date())).resolves.toBe(
+      "finished",
+    );
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(recipients()).toEqual([t.b.email, OPERATOR.email]);
+    const [holder, operator] = sent();
+    expect(holder.subject).toContain("withdrawal");
+    expect(holder.text + holder.html).not.toContain("evil.test");
+    expect(operator.subject).toContain("refund");
+    expect(operator.text).toContain("not verified");
+    expect(operator.text).toContain("refundBy: 2027-01-08T10:00:00.000Z");
+    expect(operator.text).toContain("sub_test_pro");
+    expect(await rows()).toEqual([]);
+  });
+
+  it("is acknowledged on a contract that already ends", async () => {
+    const { update } = fakeStripe({ isEnding: true });
+    await setEnding();
+
+    await processCancellationDeclaration(
+      await declare(t.b.email, withdrawal),
+      new Date(),
+    );
+
+    expect(update).not.toHaveBeenCalled();
+    expect(recipients()).toEqual([t.b.email, OPERATOR.email]);
+  });
+
+  it("reaches the operator when it meets no account, no contract or no paid one", async () => {
+    const { update } = fakeStripe();
+    const before = await snapshotTenant(t.b.userId);
+    await prisma.subscription.create({
+      data: { userId: t.a.userId, status: "incomplete" },
+    });
+
+    for (const email of ["nobody@example.com", t.a.email]) {
+      await processCancellationDeclaration(
+        await declare(email, withdrawal),
+        new Date(),
+      );
+    }
+
+    expect(recipients()).toEqual([OPERATOR.email, t.a.email, OPERATOR.email]);
+    expect(update).not.toHaveBeenCalled();
+    expect(await snapshotTenant(t.b.userId)).toEqual(before);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("is taken, but not mailed to the holder again, when a stranger repeats it", async () => {
+    fakeStripe({ isEnding: true });
+    await setEnding();
+    vi.mocked(consumeRateLimit).mockResolvedValueOnce({
+      success: false,
+      remaining: 0,
+      reset: 0,
+    });
+
+    const id = await declare(t.b.email, withdrawal);
+    await expect(processCancellationDeclaration(id, new Date())).resolves.toBe(
+      "finished",
+    );
+    expect(recipients()).toEqual([OPERATOR.email]);
+  });
+
+  it("goes to the operator when the code does not know its kind", async () => {
+    fakeStripe();
+    const id = await declare(t.b.email);
+    await prisma.cancellationDeclaration.update({
+      where: { id },
+      data: { kind: "later" },
+    });
+
+    await processCancellationDeclaration(id, new Date());
+    await processCancellationDeclaration(id, daysLater(1));
+
+    expect(recipients()).toEqual([OPERATOR.email]);
+    expect(sent()[0].text).toContain("kind: later");
+  });
+});
+
+async function workAgainNextDay() {
+  const [{ id }] = await rows();
+  await processCancellationDeclaration(id, daysLater(1));
+}
+
+describe("declareForOwnContract", () => {
+  const declareOwn = (
+    userId: string,
+    input: Parameters<typeof declareForOwnContract>[1],
+  ) => declareForOwnContract(userId, input, "en", DECLARED_AT);
+
+  it("withdraws B's contract with the name B confirmed, and never for A", async () => {
+    const { update } = fakeStripe();
+    await declareOwn(t.b.userId, { ...withdrawal, name: "Bea B." });
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(recipients()).toEqual([t.b.email, OPERATOR.email]);
+    expect(sent()[0].text).toContain("Name: Bea B.");
+    expect(sent()[1].text).toContain("signed in");
+
+    vi.mocked(sendEmail).mockClear();
+    const before = await snapshotTenant(t.b.userId);
+    await declareOwn(t.a.userId, { ...withdrawal, name: "Ann" });
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(recipients()).toEqual([t.a.email, OPERATOR.email]);
+    expect(await snapshotTenant(t.b.userId)).toEqual(before);
+  });
+
+  it("keeps the declaration when Stripe is down, and finishes it the next day", async () => {
+    const { update } = fakeStripe();
+    update.mockRejectedValueOnce(new Error("Stripe is down"));
+
+    const result = await declareOwn(t.b.userId, {
+      ...withdrawal,
+      name: "Bea",
+    });
+
+    expect(result.success).toBe(true);
+    expect(await rows()).toMatchObject([
+      { signedIn: true, userId: t.b.userId, attempts: 1 },
+    ]);
+
+    await workAgainNextDay();
+    expect(recipients()).toEqual([t.b.email, OPERATOR.email]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("repeats a notice of good cause that did not go out", async () => {
+    fakeStripe();
+    vi.mocked(sendEmail)
+      .mockResolvedValueOnce({ success: true, data: null, error: null })
+      .mockResolvedValueOnce(NOT_SENT);
+
+    await declareOwn(t.b.userId, forGoodCause);
+    expect(await rows()).toHaveLength(1);
+
+    vi.mocked(sendEmail).mockClear();
+    await workAgainNextDay();
+    expect(recipients()).toEqual([OPERATOR.email]);
+    expect(sent()[0].text).toContain("reason: Moved");
+  });
+
+  it("stores nothing over the limit", async () => {
+    vi.mocked(consumeRateLimit).mockResolvedValueOnce({
+      success: false,
+      remaining: 0,
+      reset: DECLARED_AT.getTime() + 60_000,
+    });
+    const result = await declareOwn(t.b.userId, withdrawal);
+    expect(result.error).toBe("tooManyAttempts");
+    expect(await rows()).toEqual([]);
   });
 });

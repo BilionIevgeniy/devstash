@@ -27,6 +27,7 @@ export async function getContractSnapshot(
       stripeCustomerId: true,
       stripeSubscriptionId: true,
       withdrawalWaiverAt: true,
+      termsVersion: true,
     },
   });
 }

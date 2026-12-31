@@ -54,8 +54,9 @@ model Subscription {
   stripeSubscriptionId    String?   @unique
   currentPeriodEnd        DateTime?
   cancelAtPeriodEnd       Boolean   @default(false)
-  // The § 356 (5) BGB consent and the AGB version of the live subscription,
-  // copied from its Stripe metadata by the sync (ADR 0032).
+  // When the order step asked for the immediate start, and the AGB version, of
+  // the live subscription, copied from its Stripe metadata by the sync
+  // (ADR 0032). The name is older than ADR 0042: nobody waives anything now.
   withdrawalWaiverAt      DateTime?
   termsVersion            String?
   // The subscription whose § 312f confirmation was sent: claimed once (ADR 0032).
@@ -79,6 +80,8 @@ model CancellationDeclaration {
   reason     String?
   locale     String
   declaredAt DateTime
+  // The session named the account, so the holder wrote this (ADR 0042).
+  signedIn   Boolean  @default(false)
 
   // Who works on the row: nobody else takes it before leaseUntil.
   attempts   Int       @default(0)

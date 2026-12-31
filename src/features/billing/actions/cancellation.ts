@@ -3,7 +3,6 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { getLocale } from "next-intl/server";
 
 import { getSessionUser } from "@/features/auth/nextauth/session";
 import {
@@ -12,21 +11,16 @@ import {
 } from "@/features/billing/schemas";
 import { cancelOwnSubscription } from "@/features/billing/services/cancellation";
 import {
-  acceptCancellationDeclaration,
+  acceptDeclaration,
   processCancellationDeclaration,
 } from "@/features/billing/services/cancellation-declaration";
-import { isLocale, DEFAULT_LOCALE } from "@/i18n/config";
 import { fail, ok, type ActionResult } from "@/lib/errors/action-result";
 import { firstIssue } from "@/lib/errors/validation";
 import { getClientIp } from "@/lib/http/client-ip";
+import { requestLocale } from "@/lib/locale/request-locale";
 import { logger } from "@/lib/observability/logger";
 
 export type DeclarationResult = ActionResult<{ declaredAt: string }>;
-
-async function requestLocale() {
-  const locale = await getLocale();
-  return isLocale(locale) ? locale : DEFAULT_LOCALE;
-}
 
 // § 312k BGB, signed in: the contract is the session's, cancelled at once.
 export async function cancelOwnContract(
@@ -69,7 +63,7 @@ export async function declareCancellation(
 
   try {
     const now = new Date();
-    const accepted = await acceptCancellationDeclaration(
+    const accepted = await acceptDeclaration(
       parsed.data,
       getClientIp(await headers()),
       await requestLocale(),

@@ -1,13 +1,10 @@
 import "server-only";
 
 import { getUserProfile } from "@/features/auth/queries";
-import {
-  buildCancellationEmail,
-  buildOperatorNotice,
-  type CancellationRecord,
-} from "@/features/billing/_internal/emails/cancellation-email";
+import { buildOperatorNotice } from "@/features/billing/_internal/emails/operator-notice";
 import { getContractSnapshot } from "@/features/billing/_internal/queries";
 import { syncSubscription } from "@/features/billing/_internal/services/subscription-sync";
+import type { BuiltEmail } from "@/lib/html";
 import { OPERATOR } from "@/lib/legal/operator";
 import { logger } from "@/lib/observability/logger";
 import { sendEmail } from "@/lib/vendors/email";
@@ -68,17 +65,20 @@ async function syncedPeriodEnd(
   }
 }
 
-/** False when the email did not go out; an account that is gone needs none. */
+/**
+ * Writes to the address on file. False when the email did not go out; an account
+ * that is gone needs none.
+ */
 export async function confirmToHolder(
   userId: string,
-  record: CancellationRecord,
+  build: (accountName: string | null) => BuiltEmail,
   idempotencyKey?: string,
 ): Promise<boolean> {
   const profile = await getUserProfile(userId);
   if (!profile) return true;
   const result = await sendEmail({
     to: profile.email,
-    ...buildCancellationEmail(record),
+    ...build(profile.name),
     idempotencyKey,
   });
   if (!result.success) {
@@ -92,7 +92,7 @@ export async function confirmToHolder(
 interface OperatorMail {
   subject: string;
   facts: Record<string, string>;
-  userId?: string;
+  userId?: string | null;
   idempotencyKey?: string;
 }
 
@@ -110,7 +110,9 @@ export async function notifyOperator({
     idempotencyKey,
   });
   if (!result.success) {
-    await logger.error("Notifying the operator failed", { userId });
+    await logger.error("Notifying the operator failed", {
+      userId: userId ?? undefined,
+    });
   }
   return result.success;
 }

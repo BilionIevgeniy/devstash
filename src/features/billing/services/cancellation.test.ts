@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  declareForOwnContract: vi.fn(),
   getUserProfile: vi.fn(),
   getContractSnapshot: vi.fn(),
   syncSubscription: vi.fn(),
@@ -24,6 +25,9 @@ vi.mock("@/features/billing/_internal/queries", () => ({
 vi.mock("@/features/billing/_internal/services/subscription-sync", () => ({
   syncSubscription: mocks.syncSubscription,
 }));
+vi.mock("@/features/billing/services/cancellation-declaration", () => ({
+  declareForOwnContract: mocks.declareForOwnContract,
+}));
 vi.mock("@/lib/vendors/stripe", () => ({
   getStripe: () => ({ subscriptions: { update: mocks.updateSubscription } }),
 }));
@@ -39,8 +43,7 @@ vi.mock("@/lib/observability/logger", () => ({
 }));
 
 import { cancelOwnSubscription } from "@/features/billing/services/cancellation";
-import { checkCancellationLimit } from "@/features/billing/services/cancellation-limits";
-import { OPERATOR } from "@/lib/legal/operator";
+import { checkDeclarationLimit } from "@/features/billing/services/cancellation-limits";
 
 const NOW = new Date("2026-11-18T10:00:00.000Z");
 const LIVE = {
@@ -50,7 +53,9 @@ const LIVE = {
   stripeCustomerId: "cus_1",
   stripeSubscriptionId: "sub_1",
   withdrawalWaiverAt: null,
+  termsVersion: null,
 };
+const ORDINARY = { kind: "ordinary", email: "a@b.c" } as const;
 const ENDING = { ...LIVE, cancelAtPeriodEnd: true };
 const ALLOWED = { success: true, remaining: 1, reset: 0 };
 
@@ -144,90 +149,33 @@ describe("cancelOwnSubscription", () => {
     expect(mocks.sendEmail).not.toHaveBeenCalled();
   });
 
-  it("tells the operator about good cause on a contract already ending", async () => {
+  it("hands one for good cause over to be stored, also when already ending", async () => {
     mocks.getContractSnapshot.mockReset().mockResolvedValue(ENDING);
+    const declared = { success: true, error: null, data: { declaredAt: "x" } };
+    mocks.declareForOwnContract.mockResolvedValue(declared);
 
-    await cancelOwnSubscription(
+    const result = await cancelOwnSubscription(
       "user-1",
       { kind: "extraordinary", reason: "Moving abroad" },
       "en",
       NOW,
     );
 
+    expect(result).toBe(declared);
+    expect(mocks.declareForOwnContract).toHaveBeenCalledWith(
+      "user-1",
+      { kind: "extraordinary", reason: "Moving abroad" },
+      "en",
+      NOW,
+    );
     expect(mocks.updateSubscription).not.toHaveBeenCalled();
-    expect(mocks.sendEmail.mock.calls.map(([email]) => email.to)).toEqual([
-      OPERATOR.email,
-      "ada@example.com",
-    ]);
-  });
-
-  describe("for good cause, on a contract that already ends", () => {
-    const declare = () =>
-      cancelOwnSubscription(
-        "user-1",
-        { kind: "extraordinary", reason: "Moving abroad" },
-        "en",
-        NOW,
-      );
-
-    beforeEach(() => {
-      mocks.getContractSnapshot.mockReset().mockResolvedValue(ENDING);
-    });
-
-    it("fails when the operator's notice, its only carrier, does not go out", async () => {
-      mocks.sendEmail.mockResolvedValue({
-        success: false,
-        data: null,
-        error: "emailSendFailed",
-      });
-
-      await expect(declare()).resolves.toMatchObject({
-        success: false,
-        error: "emailSendFailed",
-      });
-      expect(mocks.sendEmail).toHaveBeenCalledOnce();
-    });
-
-    it("is limited per user, and taken while the limiter is down", async () => {
-      mocks.consumeRateLimit.mockResolvedValueOnce({
-        success: false,
-        remaining: 0,
-        reset: NOW.getTime() + 5 * 60_000,
-      });
-      await expect(declare()).resolves.toMatchObject({
-        error: "tooManyAttempts",
-        params: { minutes: 5 },
-      });
-      expect(mocks.sendEmail).not.toHaveBeenCalled();
-
-      mocks.consumeRateLimit.mockRejectedValueOnce(new Unavailable());
-      await expect(declare()).resolves.toMatchObject({ success: true });
-    });
-
-    it("sends nothing for an ordinary one", async () => {
-      await cancelOwnSubscription("user-1", { kind: "ordinary" }, "en", NOW);
-      expect(mocks.sendEmail).not.toHaveBeenCalled();
-    });
-  });
-
-  it("tells the operator about a cancellation for good cause", async () => {
-    await cancelOwnSubscription(
-      "user-1",
-      { kind: "extraordinary", reason: "Moving abroad" },
-      "en",
-      NOW,
-    );
-
-    const notice = mocks.sendEmail.mock.calls[1][0];
-    expect(notice.to).toBe(OPERATOR.email);
-    expect(notice.text).toContain("Moving abroad");
   });
 });
 
-describe("checkCancellationLimit", () => {
+describe("checkDeclarationLimit", () => {
   it("lets a declaration through within the limits", async () => {
     await expect(
-      checkCancellationLimit("a@b.c", "203.0.113.1", NOW),
+      checkDeclarationLimit(ORDINARY, "203.0.113.1", NOW),
     ).resolves.toMatchObject({ success: true });
   });
 
@@ -238,7 +186,7 @@ describe("checkCancellationLimit", () => {
       reset: NOW.getTime() + 5 * 60_000,
     });
 
-    await expect(checkCancellationLimit("a@b.c", null, NOW)).resolves.toEqual({
+    await expect(checkDeclarationLimit(ORDINARY, null, NOW)).resolves.toEqual({
       success: false,
       data: null,
       error: "tooManyAttempts",
@@ -249,7 +197,7 @@ describe("checkCancellationLimit", () => {
   it("fails loudly when the limiter is not configured", async () => {
     mocks.isRateLimitConfigured.mockReturnValue(false);
 
-    await expect(checkCancellationLimit("a@b.c", null, NOW)).rejects.toThrow(
+    await expect(checkDeclarationLimit(ORDINARY, null, NOW)).rejects.toThrow(
       "not configured",
     );
   });
@@ -260,7 +208,10 @@ describe("checkCancellationLimit", () => {
 
     const answers = [];
     for (let i = 0; i < 4; i += 1) {
-      answers.push((await checkCancellationLimit(email, null, NOW)).success);
+      answers.push(
+        (await checkDeclarationLimit({ kind: "ordinary", email }, null, NOW))
+          .success,
+      );
     }
 
     expect(answers).toEqual([true, true, true, false]);
@@ -270,7 +221,16 @@ describe("checkCancellationLimit", () => {
     mocks.consumeIpRateLimit.mockRejectedValue(new Unavailable());
 
     await expect(
-      checkCancellationLimit("a@b.c", null, NOW),
+      checkDeclarationLimit(ORDINARY, null, NOW),
     ).resolves.toMatchObject({ success: true });
+  });
+
+  it("counts a withdrawal apart from a cancellation", async () => {
+    await checkDeclarationLimit(
+      { kind: "withdrawal", email: "a@b.c" },
+      null,
+      NOW,
+    );
+    expect(mocks.consumeRateLimit.mock.calls[0][0].name).toBe("withdraw:email");
   });
 });

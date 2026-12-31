@@ -1,37 +1,39 @@
 import "server-only";
 
-import { getUserIdByEmail } from "@/features/auth/queries";
-import type { CancellationRecord } from "@/features/billing/_internal/emails/cancellation-email";
+import { getUserProfile } from "@/features/auth/queries";
 import {
-  getContractSnapshot,
   getDeclaration,
   getDueDeclarationIds,
   type DeclarationRow,
 } from "@/features/billing/_internal/queries";
 import {
-  confirmToHolder,
-  endWithTerm,
   notifyOperator,
   PAGE_REQUEST,
 } from "@/features/billing/_internal/services/contract-end";
+import {
+  endContract,
+  handOverSubject,
+  operatorFacts,
+  sendEmails,
+} from "@/features/billing/_internal/services/declaration-steps";
 import {
   claimDeclaration,
   deleteDeclaration,
   insertDeclaration,
   LeaseLostError,
   purgeHandedOver,
-  recordCancelled,
   recordStep,
+  type NewDeclaration,
 } from "@/features/billing/_internal/services/declaration-store";
 import {
-  contractStep,
   DECLARATION_MAX_ATTEMPTS,
-  needsConfirmation,
-  needsOperatorNotice,
+  type DeclarationKind,
 } from "@/features/billing/domain/declaration";
-import type { CancellationDeclarationInput } from "@/features/billing/schemas";
-import { checkCancellationLimit } from "@/features/billing/services/cancellation-limits";
-import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
+import {
+  checkDeclarationLimit,
+  checkOwnDeclarationLimit,
+} from "@/features/billing/services/cancellation-limits";
+import type { Locale } from "@/i18n/config";
 import { ok, type OperationResult } from "@/lib/errors/action-result";
 import type { CronContext, CronJobReport } from "@/lib/http/cron";
 import { logger } from "@/lib/observability/logger";
@@ -46,103 +48,52 @@ const CRON_ROW_MS = 5_000;
 /** "skipped": another worker has the row, or it is finished. */
 type DeclarationOutcome = "finished" | "failed" | "handedOver" | "skipped";
 
-// Stores the declaration of a signed-out visitor (§ 312k BGB, ADR 0040). It
-// looks up no account, so the answer takes the same time for every address. A
-// refused request stores nothing; a failed insert throws, since a record on
+// Stores the declaration of a signed-out visitor (§§ 312k, 356a BGB, ADR 0040).
+// It looks up no account, so the answer takes the same time for every address.
+// A refused request stores nothing; a failed insert throws, since a record on
 // screen with nothing behind it would be a lost declaration.
-export async function acceptCancellationDeclaration(
-  input: CancellationDeclarationInput,
+export async function acceptDeclaration(
+  input: NewDeclaration,
   ip: string | null,
   locale: Locale,
   now: Date,
 ): Promise<OperationResult<{ id: string }>> {
-  const limit = await checkCancellationLimit(input.email, ip, now);
+  const limit = await checkDeclarationLimit(input, ip, now);
   if (!limit.success) return limit;
   return ok({ id: await insertDeclaration(input, locale, now) });
 }
 
-// Finds the contract and ends it; null when there is none to end. Before the
-// call to Stripe the row is marked with the account and the subscription, and a
-// later run goes by the mark, not by the address, which may name another
-// account by then: so it still confirms what this declaration ended.
-async function endContract(
-  row: DeclarationRow,
-  request: StripeRequestOptions,
-): Promise<DeclarationRow | null> {
-  const userId = row.userId ?? (await getUserIdByEmail(row.email));
-  if (!userId) return null;
-  const contract = await getContractSnapshot(userId);
-  const step = contractStep(row, contract);
-  if (step === "none") return null;
-  if (step === "cancelled") return recordCancelled(row, row.periodEnd);
-
-  const periodEnd = contract?.currentPeriodEnd ?? null;
-  if (step === "already") {
-    return recordStep(row, { userId, effect: "already", periodEnd });
-  }
-  const customerId = contract?.stripeCustomerId;
-  const subscriptionId = contract?.stripeSubscriptionId;
-  if (!customerId || !subscriptionId) return null;
-  const marked = await recordStep(row, { userId, subscriptionId, periodEnd });
-  return recordCancelled(
-    marked,
-    await endWithTerm(
-      { userId, customerId, subscriptionId, periodEnd },
-      request,
-    ),
-  );
+/** What a signed-in holder declares and the operator has to act on. */
+export interface OwnDeclaration {
+  kind: Exclude<DeclarationKind, "ordinary">;
+  /** Else the name of the account. */
+  name?: string;
+  reason?: string;
 }
 
-// The email repeats none of the visitor's free text (name, reason): the form is
-// open to anyone, and DevStash must not carry a stranger's words to the holder.
-function holderRecord(row: DeclarationRow): CancellationRecord {
-  return {
-    locale: isLocale(row.locale) ? row.locale : DEFAULT_LOCALE,
-    kind: row.kind === "extraordinary" ? "extraordinary" : "ordinary",
-    declaredAt: row.declaredAt,
-    periodEnd: row.periodEnd,
-  };
-}
-
-function operatorFacts(row: DeclarationRow): Record<string, string> {
-  return {
-    declaredAt: row.declaredAt.toISOString(),
-    kind: row.kind,
-    name: row.name,
-    email: row.email,
-    reason: row.reason ?? "",
-    ...(row.userId ? { userId: row.userId } : {}),
-  };
-}
-
-// Both emails are tried, so a refused address of the holder does not keep the
-// operator from hearing of a good cause. Each has a mark and a key of its own,
-// and is built from the row alone: a repeat is the same email, which Resend
-// drops within 24 hours. True when none is left to send.
-async function sendEmails(
-  declaration: DeclarationRow,
+// The same for the holder, signed in: stored first too, so a failure of Stripe
+// or of an email is tried again and never costs them the declaration
+// (ADR 0042). It is worked on before the answer, so the page that follows shows
+// the contract as it is then.
+export async function declareForOwnContract(
   userId: string,
-): Promise<boolean> {
-  let row = declaration;
-  if (needsConfirmation(row)) {
-    const key = `cancellation/${row.id}/confirmation`;
-    if (await confirmToHolder(userId, holderRecord(row), key)) {
-      row = await recordStep(row, { confirmedAt: new Date() });
-    }
-  }
-  if (needsOperatorNotice(row)) {
-    const isSent = await notifyOperator({
-      subject:
-        row.effect === "cancelled"
-          ? "Extraordinary cancellation"
-          : "Extraordinary cancellation of a contract already ending",
-      facts: operatorFacts(row),
-      userId,
-      idempotencyKey: `cancellation/${row.id}/operator`,
-    });
-    if (isSent) row = await recordStep(row, { operatorNotifiedAt: new Date() });
-  }
-  return !needsConfirmation(row) && !needsOperatorNotice(row);
+  { kind, name, reason }: OwnDeclaration,
+  locale: Locale,
+  now: Date,
+): Promise<OperationResult<{ declaredAt: string }>> {
+  const limit = await checkOwnDeclarationLimit(kind, userId, now);
+  if (!limit.success) return limit;
+
+  const profile = await getUserProfile(userId);
+  if (!profile) throw new Error("The account of a declaration is gone");
+  const id = await insertDeclaration(
+    { email: profile.email, name: name ?? profile.name ?? "", kind, reason },
+    locale,
+    now,
+    userId,
+  );
+  await processCancellationDeclaration(id, new Date());
+  return ok({ declaredAt: now.toISOString() });
 }
 
 /** True when the declaration is finished and its row deleted. */
@@ -151,8 +102,7 @@ async function runSteps(
   request: StripeRequestOptions,
 ): Promise<boolean> {
   const ended = row.effect ? row : await endContract(row, request);
-  // Nothing to end, so nobody to confirm to; the screen holds the record.
-  if (ended?.userId && !(await sendEmails(ended, ended.userId))) return false;
+  if (!(await sendEmails(ended))) return false;
   await deleteDeclaration(row);
   return true;
 }
@@ -163,9 +113,9 @@ async function handOver(claimed: DeclarationRow): Promise<DeclarationOutcome> {
   const row = await getDeclaration(claimed.id);
   if (!row) throw new LeaseLostError();
   const isSent = await notifyOperator({
-    subject: "A cancellation needs to be finished by hand",
+    subject: handOverSubject(row),
     facts: {
-      ...operatorFacts(row),
+      ...(await operatorFacts(row)),
       endedInStripe: row.effect ?? "unknown, check the subscription",
       confirmedToHolder: row.confirmedAt?.toISOString() ?? "no",
     },

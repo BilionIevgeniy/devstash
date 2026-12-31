@@ -1,6 +1,6 @@
 import {
+  CANCELLATION_KINDS,
   contractStateFor,
-  type CancellationKind,
 } from "@/features/billing/domain/cancellation";
 
 const MINUTE_MS = 60 * 1000;
@@ -26,8 +26,28 @@ export function handedOverCutoff(now: Date): Date {
   return new Date(now.getTime() - HANDED_OVER_DAYS * DAY_MS);
 }
 
-/** What a declaration did to the contract. */
-export type DeclarationEffect = "cancelled" | "already";
+/** A cancellation of § 312k BGB, or the withdrawal of § 356a BGB (ADR 0042). */
+export const DECLARATION_KINDS = [...CANCELLATION_KINDS, "withdrawal"] as const;
+export type DeclarationKind = (typeof DECLARATION_KINDS)[number];
+
+// The column is a text. A kind this code does not know (a row of a newer
+// deployment, after a rollback) must reach the operator and never be answered
+// as another one, so it throws and the declaration is handed over.
+export function declarationKind(value: string): DeclarationKind {
+  const kind = DECLARATION_KINDS.find((known) => known === value);
+  if (!kind) throw new Error("A declaration of an unknown kind");
+  return kind;
+}
+
+/** § 357 (1) BGB: the days the operator has to refund a withdrawal. */
+const REFUND_DAYS = 14;
+
+export function refundDeadline(declaredAt: Date): Date {
+  return new Date(declaredAt.getTime() + REFUND_DAYS * DAY_MS);
+}
+
+/** What a declaration did to the contract; "none": there was none to end. */
+export type DeclarationEffect = "cancelled" | "already" | "none";
 
 /** The columns of a subscription row a cancellation decides on. */
 export interface ContractSnapshot {
@@ -37,13 +57,14 @@ export interface ContractSnapshot {
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
   withdrawalWaiverAt: Date | null;
+  termsVersion: string | null;
 }
 
 /**
  * "cancel": ask Stripe to end it. "cancelled": an earlier run of this
  * declaration did. "already": it was ending before. "none": nothing to end.
  */
-export type ContractStep = "cancel" | DeclarationEffect | "none";
+export type ContractStep = "cancel" | DeclarationEffect;
 
 // `markedId` is the subscription an earlier run was about to cancel. Then the
 // row's status says nothing, only whether that subscription is set to end: an
@@ -85,19 +106,54 @@ export function contractStep(
   return status === "cancelling" ? "already" : "cancel";
 }
 
-/** Only a declaration that ended a running contract is confirmed (ADR 0032). */
-export function needsConfirmation(row: {
+/** The columns that say which emails a declaration still needs. */
+interface MailState {
+  kind: string;
+  signedIn: boolean;
+  userId: string | null;
   effect: string | null;
   confirmedAt: Date | null;
-}): boolean {
-  return row.effect === "cancelled" && !row.confirmedAt;
 }
 
-/** For good cause the operator decides, also on a contract already ending. */
+// A cancellation from the open form is confirmed only when it ended a running
+// contract (ADR 0032). The holder's own always is (§ 312k (4) BGB), and a
+// withdrawal too, whatever it met (§ 356a (4) BGB). With no account there is
+// no address we may write to.
+export function needsConfirmation(row: MailState): boolean {
+  if (row.confirmedAt || !row.userId) return false;
+  return (
+    row.effect === "cancelled" || row.signedIn || row.kind === "withdrawal"
+  );
+}
+
+// The operator acts on a cancellation for good cause of a contract that was
+// there, and on every withdrawal: one that met no contract (a mistyped address,
+// a payment we do not know yet, a deleted account) may still ask for money back.
 export function needsOperatorNotice(row: {
   kind: string;
+  effect: string | null;
   operatorNotifiedAt: Date | null;
 }): boolean {
-  const kind: CancellationKind = "extraordinary";
-  return row.kind === kind && !row.operatorNotifiedAt;
+  if (row.operatorNotifiedAt || row.kind === "ordinary") return false;
+  return row.kind !== "extraordinary" || row.effect !== "none";
+}
+
+/** The email of a declaration that changed nothing, asked for by a stranger? */
+export function isReceiptLimited(row: MailState): boolean {
+  return !row.signedIn && row.effect !== "cancelled";
+}
+
+function sameWords(a: string, b: string): boolean {
+  const normal = (text: string) => text.trim().toLowerCase();
+  return normal(a) === normal(b);
+}
+
+// The name an email to the holder may repeat: their own. Anyone can fill in the
+// open form, and DevStash does not carry a stranger's words (ADR 0032).
+export function nameForHolder(
+  row: { name: string; signedIn: boolean },
+  accountName: string | null,
+): string | null {
+  const isOwn = accountName !== null && sameWords(row.name, accountName);
+  return row.signedIn || isOwn ? row.name : null;
 }

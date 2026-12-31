@@ -6,8 +6,8 @@ import {
   handedOverCutoff,
   leaseEnd,
   type DeclarationEffect,
+  type DeclarationKind,
 } from "@/features/billing/domain/declaration";
-import type { CancellationDeclarationInput } from "@/features/billing/schemas";
 import type { Locale } from "@/i18n/config";
 import {
   LOCKED_TRANSACTION,
@@ -28,10 +28,19 @@ export class LeaseLostError extends Error {
   }
 }
 
+export interface NewDeclaration {
+  email: string;
+  name: string;
+  kind: DeclarationKind;
+  reason?: string;
+}
+
+/** `ownerId` is the user of the session, when the declaration is their own. */
 export async function insertDeclaration(
-  input: CancellationDeclarationInput,
+  input: NewDeclaration,
   locale: Locale,
   declaredAt: Date,
+  ownerId: string | null = null,
 ): Promise<string> {
   const { email, name, kind, reason } = input;
   const row = await prisma.cancellationDeclaration.create({
@@ -42,6 +51,8 @@ export async function insertDeclaration(
       reason: kind === "extraordinary" ? reason : null,
       locale,
       declaredAt,
+      signedIn: ownerId !== null,
+      userId: ownerId,
     },
     select: { id: true },
   });
@@ -113,9 +124,16 @@ export async function recordCancelled(
       data: { effect, periodEnd },
     });
     if (count === 0) return false;
+    const others = { subscriptionId, effect: null, id: { not: row.id } };
+    // The account of a signed-in declaration comes from its session, not from
+    // the mark, so it stays.
     await tx.cancellationDeclaration.updateMany({
-      where: { subscriptionId, effect: null, id: { not: row.id } },
-      data: { subscriptionId: null, userId: null, periodEnd: null },
+      where: { ...others, signedIn: false },
+      data: { userId: null },
+    });
+    await tx.cancellationDeclaration.updateMany({
+      where: others,
+      data: { subscriptionId: null, periodEnd: null },
     });
     return true;
   }, LOCKED_TRANSACTION);
