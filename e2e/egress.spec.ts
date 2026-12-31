@@ -101,6 +101,9 @@ test("each server error is one event, without its message, and the log keeps it 
     await expect.poll(() => eventsWith("E2eActionProbeError")).toBe(1);
   }).toPass();
 
+  await request.get(probeUrl("rejected", secrets));
+  await expectOneEvent("E2eRejectedProbeError");
+
   // A caught error, logged by the app: its fixed message, an id, no text.
   await request.get(probeUrl("logged", secrets));
   await expectOneEvent("The end-to-end probe failed");
@@ -108,6 +111,7 @@ test("each server error is one event, without its message, and the log keeps it 
   await waitForServerLog("E2eServerProbeError");
   await waitForServerLog("E2eRouteProbeError");
   await waitForServerLog("E2eActionProbeError");
+  await waitForServerLog("E2eRejectedProbeError");
   await expectNothingLeaked(secrets);
 
   // Still one each once everything has arrived.
@@ -115,6 +119,7 @@ test("each server error is one event, without its message, and the log keeps it 
     "E2eServerProbeError",
     "E2eRouteProbeError",
     "E2eActionProbeError",
+    "E2eRejectedProbeError",
     "E2eLoggedProbeError",
     "The end-to-end probe failed",
   ]) {

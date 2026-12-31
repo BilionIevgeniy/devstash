@@ -6,7 +6,7 @@ import {
   init,
 } from "@sentry/nextjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SAFE_MESSAGE_TAG, scrubEvent } from "@/lib/observability/sentry-scrub";
+import { SAFE_MESSAGE_TAG } from "@/lib/observability/sentry-scrub";
 // The relative path: `@/lib/observability/sentry` is the stub of vitest.shared.mts.
 import {
   captureSafeError,
@@ -95,12 +95,11 @@ describe("sentryBaseOptions", () => {
     },
   );
 
-  it("collects nothing optional and scrubs every event", () => {
+  it("collects nothing optional", () => {
     expect(sentryBaseOptions(DSN)).toMatchObject({
       maxBreadcrumbs: 0,
       sendClientReports: false,
       tracePropagationTargets: [],
-      beforeSend: scrubEvent,
       dataCollection: {
         userInfo: false,
         cookies: false,
@@ -322,6 +321,24 @@ describe("two reads of one page that fail in the same library", () => {
       onRequestError(failedRead("getItems"), request, context);
     }
     expect(captureRequestError).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("an error that no code of ours reported", () => {
+  it("is sent once a minute, scrubbed, in the browser and on the server", () => {
+    const { beforeSend } = sentryBaseOptions(DSN);
+    const rejection = new Error("quoted alice@example.com");
+    const send = (tags?: Record<string, string>) =>
+      beforeSend?.(
+        { type: undefined, message: "quoted alice@example.com", tags },
+        { originalException: rejection },
+      );
+
+    expect(send()).toMatchObject({ message: undefined });
+    expect(send()).toBeNull();
+    // Ours were counted when they were captured.
+    expect(send({ [SAFE_MESSAGE_TAG]: "1" })).not.toBeNull();
+    expect(send({ [SAFE_MESSAGE_TAG]: "1" })).not.toBeNull();
   });
 });
 

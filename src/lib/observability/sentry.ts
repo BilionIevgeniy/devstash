@@ -1,4 +1,6 @@
 import {
+  type ErrorEvent,
+  type EventHint,
   type getDefaultIntegrations,
   captureException,
   captureMessage,
@@ -61,6 +63,17 @@ const EXTENSION_URLS = [
   /^safari(-web)?-extension:\/\//i,
 ];
 
+// What our own capture functions report is throttled before it gets here. A
+// promise that rejects with nobody listening, and an uncaught error of the
+// browser, go to the SDK directly, so they are counted here.
+function throttledScrub(event: ErrorEvent, hint: EventHint): ErrorEvent | null {
+  const isOurs = event.tags?.[SAFE_MESSAGE_TAG] === "1";
+  if (!isOurs && !shouldReport("Outside our code", hint.originalException)) {
+    return null;
+  }
+  return scrubEvent(event);
+}
+
 // What the server and the browser have in common. lib/observability/sentry-server.ts adds the
 // part that only exists on the server.
 export function sentryBaseOptions(dsn: string | undefined): InitOptions {
@@ -95,7 +108,7 @@ export function sentryBaseOptions(dsn: string | undefined): InitOptions {
       stackFrameVariables: false,
       frameContextLines: 0,
     },
-    beforeSend: scrubEvent,
+    beforeSend: throttledScrub,
   };
 }
 

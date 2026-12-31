@@ -8,7 +8,7 @@
 // of each path.
 
 export type ProbeKind =
-  "Server" | "Route" | "Logged" | "Action" | "Render" | "Handler";
+  "Server" | "Route" | "Rejected" | "Logged" | "Action" | "Render" | "Handler";
 
 export interface ProbeSecrets {
   token: string;
