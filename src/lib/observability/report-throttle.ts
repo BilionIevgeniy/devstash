@@ -28,7 +28,7 @@ function ownFrames(error: unknown): string[] {
 }
 
 // The same failure: our sentence, the class and codes of the error, and where in
-// our code it was thrown in, so two bugs of one page rarely hide each other.
+// our code it was thrown, so two bugs of one page rarely hide each other.
 function failureKey(message: string, error: unknown): string {
   const { name, code, status } = errorSummary(error);
   return [message, name, code, status, ...ownFrames(error)].join("|");
