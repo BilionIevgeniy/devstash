@@ -22,7 +22,7 @@ The signed-out cancellation (§ 312k BGB) keeps acting at once (ADR 0032). It is
 - It gets `handedOverAt` in the same write: every worker leaves such a row alone, also one of an older deployment after a rollback
 - The daily job looks at the open rows last, with the time the declarations have left. **Settled** is what has ended and was refunded: no subscription row names the subscription any more, and Stripe lists a refund of that customer since the declaration (`refunds.list`, one read for all; `succeeded` or `pending`). It is deleted
 - What is not settled goes into **one reminder** to the operator: from seven days before `settleBy` (or three days before a renewal nobody has stopped, if that is earlier), every third day and on the last one, until seven days after. A late one is also an error in the log, so Sentry has it
-- **Closing by hand:** when nothing is owed (too late, or never sent by the holder), the operator sets the metadata `withdrawalClosed` of the subscription in Stripe to the id of the declaration. The next reminder finds it and deletes the row
+- **Closing by hand:** when nothing is owed (too late, or never sent by the holder), the operator sets the metadata `withdrawalClosed` of the subscription in Stripe to the id of the declaration, several with commas between. The next reminder finds it and deletes the row
 - Stripe not answering means "unknown": nothing is deleted, and the reminder says so
 - A row nobody settles or closes is deleted 30 days after the hand-over, like every other (`purgeHandedOver`), about nine days after its last reminder
 
@@ -40,6 +40,6 @@ The signed-out cancellation (§ 312k BGB) keeps acting at once (ADR 0032). It is
 
 ## Consequences
 
-- Three columns, empty by default. An older deployment does not touch the open rows and purges them after 30 days
-- The withdrawal's name, email and time are now stored for up to 30 days where it was seconds. The privacy notice and the processing record say so
+- Three columns, empty by default. An older deployment does not touch the open rows and purges them after 30 days. One trap before a rollback, beside the one of ADR 0042: a row with `effect = 'untouched'` and no `handedOverAt` still has an email to send, and older code would tell the holder that the renewal is stopped
+- The withdrawal's name, email and time are now stored for up to 30 days after the hand-over to the operator where it was seconds. The privacy notice and the processing record say so
 - To be confirmed in Stripe's test mode before live (`context/todo-before-live.md`): that a refund of a subscription payment carries its customer, also after the customer was deleted

@@ -85,8 +85,9 @@ export const GENERAL_DE: LegalSection[] = [
           Zeitpunkt, um den Eingang zu bestätigen, den Vertrag zu beenden und
           Ihre Zahlung zu erstatten. Der Widerruf geht mit den Kennungen des
           Vertrags an unsere E-Mail-Adresse; wir speichern ihn, bis der Vertrag
-          beendet und die Zahlung erstattet ist, höchstens 30 Tage.
-          Rechtsgrundlage: Art. 6 Abs. 1 lit. c DSGVO (§§ 355, 356a BGB).
+          beendet und die Zahlung erstattet ist, längstens bis 30 Tage nach der
+          Übergabe an uns. Rechtsgrundlage: Art. 6 Abs. 1 lit. c DSGVO (§§ 355,
+          356a BGB).
         </li>
         <li>
           <strong>Sicherheit und Missbrauchsschutz:</strong> Wir begrenzen

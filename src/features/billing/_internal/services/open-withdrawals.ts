@@ -11,8 +11,10 @@ import {
 } from "@/features/billing/_internal/services/declaration-store";
 import {
   daysLeft,
+  isMarkedClosed,
   isRefunded,
   isReminderDue,
+  mayStillRenew,
   reminderCutoff,
   type RefundFact,
 } from "@/features/billing/domain/open-withdrawal";
@@ -71,8 +73,8 @@ async function listRefunds(
 }
 
 // Whether the operator has closed the case in Stripe: a withdrawal that came too
-// late, or one the holder never sent, ends in no refund. The id of the
-// declaration is the value, so a later one is a case of its own.
+// late, or one the holder never sent, ends in no refund. The mark names the
+// declarations, so a later one is a case of its own.
 async function isClosedByHand(
   { row }: OpenWithdrawal,
   { deadline, request }: Run,
@@ -84,7 +86,7 @@ async function isClosedByHand(
       undefined,
       request,
     );
-    return subscription.metadata[CLOSED_KEY] === row.id;
+    return isMarkedClosed(subscription.metadata[CLOSED_KEY], row.id);
   } catch (error) {
     if (!isStripeNotFound(error)) {
       logger.warn("Reading a withdrawn subscription failed", {
@@ -107,7 +109,7 @@ function reminderLine(
     refundBy: row.settleBy,
     subscriptionEnded: isEnded,
     refunded: refunds === null ? "unknown" : isRefunded(row, refunds),
-    renewsAt: row.effect === "untouched" && !isEnded ? row.periodEnd : null,
+    renewsAt: mayStillRenew(row) && !isEnded ? row.periodEnd : null,
     signedIn: row.signedIn,
     customerId: row.customerId,
     subscriptionId: row.subscriptionId,
@@ -129,7 +131,7 @@ async function remind(
   const isSent = await notifyOperator({
     subject: `Withdrawals to settle: ${due.length}`,
     facts: {
-      toClose: `end the subscription and refund it, or, when nothing is owed, set the subscription's metadata ${CLOSED_KEY} to the id below`,
+      toClose: `end the subscription and refund it, or, when nothing is owed, set the subscription's metadata ${CLOSED_KEY} to the id below (several with commas between)`,
       ...Object.fromEntries(
         due.map((open) => [open.row.id, reminderLine(open, refunds, now)]),
       ),
@@ -145,20 +147,20 @@ async function remind(
   return isSent;
 }
 
-export interface FollowUpCounts {
-  settled: number;
-  closed: number;
-  reminded: number;
+export interface FollowUp {
+  counts: { settled: number; closed: number; reminded: number };
+  /** The time was up before every open withdrawal was looked at. */
+  stoppedEarly: boolean;
 }
 
 // The daily look at the open withdrawals (ADR 0043). Settled is what has ended
 // and was refunded; what is not is in one email, on its days. A withdrawal the
 // operator closed, or one long overdue, is no longer asked about; the row goes
 // with the others the operator got (purgeHandedOver).
-export async function followUpWithdrawals(run: Run): Promise<FollowUpCounts> {
+export async function followUpWithdrawals(run: Run): Promise<FollowUp> {
   const counts = { settled: 0, closed: 0, reminded: 0 };
   const open = await getOpenWithdrawals(reminderCutoff(run.now));
-  if (open.length === 0) return counts;
+  if (open.length === 0) return { counts, stoppedEarly: false };
 
   const oldest = Math.min(...open.map(({ row }) => row.declaredAt.getTime()));
   const refunds = await listRefunds(new Date(oldest), run);
@@ -181,5 +183,5 @@ export async function followUpWithdrawals(run: Run): Promise<FollowUpCounts> {
   if (due.length > 0 && (await remind(due, refunds, run.now))) {
     counts.reminded = due.length;
   }
-  return counts;
+  return { counts, stoppedEarly: Date.now() > run.deadline };
 }

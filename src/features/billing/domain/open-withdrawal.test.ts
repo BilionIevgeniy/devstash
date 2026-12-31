@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   daysLeft,
   isFollowed,
+  isMarkedClosed,
   isRefunded,
   isReminderDue,
   refundDeadline,
@@ -84,6 +85,8 @@ describe("isReminderDue", () => {
     expect(isReminderDue({ ...renews, effect: "untouched" }, day("02"))).toBe(
       true,
     );
+    // A run that failed has not stopped it either.
+    expect(isReminderDue({ ...renews, effect: null }, day("02"))).toBe(true);
     expect(isReminderDue(renews, day("02"))).toBe(false);
   });
 
@@ -91,6 +94,20 @@ describe("isReminderDue", () => {
     expect(SETTLE_BY >= reminderCutoff(day("22"))).toBe(true);
     expect(SETTLE_BY >= reminderCutoff(day("23"))).toBe(false);
   });
+});
+
+it("reminds on the first run after a last day that was missed", () => {
+  const row = { ...ROW, remindedAt: day("14") };
+  expect(isReminderDue(row, day("16"))).toBe(true);
+  expect(isReminderDue({ ...row, remindedAt: day("16") }, day("17"))).toBe(
+    false,
+  );
+});
+
+it("finds a declaration in the operator's list, and no part of an id", () => {
+  expect(isMarkedClosed("a1, b2,c3", "b2")).toBe(true);
+  expect(isMarkedClosed("a1", "a")).toBe(false);
+  expect(isMarkedClosed(undefined, "a1")).toBe(false);
 });
 
 describe("isRefunded", () => {

@@ -52,25 +52,32 @@ export interface OpenWithdrawalDates {
   periodEnd: Date | null;
 }
 
+/** Nobody has stopped it: the open form does not, and a failed run could not. */
+export function mayStillRenew(row: { effect: string | null }): boolean {
+  return row.effect === "untouched" || row.effect === null;
+}
+
 // The first reminder comes a week before the refund is due, or before the term
 // renews when nobody has stopped it, whichever is earlier.
 function firstReminderDay(row: OpenWithdrawalDates): number {
   const beforeDue = dayNumber(row.settleBy) - REMIND_FROM_DAYS;
-  if (row.effect !== "untouched" || !row.periodEnd) return beforeDue;
+  if (!mayStillRenew(row) || !row.periodEnd) return beforeDue;
   return Math.min(beforeDue, dayNumber(row.periodEnd) - RENEWAL_NOTICE_DAYS);
 }
 
-// Every third day, and always on the last one.
+// Every third day, and always on the last one, or on the first run after it when
+// that one was missed.
 export function isReminderDue(row: OpenWithdrawalDates, now: Date): boolean {
   const today = dayNumber(now);
   if (today < firstReminderDay(row) || row.settleBy < reminderCutoff(now)) {
     return false;
   }
   if (!row.remindedAt) return true;
-  const since = today - dayNumber(row.remindedAt);
+  const reminded = dayNumber(row.remindedAt);
+  const dueDay = dayNumber(row.settleBy);
   return (
-    since >= REMIND_EVERY_DAYS ||
-    (since > 0 && daysLeft(row.settleBy, now) === 0)
+    today - reminded >= REMIND_EVERY_DAYS ||
+    (today >= dueDay && reminded < dueDay)
   );
 }
 
@@ -95,4 +102,10 @@ export function isRefunded(
         (status === "succeeded" || status === "pending"),
     )
   );
+}
+
+// The operator's mark in Stripe. A subscription can have several withdrawals and
+// one mark, so the mark is a list.
+export function isMarkedClosed(mark: string | undefined, id: string): boolean {
+  return (mark ?? "").split(/[\s,]+/).includes(id);
 }

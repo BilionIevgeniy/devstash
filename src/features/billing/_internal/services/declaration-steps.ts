@@ -27,7 +27,10 @@ import {
   needsOperatorNotice,
   type DeclarationKind,
 } from "@/features/billing/domain/declaration";
-import { refundDeadline } from "@/features/billing/domain/open-withdrawal";
+import {
+  mayStillRenew,
+  refundDeadline,
+} from "@/features/billing/domain/open-withdrawal";
 import { isReceiptAllowed } from "@/features/billing/services/cancellation-limits";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
 import type { BuiltEmail } from "@/lib/html";
@@ -140,7 +143,7 @@ export async function operatorFacts(
     email: row.email,
     reason: row.reason,
     contract: row.effect,
-    renewsAt: row.effect === "untouched" ? row.periodEnd?.toISOString() : null,
+    renewsAt: mayStillRenew(row) ? row.periodEnd?.toISOString() : null,
     acknowledged: row.receiptSkippedAt
       ? "no, too many for this address today: do it by hand"
       : null,

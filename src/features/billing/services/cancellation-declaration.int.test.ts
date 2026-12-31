@@ -773,6 +773,30 @@ describe("an open withdrawal (ADR 0043)", () => {
     expect(await rows()).toEqual([]);
   });
 
+  it("keeps its ids when a later declaration ends the contract", async () => {
+    const { update } = fakeStripe();
+    update.mockRejectedValue(new Error("Stripe is down"));
+    const first = await declare(t.b.email, { ...withdrawal });
+    await prisma.cancellationDeclaration.update({
+      where: { id: first },
+      data: { signedIn: true, userId: t.b.userId },
+    });
+    await processCancellationDeclaration(first, new Date());
+    await expect(
+      processCancellationDeclaration(first, daysLater(1)),
+    ).resolves.toBe("handedOver");
+
+    fakeStripe();
+    await processCancellationDeclaration(await declare(t.b.email), new Date());
+    expect(await rows()).toMatchObject([
+      { id: first, customerId: "cus_test_pro", subscriptionId: "sub_test_pro" },
+    ]);
+
+    await endContract();
+    stripeSays({ refunds: [refund("cus_test_pro")] });
+    expect((await runCron(EARLY)).counts.settled).toBe(1);
+  });
+
   it("does not hold up a cancellation, and ends 30 days after the hand-over", async () => {
     await open();
     await declare(t.a.email);

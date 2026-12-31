@@ -153,7 +153,8 @@ async function handOver(claimed: DeclarationRow): Promise<DeclarationOutcome> {
     });
     return "failed";
   }
-  await giveToOperator(row);
+  // With the lease this worker claimed: the row was read again since.
+  await giveToOperator({ ...row, leaseUntil: claimed.leaseUntil });
   return "handedOver";
 }
 
@@ -242,5 +243,8 @@ export async function finishDeclarations({
     deadline,
     request: CRON_REQUEST,
   });
-  return { counts: { ...counts, ...followed }, stoppedEarly: counts.left > 0 };
+  return {
+    counts: { ...counts, ...followed.counts },
+    stoppedEarly: counts.left > 0 || followed.stoppedEarly,
+  };
 }

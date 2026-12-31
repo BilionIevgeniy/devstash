@@ -129,7 +129,13 @@ export async function recordCancelled(
       data: { effect, periodEnd },
     });
     if (count === 0) return false;
-    const others = { subscriptionId, effect: null, id: { not: row.id } };
+    // Not one the operator has: an open withdrawal is followed by its ids.
+    const others = {
+      subscriptionId,
+      effect: null,
+      handedOverAt: null,
+      id: { not: row.id },
+    };
     // The account of a signed-in declaration comes from its session, not from
     // the mark, so it stays.
     await tx.cancellationDeclaration.updateMany({

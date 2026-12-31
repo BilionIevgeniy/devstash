@@ -84,8 +84,8 @@ export const GENERAL_EN: LegalSection[] = [
           and the time to acknowledge it, to end the contract and to refund your
           payment. The withdrawal goes to our email address with the ids of the
           contract. We store it until the contract has ended and the payment is
-          refunded, 30 days at most. Legal basis: Art. 6 (1) c GDPR (§§ 355,
-          356a BGB).
+          refunded, at the latest until 30 days after it was handed over to us.
+          Legal basis: Art. 6 (1) c GDPR (§§ 355, 356a BGB).
         </li>
         <li>
           <strong>Security and abuse protection:</strong> we limit sign-ins,
