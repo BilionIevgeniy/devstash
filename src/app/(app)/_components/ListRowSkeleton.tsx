@@ -1,5 +1,5 @@
 import {
-  LIST_ROW_DATE_WIDTH,
+  LIST_ROW_DATE_BAR,
   LIST_ROW_HEIGHT,
 } from "@/app/(app)/_components/ListRow";
 import { LIST_ROW_ACTIONS_WIDTH } from "@/app/(app)/_components/ListRowFrame";
@@ -20,7 +20,7 @@ export function ListRowSkeleton({ badge = false }: ListRowSkeletonProps) {
         {badge && (
           <Skeleton className="hidden h-5 w-16 shrink-0 rounded-4xl sm:block" />
         )}
-        <Skeleton className={cn("h-4 shrink-0", LIST_ROW_DATE_WIDTH)} />
+        <Skeleton className={cn("h-4 shrink-0", LIST_ROW_DATE_BAR)} />
       </div>
       <div className={LIST_ROW_ACTIONS_WIDTH} />
     </div>

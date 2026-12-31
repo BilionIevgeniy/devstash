@@ -8,9 +8,12 @@ import { cn } from "@/lib/utils";
 // Shared with the loading.tsx files, so the skeleton rows are as tall as the
 // real ones.
 export const LIST_ROW_HEIGHT = "h-9 max-md:h-11";
-// Room for a date with its year ("31. Dez. 2025"), so the column lines up and
-// the skeleton's bar stands where the date will.
-export const LIST_ROW_DATE_WIDTH = "w-24";
+// The date's column, from md up as wide as a date with its year ("31. Dez.
+// 2025"), so the rows line up and the skeleton's bar stands where the date
+// will. On a phone the width goes to the title: a date with a year grows it.
+const DATE_COLUMN = "md:w-24";
+export const LIST_ROW_DATE = `min-w-14 ${DATE_COLUMN}`;
+export const LIST_ROW_DATE_BAR = `w-14 ${DATE_COLUMN}`;
 // For what wraps a row, the drawer trigger or a link, so both act the same. The
 // ring is inset: the rows touch, and a neighbour would paint over an outer one.
 export const LIST_ROW_WRAPPER =
@@ -48,7 +51,7 @@ export function ListRow({ icon, title, badge, date }: ListRowProps) {
         suppressHydrationWarning
         className={cn(
           "shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground",
-          LIST_ROW_DATE_WIDTH,
+          LIST_ROW_DATE,
         )}
       >
         {listDate(date)}

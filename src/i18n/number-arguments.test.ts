@@ -47,7 +47,10 @@ describe.each(LOCALES)("the arguments of the %s messages", (locale) => {
   it("are formatted as numbers unless they are known to be text", () => {
     const undecided = messagesOf(messagesFor(locale) as unknown as Tree)
       .flatMap(([key, message]) =>
-        [...message.matchAll(/\{(\w+)\}/g)].map(([, name]) => ({ key, name })),
+        [...message.matchAll(/\{\s*(\w+)\s*\}/g)].map(([, name]) => ({
+          key,
+          name,
+        })),
       )
       .filter(
         ({ name }) => !TEXT_ARGUMENTS.has(name) && !SELECT_BRANCHES.has(name),
