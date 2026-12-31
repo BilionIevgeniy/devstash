@@ -19,7 +19,7 @@ export function thrownCode(
   return isOutdatedPageError(error) ? "newVersion" : fallback;
 }
 
-/** For a caller whose own failure is no error code. */
+/** For a toast (`toastThrown`) and a caller whose own failure is no code. */
 export function isOutdatedPageError(error: unknown): boolean {
   return unstable_isUnrecognizedActionError(error);
 }

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { useMountedRef } from "@/components/common/hooks/use-mounted-ref";
 import type { ActionResult } from "@/lib/errors/action-result";
-import { thrownCode } from "@/lib/errors/thrown-code";
+import { toastThrown } from "@/components/common/toast-thrown";
 
 /** The item as the form holds it, saved or not. */
 export interface AiSuggestionInput {
@@ -54,8 +54,7 @@ export function useAiSuggestion<T>(
         // A signed-out caller's redirect arrives here too, and must go on.
         unstable_rethrow(error);
         setIsPending(false);
-        if (mountedRef.current)
-          toast.error(errorText(thrownCode(error, "aiUnavailable")));
+        if (mountedRef.current) toastThrown(error, "aiUnavailable", errorText);
       }
     });
   }

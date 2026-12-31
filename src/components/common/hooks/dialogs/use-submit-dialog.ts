@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import type { PlainErrorCode } from "@/i18n/error-codes";
 import type { OperationResult } from "@/lib/errors/action-result";
-import { thrownCode } from "@/lib/errors/thrown-code";
+import { toastThrown } from "@/components/common/toast-thrown";
 
 export interface RunOptions {
   /** Runs in the transition: the dialog closes in the commit of the fresh page. */
@@ -50,7 +50,7 @@ export function useSubmitDialog() {
         // A signed-out caller's redirect arrives here too, and must go on. A
         // rejection left in the transition would reach an error page instead.
         unstable_rethrow(error);
-        toast.error(errorText(thrownCode(error, failCode)));
+        toastThrown(error, failCode, errorText);
       }
     });
   };

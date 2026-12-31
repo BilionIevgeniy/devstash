@@ -25,8 +25,9 @@ export type UploadState =
   | { status: "done"; file: File };
 
 // A request that failed itself (the connection, a server error) is a failure
-// like a refusal, so the upload ends as failed instead of staying at 0%. The redirect of a signed-out
-// caller rejects too: the router navigates on its own, so it is no failure.
+// like a refusal, so the upload ends as failed instead of staying at 0%. The
+// redirect of a signed-out caller rejects too: the router navigates on its own,
+// so it is no failure.
 async function requestSignedUpload(input: Parameters<typeof requestUpload>[0]) {
   try {
     return await requestUpload(input);

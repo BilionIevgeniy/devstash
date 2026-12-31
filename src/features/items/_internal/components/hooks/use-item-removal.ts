@@ -8,7 +8,7 @@ import { useSyncItemQueries } from "@/features/items/components/hooks/use-item-q
 import type { ItemChange } from "@/features/items/components/item-queries";
 import type { ErrorText } from "@/i18n/error-text";
 import { isNavigationError } from "@/lib/errors/navigation-error";
-import { thrownCode } from "@/lib/errors/thrown-code";
+import { toastThrown } from "@/components/common/toast-thrown";
 
 const NO_HIDDEN_IDS: ReadonlySet<string> = new Set();
 
@@ -28,7 +28,7 @@ async function deleteWithToast(
     toast.success(deletedText);
   } catch (error) {
     if (isNavigationError(error)) return;
-    toast.error(errorText(thrownCode(error, "itemDeleteFailed")));
+    toastThrown(error, "itemDeleteFailed", errorText);
   }
 }
 

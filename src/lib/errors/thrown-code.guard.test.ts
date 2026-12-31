@@ -5,10 +5,11 @@ import { describe, expect, it } from "vitest";
 // A catch around a Server Action asks lib/errors/thrown-code.ts first, or a tab
 // left open over a deploy reads "try again" for ever (ADR 0044). A scan of the
 // text: it finds a browser file that imports an action and has a catch, and
-// does not see which call the catch belongs to.
+// does not see which call the catch belongs to, nor a second catch in a file
+// that asks once.
 const IMPORTS_ACTION = /from "@\/features\/[\w-]+\/(?:_internal\/)?actions\//;
 const HAS_CATCH = /\bcatch\s*[({]/;
-const USES_HELPER = /\b(?:thrownCode|isOutdatedPageError)\(/;
+const USES_HELPER = /\b(?:thrownCode|toastThrown|isOutdatedPageError)\(/;
 
 // They get the action as a parameter, so no import gives them away.
 const WRAPPERS = [

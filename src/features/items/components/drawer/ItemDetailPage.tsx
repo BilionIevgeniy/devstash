@@ -19,7 +19,7 @@ import type {
   ItemEditMode,
 } from "@/features/items/types";
 import { isNavigationError } from "@/lib/errors/navigation-error";
-import { thrownCode } from "@/lib/errors/thrown-code";
+import { toastThrown } from "@/components/common/toast-thrown";
 
 interface ItemDetailPageProps {
   item: DashboardItem;
@@ -61,7 +61,7 @@ export function ItemDetailPage({
       // The router is taking the user to sign-in: the dialog stays locked on
       // "Deleting…" until that page replaces this one.
       if (isNavigationError(error)) return true;
-      toast.error(errorText(thrownCode(error, "itemDeleteFailed")));
+      toastThrown(error, "itemDeleteFailed", errorText);
       return false;
     }
 

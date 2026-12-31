@@ -91,6 +91,7 @@ describe("useSubmitDialog", () => {
 
     expect(toast.error).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining("reload the page"),
+      expect.objectContaining({ duration: Infinity }),
     );
   });
 });

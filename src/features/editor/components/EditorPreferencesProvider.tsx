@@ -22,6 +22,7 @@ import {
 import type { EditorPreferences } from "@/features/editor/_internal/domain/preferences";
 import type { ErrorRef } from "@/i18n/error-codes";
 import { isNavigationError } from "@/lib/errors/navigation-error";
+import { toastOutdatedPage } from "@/components/common/toast-thrown";
 import { thrownCode } from "@/lib/errors/thrown-code";
 
 const SAVE_FAILED = {
@@ -97,7 +98,8 @@ export function EditorPreferencesProvider({
       toast.success(t("saved"), { id: TOAST_ID });
     } else if (settled.outcome.show === "failed") {
       setCurrent(settled.outcome.rollbackTo);
-      toast.error(errorText(error ?? SAVE_FAILED), { id: TOAST_ID });
+      if (error?.error === "newVersion") toastOutdatedPage(errorText);
+      else toast.error(errorText(error ?? SAVE_FAILED), { id: TOAST_ID });
     }
   }
 
