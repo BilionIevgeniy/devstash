@@ -12,6 +12,8 @@ The daily cron finishes declarations with a legal deadline. A job that throws re
 
 And what did reach Sentry was not what ADR 0016 says. "One failure is reported once a minute per instance" held for a caught error only: twenty loads of the dashboard without a database made 46 events, 44 of them from `onRequestError`. The other way round, the SDK's `Dedupe` drops an event that equals the one before, however long ago that was.
 
+The same silence stood behind the updates. GitHub cancelled Dependabot's weekly npm run after 55 minutes every week from 2026-11-24 on, and no PR looked like nothing to do: 38 packages were behind, and the security release of Next.js came by hand. One package hung it: `npm install vitest@<new> --force`, alone, never ends beside a package that peers it exactly.
+
 A tab that stays open over a deploy calls Server Actions of the build before. Next.js makes their ids from a key that it keeps in the build cache for 14 days. While the key lives, the call works and the page then loads anew. With another key, or after an action was moved or renamed, the server answers 409, and the app said "Couldn't create the item" to every try.
 
 ## Options
@@ -29,6 +31,7 @@ Option 2, and the words.
 - **`post-deploy.yml`** asks for the commit of the deployment, the database, the rate limiter, the pages, and one script that the sign-in page names; every day at 05:17 UTC (`daily-check.yml` calls it) also for a daily run since 03:00 of that day. Not "younger than a day": a run by hand the morning before would then hide a night that never came
 - **A red run opens an issue** assigned to the owner, or comments on the open one, and names the owner. The issue is public, as the repository and its logs are: it holds a link to the run and no detail. By hand the workflow takes another origin, which is how the alarm is tested
 - **The error code `newVersion`**: "DevStash was updated while this page was open. Copy any text you haven't saved, then reload the page." `thrownCode` (`lib/errors/thrown-code.ts`) gives it for the error Next.js throws, and `toastThrown` shows it until it is closed (a dialog stays open under a click on a toast, or the text would be gone with it); a guard test fails for a browser file that imports an action, has a catch and never asks
+- **`updates-check.yml`** looks every Wednesday whether the weekly run finished, and tells the owner in the same way. Vitest is out of Dependabot's hands and moves by hand, its packages together
 - **One throttle for every report** (`lib/observability/report-throttle.ts`): the same failure, caught or not, goes to Sentry once a minute per instance; `Dedupe` is off on the server. The same means the sentence, the class, the codes and the first five frames, so two bugs of one page rarely hide each other; a promise that rejects with nobody listening counts too. The reference on a later error page may then have no event, so the digest is in the line of the log too
 - **`errorCode` and `errorStatus` are tags** of an event: every Prisma error has one class name, and the stand-in has no message
 - **A stranger's request to Auth.js is no event.** `GET /api/auth/callback/credentials` was one, with a mail: its `InvalidProvider` is a refused request now. A provider we do not have (`/callback/google`) made Auth.js throw a plain error; the route answers it 404 before Auth.js sees it (`auth/domain/auth-route.ts`). A POST with broken JSON still is an event
@@ -39,4 +42,5 @@ Option 2, and the words.
 - **The schedule itself.** GitHub may start it late, and in a public repository it disables a scheduled workflow after 60 days without activity. The schedule has a file of its own, so the check after a deploy stays on
 - **What needs a session.** Nobody signs in on the live site: that would need an account and its password in GitHub
 - **A rollback** to a deployment before this one has no `/api/health`: the daily check is red until the site moves on
+- **Security alerts of dependencies are off** in the repository's settings (Dependabot alerts and security updates, read on 2026-12-31). A setting of the owner's, like the next one
 - **The alert in Sentry has no filter on `production`** (read on 2026-12-31). ADR 0016 said it has one. An error of a developer's machine with a DSN in its `.env` can send a mail too; the filter is a setting in Sentry and the owner's to make
