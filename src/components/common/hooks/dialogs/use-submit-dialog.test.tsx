@@ -3,12 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { OperationResult } from "@/lib/errors/action-result";
 
-const { toast, rethrow } = vi.hoisted(() => ({
+const { toast, rethrow, isUnrecognized } = vi.hoisted(() => ({
+  isUnrecognized: vi.fn(() => false),
   toast: { error: vi.fn() },
   rethrow: vi.fn(),
 }));
 vi.mock("sonner", () => ({ toast }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: isUnrecognized,
+  unstable_rethrow: rethrow,
+}));
 
 import { useSubmitDialog } from "@/components/common/hooks/dialogs/use-submit-dialog";
 
@@ -75,5 +79,18 @@ describe("useSubmitDialog", () => {
     );
     expect(onSuccess).not.toHaveBeenCalled();
     expect(result.current.takeDone()).toBe(false);
+  });
+
+  it("tells a tab from before a deploy to reload, not to try again", async () => {
+    isUnrecognized.mockReturnValue(true);
+    const { start } = setup();
+
+    await start(async () => {
+      throw new Error("the action was not found on the server");
+    });
+
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("reload the page"),
+    );
   });
 });

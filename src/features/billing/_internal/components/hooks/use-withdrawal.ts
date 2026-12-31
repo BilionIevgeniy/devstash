@@ -6,6 +6,7 @@ import {
 } from "@/features/billing/actions/withdrawal";
 import type { ErrorRef } from "@/i18n/error-codes";
 import { isNavigationError } from "@/lib/errors/navigation-error";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 export interface WithdrawalValues {
   name: string;
@@ -39,7 +40,11 @@ export function useWithdrawal(account: WithdrawalValues | null) {
         : { values, error: result, declaredAt: null };
     } catch (error) {
       if (isNavigationError(error)) throw error;
-      return { ...previous, values, error: { error: "generic" } };
+      return {
+        ...previous,
+        values,
+        error: { error: thrownCode(error, "generic") },
+      };
     }
   }
 

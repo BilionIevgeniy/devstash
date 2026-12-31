@@ -19,7 +19,10 @@ vi.mock("@/features/auth/_internal/actions/account", () => ({
   changePassword,
   signOutAfterPasswordChange,
 }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  unstable_rethrow: rethrow,
+}));
 vi.mock("@/features/auth/components/leave-session", () => ({ leaveSession }));
 
 import { ChangePasswordForm } from "@/features/auth/components/forms/ChangePasswordForm";

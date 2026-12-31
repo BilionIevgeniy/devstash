@@ -28,7 +28,10 @@ vi.mock("@/features/items/actions/item", () => ({ updateItem }));
 vi.mock("sonner", () => ({
   toast: { error: toastError, success: toastSuccess },
 }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  unstable_rethrow: vi.fn(),
+}));
 vi.mock(
   "@/features/items/_internal/components/fields/CollectionSelect",
   () => ({

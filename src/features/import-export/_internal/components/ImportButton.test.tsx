@@ -23,6 +23,8 @@ vi.mock("next/navigation", async (importOriginal) => {
   return {
     redirect: actual.redirect,
     unstable_rethrow: actual.unstable_rethrow,
+    unstable_isUnrecognizedActionError:
+      actual.unstable_isUnrecognizedActionError,
     useRouter: () => ({ refresh }),
   };
 });

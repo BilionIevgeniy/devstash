@@ -14,7 +14,10 @@ vi.mock("@/features/auth/_internal/actions/email-verification", () => ({
   confirmEmail,
   resendVerificationEmail: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  useRouter: () => ({ replace }),
+}));
 vi.mock("sonner", () => ({ toast: { success: toastSuccess } }));
 
 import { ConfirmEmailForm } from "@/features/auth/components/forms/ConfirmEmailForm";

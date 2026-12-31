@@ -5,7 +5,10 @@ const { toastError, rethrow } = vi.hoisted(() => ({
   rethrow: vi.fn(),
 }));
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  unstable_rethrow: rethrow,
+}));
 
 import { callAction } from "@/features/items/_internal/components/form/call-action";
 import { createErrorText } from "../../../../../../test/error-text";

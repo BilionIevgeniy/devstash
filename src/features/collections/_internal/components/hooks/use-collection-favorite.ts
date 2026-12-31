@@ -8,6 +8,7 @@ import { setCollectionFavorite } from "@/features/collections/actions/collection
 import { UNDO_TOAST_DURATION } from "@/features/items/domain/list/list-rows";
 import type { ErrorText } from "@/i18n/error-text";
 import { isNavigationError } from "@/lib/errors/navigation-error";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 export interface CollectionFavorite {
   isFavorite: boolean;
@@ -29,7 +30,7 @@ async function restoreFavorite(collectionId: string, errorText: ErrorText) {
     }
   } catch (error) {
     if (isNavigationError(error)) return;
-    toast.error(errorText("favoriteFailed"));
+    toast.error(errorText(thrownCode(error, "favoriteFailed")));
   }
 }
 
@@ -68,7 +69,7 @@ export function useCollectionFavorite(
       } catch (error) {
         // Inside useTransition: the redirect goes on, as in the dialogs.
         unstable_rethrow(error);
-        toast.error(errorText("favoriteFailed"));
+        toast.error(errorText(thrownCode(error, "favoriteFailed")));
       }
     });
   }

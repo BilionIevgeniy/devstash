@@ -1,5 +1,6 @@
 {
   "generic": "Something went wrong. Please try again.",
+  "newVersion": "DevStash was updated while this page was open. Copy any text you haven't saved, then reload the page.",
   "serverError": "Something went wrong",
   "invalidInput": "Invalid input",
   "invalidRequest": "Invalid request",

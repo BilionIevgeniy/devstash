@@ -14,7 +14,10 @@ vi.mock("@/features/items/actions/item", () => ({ replaceItemContent }));
 vi.mock("sonner", () => ({
   toast: { error: toastError, success: toastSuccess },
 }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  unstable_rethrow: vi.fn(),
+}));
 vi.mock("@/features/editor/components/MarkdownEditor", () => ({
   MarkdownEditor: ({ value }: { value: string }) => <p>{value}</p>,
 }));

@@ -1,5 +1,6 @@
 {
   "generic": "Etwas ist schiefgelaufen. Bitte versuch es noch einmal.",
+  "newVersion": "DevStash wurde aktualisiert, während diese Seite offen war. Kopiere Text, den du noch nicht gespeichert hast, und lade die Seite dann neu.",
   "serverError": "Etwas ist schiefgelaufen",
   "invalidInput": "Ungültige Eingabe",
   "invalidRequest": "Ungültige Anfrage",

@@ -16,7 +16,10 @@ const { updateCollection, toast, rethrow } = vi.hoisted(() => ({
 vi.mock("@/features/collections/actions/collection", () => ({
   updateCollection,
 }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: rethrow }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  unstable_rethrow: rethrow,
+}));
 vi.mock("sonner", () => ({ toast }));
 
 import { EditCollectionDialog } from "@/features/collections/_internal/components/EditCollectionDialog";

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { ErrorRef } from "@/i18n/error-codes";
 import { IMPRINT_PATH } from "@/lib/http/legal-paths";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 interface EmailLinkDeletionProps {
   email: string;
@@ -48,7 +49,7 @@ export function EmailLinkDeletion({
       } catch (error) {
         // A redirect (a session that ended) must go on.
         unstable_rethrow(error);
-        setError({ error: "generic" });
+        setError({ error: thrownCode(error, "generic") });
       }
     });
   }

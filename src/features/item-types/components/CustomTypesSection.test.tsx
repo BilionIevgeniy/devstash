@@ -18,7 +18,10 @@ vi.mock("@/features/item-types/actions/custom-type", () => ({
   updateCustomType,
   deleteCustomType,
 }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  unstable_rethrow: vi.fn(),
+}));
 vi.mock("sonner", () => ({ toast }));
 
 import { CustomTypesSection } from "@/features/item-types/components/CustomTypesSection";

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { resendVerificationEmail } from "@/features/auth/_internal/actions/email-verification";
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { Button } from "@/components/ui/button";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
 interface ResendVerificationButtonProps {
   email: string;
@@ -33,7 +34,7 @@ export function ResendVerificationButton({
         // A redirect (a session that ended) goes on; any other rejection left
         // in the transition would show the error page.
         unstable_rethrow(error);
-        toast.error(errorText("generic"));
+        toast.error(errorText(thrownCode(error, "generic")));
       }
     });
   }

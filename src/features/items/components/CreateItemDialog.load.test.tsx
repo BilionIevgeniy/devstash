@@ -7,7 +7,10 @@ import { describe, expect, it, vi } from "vitest";
 const { chunk } = vi.hoisted(() => ({ chunk: { isReachable: false } }));
 
 vi.mock("@/features/items/actions/item", () => ({ createItem: vi.fn() }));
-vi.mock("next/navigation", () => ({ unstable_rethrow: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: () => false,
+  unstable_rethrow: vi.fn(),
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/features/items/_internal/components/fields/ItemFields", () => ({
   ItemFields: () => null,

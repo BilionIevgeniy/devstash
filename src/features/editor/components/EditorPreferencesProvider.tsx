@@ -22,8 +22,11 @@ import {
 import type { EditorPreferences } from "@/features/editor/_internal/domain/preferences";
 import type { ErrorRef } from "@/i18n/error-codes";
 import { isNavigationError } from "@/lib/errors/navigation-error";
+import { thrownCode } from "@/lib/errors/thrown-code";
 
-const SAVE_FAILED: ErrorRef = { error: "preferencesSaveFailed" };
+const SAVE_FAILED = {
+  error: "preferencesSaveFailed",
+} as const satisfies ErrorRef;
 
 // One toast for all saves, so quick changes replace it instead of stacking.
 const TOAST_ID = "editor-preferences";
@@ -80,7 +83,7 @@ export function EditorPreferencesProvider({
     } catch (thrown) {
       // A session that ended: the router is leaving, nothing to roll back.
       if (isNavigationError(thrown)) return;
-      error = SAVE_FAILED;
+      error = { error: thrownCode(thrown, SAVE_FAILED.error) };
     }
 
     const settled = settleSave(tracker.current, {
