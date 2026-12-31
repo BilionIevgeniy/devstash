@@ -5,7 +5,7 @@ import {
   NAME_MAX,
 } from "@/features/collections/domain/collection-fields";
 import { FAVORITE_COLLECTION_SORTS } from "@/features/collections/domain/favorite-sort";
-import { storedText } from "@/lib/stored-text";
+import { storedName } from "@/lib/stored-text";
 
 export const collectionIdSchema = z.cuid2("invalidCollectionId");
 
@@ -20,9 +20,8 @@ export const deleteCollectionOptionsSchema = z
   .default({ refresh: true });
 
 const collectionFieldsSchema = z.object({
-  name: storedText().trim().min(1, "enterName").max(NAME_MAX, "nameTooLong"),
-  description: storedText()
-    .trim()
+  name: storedName().min(1, "enterName").max(NAME_MAX, "nameTooLong"),
+  description: storedName()
     .max(DESCRIPTION_MAX, "descriptionTooLong")
     .transform((value) => (value === "" ? null : value))
     .nullable()

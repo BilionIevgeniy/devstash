@@ -181,6 +181,21 @@ describe("updateItemSchema", () => {
     });
   });
 
+  // Pasted from a Mac: the dots are a character of their own.
+  it("stores the names in one Unicode form, and the content as typed", () => {
+    const pasted = "U\u0308bersicht";
+    const { data } = parse({
+      title: pasted,
+      description: pasted,
+      content: pasted,
+    });
+    expect(data).toMatchObject({
+      title: "\u00dcbersicht",
+      description: "\u00dcbersicht",
+      content: pasted,
+    });
+  });
+
   // One accent typed, one pasted as a character of its own.
   it("stores a tag in one Unicode form", () => {
     expect(parse({ tags: ["Caf\u00e9", "Cafe\u0301"] }).data?.tags).toEqual([

@@ -20,6 +20,17 @@ export function storedText(error?: ErrorCode) {
 }
 
 /**
+ * A name or a sentence that Postgres stores, trimmed and in one Unicode form
+ * (NFC). "Übersicht" pasted from a Mac can hold the dots as a character of
+ * their own: it looks the same, is not equal, and the search, which splits a
+ * text at everything but letters and digits, found it as "U" and "bersicht".
+ * Not for content, which is code and stays as it was typed.
+ */
+export function storedName(error?: ErrorCode) {
+  return storedText(error).trim().normalize("NFC");
+}
+
+/**
  * Text that never reaches Postgres as it came: a password or token (hashed), a
  * vendor's input or output, a text whose own format has no room for U+0000, or
  * a value another step of the schema has checked.

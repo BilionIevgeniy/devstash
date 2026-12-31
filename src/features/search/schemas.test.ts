@@ -21,6 +21,11 @@ describe("parseSearchParams", () => {
     });
   });
 
+  it("looks for the letters in the form the names are stored in", () => {
+    const parsed = parseSearchParams(new URLSearchParams({ q: "u\u0308ber" }));
+    expect(parsed.data?.q).toBe("\u00fcber");
+  });
+
   it("takes the text and the cursor up to their limits", () => {
     const atLimit = `q=${"x".repeat(SEARCH_TEXT_MAX)}&cursor=${SEARCH_OFFSET_MAX}`;
 

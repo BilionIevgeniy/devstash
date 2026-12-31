@@ -40,12 +40,15 @@ export function changesOnlyCollections(
   stored: StoredText,
   update: UpdateText,
 ): boolean {
+  // A name stored before the schema normalized (storedName) comes back in NFC.
+  const nfc = (value: unknown) =>
+    typeof value === "string" ? value.normalize("NFC") : value;
   const same = (field: keyof StoredText, has: boolean) => {
     const value = update[field];
-    return !has || value === undefined || value === stored[field];
+    return !has || value === undefined || nfc(value) === nfc(stored[field]);
   };
   return (
-    update.title === stored.title &&
+    same("title", true) &&
     same("description", true) &&
     same("content", fields.content) &&
     same("language", fields.language) &&
