@@ -21,6 +21,21 @@ function messageAt(tree: Tree, path: string): string {
     .reduce<Tree | string>((node, key) => (node as Tree)[key], tree) as string;
 }
 
+// The branches of the `select` messages: `image {Bild}` looks like an argument
+// and is a word.
+const SELECT_BRANCH = /\b(image|yearly|extraordinary|other) \{\w+\}/g;
+
+// The names of a message's arguments and tags. Only the names: German may need
+// a `plural` where English prints the number.
+function placeholdersOf(message: string): string[] {
+  const text = message.replace(SELECT_BRANCH, "");
+  const names = [...text.matchAll(/\{\s*(\w+)\s*[,}]/g)].map(
+    ([, name]) => name,
+  );
+  const tags = [...text.matchAll(/<\w+>/g)].map(([tag]) => tag);
+  return [...new Set([...names, ...tags])].sort();
+}
+
 const english = messagesFor("en") as unknown as Tree;
 
 describe("the German messages", () => {
@@ -33,6 +48,14 @@ describe("the German messages", () => {
         keysOf(english[namespace] as Tree).sort(),
       );
     }
+  });
+
+  // The formatting test below takes the names from the message itself, so it
+  // does not see a German `{nmae}`: the reader would get the key.
+  it.each(keysOf(english))("take the arguments and tags of %s", (key) => {
+    expect(placeholdersOf(messageAt(german, key))).toEqual(
+      placeholdersOf(messageAt(english, key)),
+    );
   });
 
   it("are translated, not copied: at most a few match the English word for word", () => {
