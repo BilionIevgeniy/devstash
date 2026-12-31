@@ -1,5 +1,6 @@
 import { expect, test } from "./support/test";
 import { E2E_USER_PASSWORD, requireE2eUserEmail } from "../scripts/e2e-user";
+import { signInFreshUser } from "./support/fresh-user";
 import { signInThroughForm, signOutThroughMenu } from "./support/sign-in";
 import { SIGNED_OUT } from "./support/storage-state";
 
@@ -255,5 +256,65 @@ test.describe("the language switch", () => {
 
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(types).toBeVisible();
+  });
+});
+
+// A layout stays mounted and keeps its messages, so a choice made anywhere else
+// has to reach it, or the next page is German inside an English frame.
+test.describe("a language chosen elsewhere", () => {
+  test.use({ storageState: SIGNED_OUT });
+
+  test("reaches the other tab, and what is typed there stays", async ({
+    page,
+    context,
+  }) => {
+    await signInFreshUser(page, "free");
+    const other = await context.newPage();
+    await other.goto("/items/notes");
+    const dialog = other.getByRole("dialog");
+    await expect(async () => {
+      await other.getByRole("button", { name: "New Note" }).click();
+      await expect(dialog).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await dialog.getByLabel("Title", { exact: true }).fill("Halb getippt");
+
+    await expect(async () => {
+      await page.getByRole("button", { name: /@/ }).click();
+      await expect(page.getByRole("menu")).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await page.getByRole("menuitemradio", { name: "Deutsch" }).click();
+
+    await expect(other.locator("html")).toHaveAttribute("lang", "de");
+    await expect(dialog.getByLabel("Titel", { exact: true })).toHaveValue(
+      "Halb getippt",
+    );
+  });
+
+  test.describe("in the same tab", () => {
+    test.use({ locale: "en-US" });
+
+    test("reaches a sign-in page that Back brings back", async ({ page }) => {
+      await page.goto("/sign-in");
+      await page.getByRole("link", { name: "Back to home" }).click();
+      await expect(page).toHaveURL(/\/$/);
+      const remembered = page.waitForResponse((answer) =>
+        answer.url().endsWith("/api/locale"),
+      );
+      await page
+        .getByRole("banner")
+        .getByRole("link", { name: "Diese Seite auf Deutsch" })
+        .click();
+      await remembered;
+      await expect(page).toHaveURL(/\/de$/);
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\/$/);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/sign-in$/);
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Anmelden" }),
+      ).toBeVisible();
+      await expect(page.getByLabel("Passwort", { exact: true })).toBeVisible();
+    });
   });
 });

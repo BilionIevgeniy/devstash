@@ -8,6 +8,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
+import { announceLocale } from "@/components/common/providers/locale-channel";
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { setLocale } from "@/features/app-shell/actions/locale";
 import { LOCALES, type Locale } from "@/i18n/config";
@@ -16,7 +17,8 @@ import { isOutdatedPageError } from "@/lib/errors/thrown-code";
 
 // The language of the app in the user menu. The menu stays open while the
 // switch runs, so "Switching…" is seen; the refresh of the action brings the
-// page back in the new language. The current language sends nothing.
+// page back in the new language, and the other tabs are told (LocaleSync). The
+// current language sends nothing.
 export function LanguageMenu() {
   const t = useTranslations("common.language");
   const locale = useLocale();
@@ -27,7 +29,8 @@ export function LanguageMenu() {
     startTransition(async () => {
       try {
         const result = await setLocale(next);
-        if (!result.success) toast.error(errorText(result));
+        if (result.success) announceLocale(next);
+        else toast.error(errorText(result));
       } catch (error) {
         // A session that ended redirects to sign-in, which must go on.
         unstable_rethrow(error);
