@@ -43,7 +43,7 @@ Option 3 and option 2.
 
 - "Vertrag widerrufen" stands beside "Verträge hier kündigen" in the footer of every page and on the sign-in cards. `/vertrag-widerrufen` asks for the name and, signed out, the email of the account; signed in, the session names the contract. The button is "Widerruf bestätigen", and the record on screen carries the date and the time
 - **It is always there**, also with no contract and after the fourteen days. Whether a withdrawal is in time is checked by the operator: a customer of the older terms has longer, and a signed-out page must not tell whether an account has a contract
-- **Every withdrawal reaches the operator**, also one that met no account or no contract: a mistyped address, a payment whose webhook is late, an account deleted since. An ordinary cancellation of nothing is still forgotten
+- **Every withdrawal reaches the operator**, also one that met no account or no contract: a mistyped address, a payment whose webhook is late, an account deleted since. Those from the open form come together in one email a day (`sendDigest`), so that made-up addresses can neither bury the real notices nor use up the sending quota that sign-in emails share. An ordinary cancellation of nothing is still forgotten
 - **The holder gets an acknowledgement** of every withdrawal that names their account (§ 356a (4) BGB). From the open form it repeats the name only when it is the account's own, since DevStash does not carry a stranger's words (ADR 0032)
 
 ### Stored, also when signed in
@@ -52,12 +52,15 @@ A withdrawal and a cancellation for good cause of a signed-in user are stored as
 
 ### Abuse
 
-- The open form counts withdrawals by address and by the hour, apart from cancellations. What is limited by the day is the email to the holder (`WITHDRAWAL_RECEIPT`), not the declaration: a stranger must not use up the right of the holder on its last day
-- The notice to the operator says whether the holder was signed in
+- The open form counts a withdrawal by the address as typed from one IP address, beside the limit by IP address that it shares with the cancellation: a stranger must not use up the right of the holder on its last day
+- What is limited by the day is the email to the holder (`WITHDRAWAL_RECEIPT`). A declaration past it is taken all the same, and the notice says that the holder was not written to
+- The notice to the operator says whether the holder was signed in. A line break in a name or a reason cannot add a line that looks like a fact
 
 ### Runbook for the operator
 
-1. Read `sentBy`. A declaration from the open form is confirmed with the holder first: write to the address on file
+1. Read `sentBy`. A declaration from the open form is confirmed with the holder first: write to the address on file. With no `userId` there is none: answer the address given, name no contract, and ask for the order's date and the address of the account
+   - `acknowledged: no` means the holder still needs an acknowledgement (§ 356a (4) BGB): send it by hand
+   - The same `declaration` can come twice, as a notice and as a hand-over: look whether it is refunded already
 2. Look at the subscription in Stripe. Resumed since `declaredAt` means the holder did not mean it: ask
 3. In time? Fourteen days from `orderedAt`; longer for terms of `2026-11-18`
 4. Cancel the subscription immediately and refund the payment by `refundBy`, less the share for the days used at the price paid, or in full as goodwill
@@ -65,7 +68,7 @@ A withdrawal and a cancellation for good cause of a signed-in user are stored as
 
 ## Consequences
 
-- One new column with a default, so the deployment before this one keeps working. A rollback has one trap: older code confirms a stored withdrawal as an ordinary cancellation and deletes it. Before a rollback, look for rows with `kind = 'withdrawal'`
+- Three new columns, empty or with a default, so the deployment before this one keeps working. A rollback has one trap: older code confirms a stored withdrawal as an ordinary cancellation and deletes it. Before a rollback, look for rows with `kind = 'withdrawal'`
 - The refund is work by hand. With more than a few a month, it becomes a service of its own
 - New on the lawyer's list: the reading above, the name left out of an acknowledgement, whether a footer link is "prominently placed" (§ 356a (1) BGB), and the missing end date on the cancellation page (§ 312k (2) no. 1 d BGB)
 
