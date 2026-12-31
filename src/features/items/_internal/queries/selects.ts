@@ -5,6 +5,7 @@ import { itemTypeSelect } from "@/features/item-types/queries";
 import { copyValueOf } from "@/features/items/domain/item-fields";
 import type { DashboardItem, ItemCardData } from "@/features/items/types";
 import type { Prisma } from "@/generated/prisma/client";
+import { compareNames } from "@/lib/utils";
 
 // The orders, selects and mappers the queries of items share: shapes, no reads
 // (ADR 0017).
@@ -21,10 +22,13 @@ export const PINNED_FIRST = [
   ...NEWEST_FIRST,
 ] satisfies Prisma.ItemOrderByWithRelationInput[];
 
-// An item's tags by name, each with its AI mark (ADR 0027).
+// An item's tags, each with its AI mark (ADR 0027). Not ordered here: the
+// database's collation on Neon is C.UTF-8, which puts "Zebra" before "apple"
+// and "Äpfel" last. toTagFields orders the names; the id only settles names
+// that are equal up to case and accents.
 export const itemTagsSelect = {
   select: { aiGenerated: true, tag: { select: { name: true } } },
-  orderBy: { tag: { name: "asc" } },
+  orderBy: { tagId: "asc" },
 } satisfies Prisma.Item$tagsArgs;
 
 interface RawTagLink {
@@ -32,14 +36,18 @@ interface RawTagLink {
   tag: { name: string };
 }
 
-// The one place the tag links become the names and the AI-marked names.
+// The one place the tag links become the names and the AI-marked names, in the
+// order a person reads them.
 export function toTagFields(links: RawTagLink[]): {
   tags: string[];
   aiTags: string[];
 } {
+  const byName = links.toSorted((a, b) => compareNames(a.tag.name, b.tag.name));
   return {
-    tags: links.map(({ tag }) => tag.name),
-    aiTags: links.filter((link) => link.aiGenerated).map(({ tag }) => tag.name),
+    tags: byName.map(({ tag }) => tag.name),
+    aiTags: byName
+      .filter((link) => link.aiGenerated)
+      .map(({ tag }) => tag.name),
   };
 }
 
