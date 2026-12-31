@@ -17,6 +17,7 @@ export const DEFAULT_TIME_ZONE = "Europe/Berlin";
 export const FORMATS = {
   dateTime: {
     short: { month: "short", day: "numeric" },
+    medium: { year: "numeric", month: "short", day: "numeric" },
     long: { year: "numeric", month: "long", day: "numeric" },
     numeric: { year: "numeric", month: "2-digit", day: "2-digit" },
   },

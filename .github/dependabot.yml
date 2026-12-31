@@ -32,6 +32,8 @@ updates:
     # - @types/node follows the Node major of .nvmrc, engines and Vercel (24)
     # - eslint 10 waits for its plugins (Watch in context/todo-before-live.md)
     # - typescript waits for typescript-eslint, whose peer range ends below 6.1
+    # - prisma 8 has no `prisma generate`: a migration of its own (spec 55 in
+    #   context/features/plan)
     # - vitest and @vitest/* move together, by hand ("Dependency updates" in
     #   context/ai-interaction.md). Dependabot moves the packages of a group one
     #   by one, and `npm install vitest@<new> --force` beside the old
@@ -45,6 +47,10 @@ updates:
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
       - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions

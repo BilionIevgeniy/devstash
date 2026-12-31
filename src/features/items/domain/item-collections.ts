@@ -1,4 +1,5 @@
 import type { ItemCollectionRef } from "@/features/items/types";
+import { compareNames } from "@/lib/utils";
 
 const MAX_NAMES_SHOWN = 2;
 const NAME_JOINER = ", ";
@@ -13,7 +14,9 @@ export function collectionChoices(
   const byId = new Map(
     [...linked, ...options].map((collection) => [collection.id, collection]),
   );
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...byId.values()].sort(
+    (a, b) => compareNames(a.name, b.name) || (a.id < b.id ? -1 : 1),
+  );
 }
 
 export type CollectionSummary =

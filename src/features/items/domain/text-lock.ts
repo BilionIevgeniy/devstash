@@ -20,9 +20,11 @@ export interface UpdateText {
   tags: string[];
 }
 
+// In NFC on both sides: a tag stored before the schema normalized may hold an
+// accent as a character of its own, and the update never does.
 function sameTags(a: string[], b: string[]): boolean {
   const lower = (tags: string[]) =>
-    new Set(tags.map((tag) => tag.toLowerCase()));
+    new Set(tags.map((tag) => tag.normalize("NFC").toLowerCase()));
   const left = lower(a);
   const right = lower(b);
   return left.size === right.size && [...left].every((tag) => right.has(tag));
@@ -38,12 +40,15 @@ export function changesOnlyCollections(
   stored: StoredText,
   update: UpdateText,
 ): boolean {
+  // A name stored before the schema normalized (storedName) comes back in NFC.
+  const nfc = (value: unknown) =>
+    typeof value === "string" ? value.normalize("NFC") : value;
   const same = (field: keyof StoredText, has: boolean) => {
     const value = update[field];
-    return !has || value === undefined || value === stored[field];
+    return !has || value === undefined || nfc(value) === nfc(stored[field]);
   };
   return (
-    update.title === stored.title &&
+    same("title", true) &&
     same("description", true) &&
     same("content", fields.content) &&
     same("language", fields.language) &&

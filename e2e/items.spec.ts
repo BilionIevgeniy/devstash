@@ -137,7 +137,7 @@ test("a note over the content limit is refused with the editor focused", async (
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
 
   await expect(
-    page.getByText(/Content can be up to \d+ characters/),
+    page.getByText("Content can be up to 100,000 characters"),
   ).toBeVisible();
   await expect(
     dialog.getByRole("tab", { name: "Write", exact: true }),

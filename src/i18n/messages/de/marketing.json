@@ -111,7 +111,7 @@
   },
   "cta": {
     "title": "Bereit, dein Wissen zu ordnen?",
-    "lead": "Starte kostenlos mit {items} Einträgen und {collections} Sammlungen.",
+    "lead": "Starte kostenlos mit {items, number} Einträgen und {collections, number} Sammlungen.",
     "button": "Kostenlos loslegen"
   },
   "openDashboard": "Dashboard öffnen"

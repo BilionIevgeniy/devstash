@@ -8,7 +8,7 @@
   "emailLinkNote": "Wir senden einen Bestätigungslink an {email}. Öffne ihn, während du bei DevStash angemeldet bist, um das Konto zu löschen.",
   "noInbox": "Du kannst unter dieser Adresse keine E-Mails empfangen? Schreib an die Adresse im <link>Impressum</link>.",
   "sendLink": "Bestätigungslink senden",
-  "sendingLink": "Wird gesendet…",
+  "sendingLink": "Wird gesendet …",
   "linkSent": "Sieh in deinem Postfach von {email} nach. Der Link ist eine Stunde gültig.",
   "close": "Schließen",
   "confirmTitle": "Konto löschen",

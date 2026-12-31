@@ -39,6 +39,16 @@ describe("nextAiMarks", () => {
     ).toBe(false);
   });
 
+  it("keeps the mark of a tag stored before tags were normalized", () => {
+    expect(
+      nextAiMarks(
+        { ...marked, aiTags: ["Cafe\u0301"] },
+        { tags: ["Caf\u00e9"] },
+        NO_AI_CLAIMS,
+      ).aiTags,
+    ).toEqual(["Caf\u00e9"]);
+  });
+
   it("keeps the marks when the values are unchanged", () => {
     expect(
       nextAiMarks(

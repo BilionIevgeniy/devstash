@@ -6,7 +6,6 @@ import {
   itemInput,
   SUMMARY_CONTENT_MAX,
   SUMMARY_TITLE_MAX,
-  truncateForModel,
 } from "@/features/ai/domain/input";
 import { AI_FAILURE_CODES } from "@/features/ai/domain/messages";
 import { AI_MODEL, SUMMARY_SETTINGS } from "@/features/ai/domain/model";
@@ -17,6 +16,7 @@ import {
 import { summarySchema, type AiItemInput } from "@/features/ai/schemas";
 import { fail, ok, type OperationResult } from "@/lib/errors/action-result";
 import { generateStructured } from "@/lib/vendors/openai";
+import { truncateText } from "@/lib/utils";
 
 export type SummarizeItemResult = OperationResult<string>;
 
@@ -36,8 +36,8 @@ export async function summarizeItem(
       ...SUMMARY_SETTINGS,
       instructions: SUMMARY_INSTRUCTIONS,
       input: itemInput(
-        truncateForModel(title, SUMMARY_TITLE_MAX),
-        truncateForModel(content, SUMMARY_CONTENT_MAX),
+        truncateText(title, SUMMARY_TITLE_MAX),
+        truncateText(content, SUMMARY_CONTENT_MAX),
       ),
       schema: summarySchema,
       schemaName: "item_summary",

@@ -7,6 +7,7 @@ import { ConsentRoot } from "@/components/common/consent/ConsentRoot";
 import { PrivacySettingsButton } from "@/components/common/consent/PrivacySettingsButton";
 import { AppToaster } from "@/components/common/providers/AppToaster";
 import { I18nProvider } from "@/components/common/providers/I18nProvider";
+import { LocaleSync } from "@/components/common/providers/LocaleSync";
 import { FreshAuthDocument } from "@/features/auth/components/FreshAuthDocument";
 import { appMessages } from "@/i18n/messages";
 
@@ -38,6 +39,7 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
           <PrivacySettingsButton className="inline-flex items-center underline-offset-4 hover:text-foreground hover:underline max-md:min-h-11" />
         </footer>
       </div>
+      <LocaleSync />
       <AppToaster />
       <ConsentRoot />
       <FreshAuthDocument />

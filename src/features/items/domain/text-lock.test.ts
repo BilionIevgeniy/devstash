@@ -27,6 +27,27 @@ describe("changesOnlyCollections", () => {
     ).toBe(true);
   });
 
+  // A tag stored before tags were normalized, sent back in NFC.
+  it("passes a tag whose accent is stored as a character of its own", () => {
+    expect(
+      changesOnlyCollections(
+        SNIPPET,
+        { ...STORED, tags: ["Cafe\u0301"] },
+        { ...STORED, tags: ["Caf\u00e9"] },
+      ),
+    ).toBe(true);
+  });
+
+  it("passes a title stored before names were normalized", () => {
+    expect(
+      changesOnlyCollections(
+        SNIPPET,
+        { ...STORED, title: "Cafe\u0301" },
+        { ...STORED, title: "Caf\u00e9" },
+      ),
+    ).toBe(true);
+  });
+
   it.each([
     ["title", { title: "Throttle" }],
     ["description", { description: "new" }],

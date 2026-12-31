@@ -8,7 +8,7 @@ import {
 import type { ItemDetailRecord } from "@/features/items/types";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/postgres/prisma";
-import { isStorableText } from "@/lib/utils";
+import { compareNames, isStorableText } from "@/lib/utils";
 
 // The reads of one item that hand out the object key, which never leaves the
 // server.
@@ -26,7 +26,7 @@ const itemDetailSelect = {
   updatedAt: true,
   collections: {
     select: { collection: { select: { id: true, name: true } } },
-    orderBy: { collection: { name: "asc" } },
+    orderBy: { collectionId: "asc" },
   },
 } satisfies Prisma.ItemSelect;
 
@@ -44,7 +44,10 @@ function toItemDetail({
     ...item,
     type: toItemTypeInfo(type),
     ...toTagFields(tags),
-    collections: collections.map(({ collection }) => collection),
+    // Ordered here, not by the database's collation (itemTagsSelect).
+    collections: collections
+      .map(({ collection }) => collection)
+      .toSorted((a, b) => compareNames(a.name, b.name)),
   };
 }
 

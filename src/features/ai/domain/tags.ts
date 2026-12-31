@@ -12,9 +12,11 @@ export const AUTO_TAG_INSTRUCTIONS = [
 ].join("\n");
 
 // The model's tags are untrusted text that ends up in a comma-separated field:
-// a comma inside one would split it in two, so commas become spaces.
+// a comma inside one would split it in two, so commas become spaces. NFC like
+// the field, or the mark of an accepted tag would not find it.
 function normalizeTag(tag: string): string {
   return tag
+    .normalize("NFC")
     .toLowerCase()
     .replaceAll(",", " ")
     .replace(/\s+/g, " ")

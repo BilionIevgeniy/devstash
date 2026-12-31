@@ -33,7 +33,7 @@ import {
 import { PINNED_ITEM_SORTS } from "@/features/items/domain/list/pinned-items";
 import type { ErrorCode } from "@/i18n/error-codes";
 import { parsePage } from "@/lib/pagination";
-import { storedText, unstoredText } from "@/lib/stored-text";
+import { storedName, storedText, unstoredText } from "@/lib/stored-text";
 
 // One code per kind: the kind is a word inside the sentence.
 const UPLOAD_FIRST = {
@@ -60,8 +60,7 @@ function emptyToNull(value: string): string | null {
 }
 
 function optionalText(max: number, message: ErrorCode) {
-  return storedText()
-    .trim()
+  return storedName()
     .max(max, message)
     .transform(emptyToNull)
     .nullable()
@@ -89,9 +88,11 @@ const optionalUrl = storedText()
   .nullable()
   .optional();
 
-// Counted after duplicates are dropped, so a tag typed twice is not refused.
+// Counted after duplicates are dropped, so a tag typed twice is not refused. In
+// one Unicode form (NFC): "Café" pasted from a Mac may hold the accent as a
+// character of its own, and would be a second tag that looks the same.
 const tagList = z
-  .array(storedText().trim().min(1, "tagEmpty").max(TAG_MAX, "tagTooLong"))
+  .array(storedName().min(1, "tagEmpty").max(TAG_MAX, "tagTooLong"))
   .transform((tags) => [...new Set(tags)])
   .pipe(z.array(unstoredText()).max(TAGS_MAX, "tooManyTags"));
 
@@ -108,7 +109,7 @@ const aiGeneratedClaimsSchema = z
     description: z.boolean("invalidRequest").default(false),
     content: z.boolean("invalidRequest").default(false),
     tags: z
-      .array(storedText("invalidRequest").trim().max(TAG_MAX, "invalidRequest"))
+      .array(storedName("invalidRequest").max(TAG_MAX, "invalidRequest"))
       .max(TAGS_MAX, "invalidRequest")
       .default([]),
   })
@@ -117,10 +118,7 @@ const aiGeneratedClaimsSchema = z
 // A field left out is not changed; null clears it. The tags and the collections
 // are always sent and replace the old ones as a whole.
 export const updateItemSchema = z.object({
-  title: storedText()
-    .trim()
-    .min(1, "titleRequired")
-    .max(TITLE_MAX, "titleTooLong"),
+  title: storedName().min(1, "titleRequired").max(TITLE_MAX, "titleTooLong"),
   description: optionalText(DESCRIPTION_MAX, "descriptionTooLong"),
   content: optionalContent,
   url: optionalUrl,
@@ -137,8 +135,7 @@ export type UpdateItemInput = z.infer<typeof updateItemSchema>;
 // into the download header, so it is bounded here.
 const uploadedFile = z.object({
   key: storedText().min(1).max(512),
-  name: storedText()
-    .trim()
+  name: storedName()
     .min(1, "fileNameRequired")
     .max(FILE_NAME_MAX, "fileNameTooLong"),
 });

@@ -111,7 +111,7 @@
   },
   "cta": {
     "title": "Ready to Organize Your Knowledge?",
-    "lead": "Start free with {items} items and {collections} collections.",
+    "lead": "Start free with {items, number} items and {collections, number} collections.",
     "button": "Get Started Free"
   },
   "openDashboard": "Open Dashboard"

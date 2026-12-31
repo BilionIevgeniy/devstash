@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -57,6 +57,7 @@ export function PaginationNav({
   hrefFor = (target) => pageHref(basePath, target),
 }: PaginationNavProps) {
   const t = useTranslations("common.pagination");
+  const format = useFormatter();
   if (totalPages <= 1) return null;
 
   return (
@@ -95,7 +96,7 @@ export function PaginationNav({
               "min-w-8",
             )}
           >
-            {mark}
+            {format.number(mark)}
             <LinkPendingMark />
           </Link>
         ),

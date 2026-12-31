@@ -4,6 +4,8 @@ import { createTranslator } from "next-intl";
 import { LOCALES } from "@/i18n/config";
 import { messagesFor } from "@/i18n/messages";
 
+import { icuArguments } from "../../test/icu-arguments";
+
 type Tree = { [key: string]: string | Tree };
 
 // "a.b.c" for every message of a namespace tree.
@@ -21,6 +23,20 @@ function messageAt(tree: Tree, path: string): string {
     .reduce<Tree | string>((node, key) => (node as Tree)[key], tree) as string;
 }
 
+// The names of a message's arguments and tags, and the branches of a `select`:
+// a misspelled one is no error for ICU, which takes `other` ("pro Monat" for a
+// yearly price). Not the format, nor the branches of a `plural`: German may
+// need one where English prints the number.
+function placeholdersOf(message: string): string[] {
+  const names = icuArguments(message).flatMap(({ name, format, branches }) =>
+    format === "select"
+      ? [name, ...branches.map((branch) => `${name}: ${branch}`)]
+      : [name],
+  );
+  const tags = [...message.matchAll(/<\w+>/g)].map(([tag]) => tag);
+  return [...new Set([...names, ...tags])].sort();
+}
+
 const english = messagesFor("en") as unknown as Tree;
 
 describe("the German messages", () => {
@@ -33,6 +49,14 @@ describe("the German messages", () => {
         keysOf(english[namespace] as Tree).sort(),
       );
     }
+  });
+
+  // The formatting test below takes the names from the message itself, so it
+  // does not see a German `{nmae}`: the reader would get the key.
+  it.each(keysOf(english))("take the arguments and tags of %s", (key) => {
+    expect(placeholdersOf(messageAt(german, key))).toEqual(
+      placeholdersOf(messageAt(english, key)),
+    );
   });
 
   it("are translated, not copied: at most a few match the English word for word", () => {

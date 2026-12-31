@@ -1,6 +1,6 @@
 import { TypeIcon } from "@/features/item-types/components/TypeIcon";
 import { typeLabel } from "@/features/item-types/domain/item-type";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { FileList } from "@/features/items/components/lists/FileList";
 import { ImageGallery } from "@/features/items/components/lists/ImageGallery";
 import { ItemList } from "@/features/items/components/lists/ItemList";
@@ -13,6 +13,7 @@ interface CollectionSectionsProps {
 export function CollectionSections({ sections }: CollectionSectionsProps) {
   const typeName = useTranslations("itemTypes");
   const t = useTranslations("pages.collections");
+  const format = useFormatter();
   if (sections.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">{t("emptyCollection")}</p>
@@ -31,7 +32,7 @@ export function CollectionSections({ sections }: CollectionSectionsProps) {
             />
             {typeLabel(typeName, section.type.name, "other")}
             <span className="text-sm font-normal text-muted-foreground">
-              {section.totalCount}
+              {format.number(section.totalCount)}
             </span>
           </h2>
           {section.listing === "gallery" && (

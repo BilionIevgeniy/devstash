@@ -1,4 +1,4 @@
-import { truncateForModel } from "@/features/ai/domain/input";
+import { truncateText } from "@/lib/utils";
 
 // What the prompt asks for. The ceiling below is higher, so a summary a little
 // over the budget is kept whole instead of being cut.
@@ -58,7 +58,7 @@ export function normalizeSummary(text: string): string {
   const sentenceEnd = lastSentenceEnd(clean, SUMMARY_LENGTH_MAX);
   if (sentenceEnd > 0) return clean.slice(0, sentenceEnd);
 
-  const cut = truncateForModel(clean, SUMMARY_LENGTH_MAX - ELLIPSIS.length);
+  const cut = truncateText(clean, SUMMARY_LENGTH_MAX - ELLIPSIS.length);
   const wordEnd = cut.lastIndexOf(" ");
   const kept = wordEnd > 0 ? cut.slice(0, wordEnd) : cut;
   return `${kept.trimEnd()}${ELLIPSIS}`;

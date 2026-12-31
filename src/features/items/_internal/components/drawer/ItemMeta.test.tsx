@@ -43,4 +43,13 @@ describe("ItemMeta", () => {
     expect(screen.getByText("10.11.2026")).toBeInTheDocument();
     expect(screen.getByText("vor 2 Stunden")).toBeInTheDocument();
   });
+
+  // The browser's clock three minutes behind the server's.
+  it("never puts an update in the future", () => {
+    const updatedAt = new Date(NOW.getTime() + 3 * 60_000).toISOString();
+    render(<ItemMeta detail={{ ...detail, updatedAt }} />);
+
+    expect(screen.queryByText(/^in /)).not.toBeInTheDocument();
+    expect(screen.getByText("now")).toBeInTheDocument();
+  });
 });

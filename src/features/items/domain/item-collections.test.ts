@@ -22,6 +22,21 @@ describe("collectionChoices", () => {
   it("names the linked collections before the options arrive", () => {
     expect(collectionChoices([react], [])).toEqual([react]);
   });
+
+  it("orders the names as a person reads them, equal ones by id", () => {
+    const named = (id: string, name: string) => ({ id, name });
+    const choices = collectionChoices(
+      [named("5", "Zebra"), named("2", "Notes")],
+      [
+        named("4", "banana"),
+        named("1", "Notes"),
+        named("3", "Äpfel"),
+        named("6", "apple"),
+      ],
+    );
+
+    expect(choices.map(({ id }) => id)).toEqual(["3", "6", "4", "1", "2", "5"]);
+  });
 });
 
 describe("collectionSummary", () => {

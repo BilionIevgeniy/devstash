@@ -6,12 +6,11 @@ import {
   TYPE_ICON_NAMES,
   TYPE_NAME_MAX,
 } from "@/features/item-types/domain/custom-type";
-import { storedText } from "@/lib/stored-text";
+import { storedName } from "@/lib/stored-text";
 
 export const customTypeIdSchema = z.cuid2("invalidTypeId");
 
-const typeName = storedText("typeNameRequired")
-  .trim()
+const typeName = storedName("typeNameRequired")
   .min(1, "typeNameRequired")
   .max(TYPE_NAME_MAX, "typeNameTooLong")
   .refine((name) => !isReservedTypeName(name), "typeNameReserved");

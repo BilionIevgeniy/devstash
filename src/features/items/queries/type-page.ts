@@ -43,13 +43,14 @@ export async function getItemsOfType(
 
 // The tags the user put on items of this type, for the tag filter. Ordered
 // here and not in the database, whose collation would put "React" before
-// "api".
+// "api"; the id settles names that are equal up to case and accents.
 export async function getTypeTagNames(
   userId: string,
   typeId: string,
 ): Promise<string[]> {
   const tags = await prisma.tag.findMany({
     where: { userId, items: { some: { item: { userId, typeId } } } },
+    orderBy: { id: "asc" },
     select: { name: true },
   });
   return tags.map(({ name }) => name).toSorted(compareNames);

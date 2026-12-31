@@ -49,7 +49,12 @@ function fieldMark(
   // A claim counts only on a value this save stores: claiming a field it
   // leaves out would mark the user's own text.
   if (claimed && next !== undefined) return true;
-  return previous !== null && previous.marked && value === previous.value;
+  // NFC: a description stored before the schema normalized is still the same.
+  return (
+    previous !== null &&
+    previous.marked &&
+    value.normalize("NFC") === previous.value?.normalize("NFC")
+  );
 }
 
 // A field is marked when the save claims it and stores a value, or when it was
@@ -63,7 +68,11 @@ export function nextAiMarks(
   claims: AiGeneratedClaims,
 ): AiMarks {
   const claimedTags = new Set(claims.tags);
-  const markedTags = new Set(previous?.aiTags ?? []);
+  // NFC like the saved ones: a tag from before the schema normalized keeps its
+  // mark.
+  const markedTags = new Set(
+    (previous?.aiTags ?? []).map((tag) => tag.normalize("NFC")),
+  );
   return {
     descriptionAiGenerated: fieldMark(
       previous && {

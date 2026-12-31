@@ -1,9 +1,11 @@
 import "client-only";
 
+import { announceLocale } from "@/components/common/providers/locale-channel";
 import type { Locale } from "@/i18n/config";
 
 // Tells the server which language the visitor picked on the homepage, so the
-// auth pages and the app open in it (POST /api/locale). Never awaited and
+// auth pages and the app open in it (POST /api/locale), and then the tabs that
+// show one of them. Never awaited and
 // silent on failure: the visible switch is a plain navigation that has
 // already happened, and the only cost of a lost request is that the next auth
 // page follows the browser's language. No keepalive: the navigation is a
@@ -13,5 +15,9 @@ export function rememberLocale(locale: Locale): void {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ locale }),
-  }).catch(() => {});
+  })
+    .then((response) => {
+      if (response.ok) announceLocale(locale, { hereToo: true });
+    })
+    .catch(() => {});
 }

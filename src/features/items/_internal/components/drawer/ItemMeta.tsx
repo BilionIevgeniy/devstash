@@ -60,7 +60,9 @@ interface DetailRowProps {
 
 // A date in the numeric form of the locale (11/10/2026, 10.11.2026), or as a
 // time ago that follows the clock. The server and the browser may disagree on
-// "now" by a minute, so the text may change on hydration.
+// "now" by a minute, so the text may change on hydration. A browser clock that is
+// behind the server's puts what has just happened in the future: it counts as
+// now, never as "in 3 minutes".
 function DetailRow({ label, value, relative = false }: DetailRowProps) {
   const format = useFormatter();
   const now = useNow({ updateInterval: MINUTE_MS });
@@ -76,7 +78,9 @@ function DetailRow({ label, value, relative = false }: DetailRowProps) {
           title={relative ? numeric : undefined}
           suppressHydrationWarning
         >
-          {relative ? format.relativeTime(date, now) : numeric}
+          {relative
+            ? format.relativeTime(date > now ? now : date, now)
+            : numeric}
         </time>
       </dd>
     </div>
