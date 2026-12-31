@@ -4,6 +4,8 @@ import { createTranslator } from "next-intl";
 import { LOCALES } from "@/i18n/config";
 import { messagesFor } from "@/i18n/messages";
 
+import { icuArguments } from "../../test/icu-arguments";
+
 type Tree = { [key: string]: string | Tree };
 
 // "a.b.c" for every message of a namespace tree.
@@ -21,18 +23,17 @@ function messageAt(tree: Tree, path: string): string {
     .reduce<Tree | string>((node, key) => (node as Tree)[key], tree) as string;
 }
 
-// The branches of the `select` messages: `image {Bild}` looks like an argument
-// and is a word.
-const SELECT_BRANCH = /\b(image|yearly|extraordinary|other) \{\w+\}/g;
-
-// The names of a message's arguments and tags. Only the names: German may need
-// a `plural` where English prints the number.
+// The names of a message's arguments and tags, and the branches of a `select`:
+// a misspelled one is no error for ICU, which takes `other` ("pro Monat" for a
+// yearly price). Not the format, nor the branches of a `plural`: German may
+// need one where English prints the number.
 function placeholdersOf(message: string): string[] {
-  const text = message.replace(SELECT_BRANCH, "");
-  const names = [...text.matchAll(/\{\s*(\w+)\s*[,}]/g)].map(
-    ([, name]) => name,
+  const names = icuArguments(message).flatMap(({ name, format, branches }) =>
+    format === "select"
+      ? [name, ...branches.map((branch) => `${name}: ${branch}`)]
+      : [name],
   );
-  const tags = [...text.matchAll(/<\w+>/g)].map(([tag]) => tag);
+  const tags = [...message.matchAll(/<\w+>/g)].map(([tag]) => tag);
   return [...new Set([...names, ...tags])].sort();
 }
 
