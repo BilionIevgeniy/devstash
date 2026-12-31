@@ -5,5 +5,8 @@
   "uploading": "Uploading… {progress}%",
   "cancelUpload": "Cancel upload",
   "remove": "Remove the {kind, select, image {image} other {file}}",
-  "retry": "Retry"
+  "retry": "Retry",
+  "progress": "Upload of {name}",
+  "started": "Uploading {name}",
+  "finished": "{name} is uploaded"
 }

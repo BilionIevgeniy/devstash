@@ -5,5 +5,8 @@
   "uploading": "Wird hochgeladen … {progress} %",
   "cancelUpload": "Upload abbrechen",
   "remove": "{kind, select, image {Bild} other {Datei}} entfernen",
-  "retry": "Erneut versuchen"
+  "retry": "Erneut versuchen",
+  "progress": "Upload von {name}",
+  "started": "{name} wird hochgeladen",
+  "finished": "{name} ist hochgeladen"
 }

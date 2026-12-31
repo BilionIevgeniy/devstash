@@ -47,7 +47,8 @@ export function DropZone({ kind, disabled, onFile }: DropZoneProps) {
         onKeyDown={(event) => {
           if (event.key !== "Enter" && event.key !== " ") return;
           event.preventDefault();
-          openPicker();
+          // A held Enter on Cancel arrives here once the zone has the focus.
+          if (!event.repeat) openPicker();
         }}
         onDragOver={(event) => {
           event.preventDefault();

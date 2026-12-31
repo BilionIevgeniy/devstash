@@ -41,9 +41,10 @@ test("an uploaded image shows in the gallery", async ({ page }) => {
     buffer: PIXEL_PNG,
   });
   // The finished upload offers to remove it; the create waits for that.
+  // It holds the focus: the zone that had it is gone.
   await expect(
     dialog.getByRole("button", { name: "Remove the image" }),
-  ).toBeVisible();
+  ).toBeFocused();
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(dialog).toBeHidden();
 
