@@ -1,10 +1,10 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { createTranslator, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { useErrorText } from "@/components/common/hooks/use-error-text";
+import { BilingualError } from "@/features/billing/_internal/components/cancel/BilingualError";
 import { bilingualDate } from "@/features/billing/_internal/components/cancel/bilingual-date";
 import { CancellationFields } from "@/features/billing/_internal/components/cancel/CancellationFields";
 import { DeclarationRecord } from "@/features/billing/_internal/components/cancel/DeclarationRecord";
@@ -13,29 +13,6 @@ import {
   CANCELLATION_KINDS,
   type ContractState,
 } from "@/features/billing/domain/cancellation";
-import type { ErrorRef } from "@/i18n/error-codes";
-import { errorTextFrom } from "@/i18n/error-text";
-import deErrors from "@/i18n/messages/de/errors.json";
-
-// The page is one page for every visitor (ADR 0032), so a refusal is said in
-// German and in English like its labels; the provider holds English only.
-const germanErrorText = errorTextFrom(
-  createTranslator({
-    locale: "de",
-    messages: { errors: deErrors },
-    namespace: "errors",
-  }),
-);
-
-function BilingualError({ error }: { error: ErrorRef }) {
-  const errorText = useErrorText();
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      <span lang="de">{germanErrorText(error)}</span> /{" "}
-      <span lang="en">{errorText(error)}</span>
-    </p>
-  );
-}
 
 const EXTRAORDINARY_ONLY = ["extraordinary"] as const;
 
