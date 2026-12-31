@@ -229,6 +229,16 @@ describe("errorFrames", () => {
     ]);
   });
 
+  it("does not take the frames of a stack trace that the message quotes", () => {
+    const saved = "Cannot save\n    at mySecret (/tmp/plan.txt:1:2)\nend";
+    const failure = Object.assign(new Error(saved), {
+      stack: `Error: ${saved}\n    at createItem (/app/src/item.ts:41:9)`,
+    });
+    expect(errorFrames(failure)).toEqual([
+      "    at createItem (/app/src/item.ts:41:9)",
+    ]);
+  });
+
   it("is empty for a value that has no stack", () => {
     expect(errorFrames("boom")).toEqual([]);
     expect(errorFrames(null)).toEqual([]);

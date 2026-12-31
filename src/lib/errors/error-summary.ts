@@ -108,12 +108,20 @@ export function errorDigest(error: unknown): string | undefined {
   return fields ? readToken(fields, ["digest"], IDENTIFIER) : undefined;
 }
 
+// The stack after the message it starts with. A message of many lines can quote
+// a stack trace that somebody saved, whose lines look like frames.
+function withoutMessage(stack: string, message: unknown): string {
+  if (typeof message !== "string" || !message.includes("\n")) return stack;
+  const start = stack.indexOf(message);
+  return start === -1 ? stack : stack.slice(start + message.length);
+}
+
 // The frame lines of the stack of a caught error: where it was thrown, and
 // nothing of what it said.
 export function errorFrames(error: unknown): string[] {
-  const stack = asFields(error)?.stack;
-  if (typeof stack !== "string") return [];
-  return stack
+  const fields = asFields(error);
+  if (typeof fields?.stack !== "string") return [];
+  return withoutMessage(fields.stack, fields.message)
     .split("\n")
     .filter(
       (line) =>

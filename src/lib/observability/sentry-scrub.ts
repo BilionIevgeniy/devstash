@@ -44,24 +44,36 @@ export function stripQuery(url: string | undefined): string | undefined {
 }
 
 // The page of a custom type has an address made of the name its user gave it
-// ("/items/therapie-notizen"), which is content like a title. The id of an item
-// after it stays.
-function cleanPath(url: string): string;
-function cleanPath(url: string | undefined): string | undefined;
+// ("/items/therapie-notizen"), which is content like a title. What stands before
+// it: the method in a transaction, the origin in a URL. The id after it stays.
+const TYPE_PAGE = /^((?:[A-Z]+ )*(?:[a-z][\w+.-]*:\/\/[^/]*)?\/items\/)[^/]+/;
+
 function cleanPath(url: string | undefined): string | undefined {
-  return stripQuery(url)?.replace(/(\/items\/)[^/\s]+/, "$1[type]");
+  return stripQuery(url)?.replace(TYPE_PAGE, "$1[type]");
 }
 
-// The file of a frame. An inline script has the address of its page instead.
-function cleanFile(file: string | undefined): string | undefined {
-  const isPage = /^https?:/.test(file ?? "") && !file?.includes("/_next/");
-  return isPage ? cleanPath(file) : stripQuery(file);
-}
+// Where the code of a frame can lie: our build, its packages, Node, the
+// platform's launcher.
+const CODE_FILE =
+  /\/_next\/|\/\.next\/|\/node_modules\/|\/src\/|^node:|^\/var\/task\//;
 
+// Any other frame names no code of ours: an inline script has the address of
+// its page, and the SDK takes a line of the error's message for a frame when it
+// looks like one. Its file and function can be somebody's words, so only its
+// place in the list stays.
 function scrubFrame(frame: StackFrame): StackFrame {
+  if (!CODE_FILE.test(frame.filename ?? "")) {
+    return {
+      filename: "[outside the build]",
+      platform: frame.platform,
+      lineno: frame.lineno,
+      colno: frame.colno,
+      in_app: false,
+    };
+  }
   return {
-    filename: cleanFile(frame.filename),
-    abs_path: cleanFile(frame.abs_path),
+    filename: stripQuery(frame.filename),
+    abs_path: stripQuery(frame.abs_path),
     function: cleanText(frame.function),
     module: cleanText(frame.module),
     platform: frame.platform,

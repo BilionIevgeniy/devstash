@@ -231,29 +231,12 @@ describe("the name of a custom type", () => {
     expect(scrubbed.transaction).toBe("GET /items/[type]/cm1abc");
   });
 
-  it("leaves in no frame of an inline script, and the file of a chunk stays", () => {
-    const chunk = "https://devstash.test/_next/static/chunks/items/ab.js";
-    const scrubbed = scrubEvent({
+  it("does not take a path of our API for a page", () => {
+    const { request } = scrubEvent({
       type: undefined,
-      exception: {
-        values: [
-          {
-            type: "TypeError",
-            stacktrace: {
-              frames: [
-                { filename: PAGE, abs_path: PAGE },
-                { filename: chunk, abs_path: chunk },
-              ],
-            },
-          },
-        ],
-      },
+      request: { url: "https://devstash.test/api/items/cm1abc" },
     });
-
-    expect(JSON.stringify(scrubbed)).not.toContain("therapie");
-    expect(
-      scrubbed.exception?.values?.[0].stacktrace?.frames?.[1].filename,
-    ).toBe(chunk);
+    expect(request?.url).toBe("https://devstash.test/api/items/cm1abc");
   });
 });
 
@@ -278,5 +261,55 @@ describe("the tags of an event", () => {
       errorStatus: "500",
     });
     expect(JSON.stringify(scrubbed)).not.toContain("Salary");
+  });
+});
+
+// The frames as the SDK hands them over in the browser: its integration has
+// already put "app://" in the place of the origin (the real one is in
+// sentry-client-integrations.test.tsx).
+describe("the frames of an event", () => {
+  function framesOf(...filenames: string[]) {
+    const event = scrubEvent({
+      type: undefined,
+      exception: {
+        values: [
+          {
+            stacktrace: {
+              frames: filenames.map((filename) => ({
+                filename,
+                abs_path: filename,
+                function: `called in ${filename}`,
+                lineno: 1,
+              })),
+            },
+          },
+        ],
+      },
+    });
+    return event.exception?.values?.[0].stacktrace?.frames;
+  }
+
+  it("keep the files of the build, the packages and Node", () => {
+    const files = [
+      "app:///_next/static/chunks/items/ab.js",
+      "app:///_next/server/chunks/ssr/ab.js",
+      "/var/task/node_modules/@prisma/client/runtime/client.js",
+      "/var/task/___next_launcher.cjs",
+      "node:internal/process/task_queues",
+    ];
+    expect(framesOf(...files)?.map(({ filename }) => filename)).toEqual(files);
+  });
+
+  it("say nothing of a page, nor of a line of the message that looks like a frame", () => {
+    const frames = framesOf(
+      "app:///items/therapie-notizen",
+      "app:///plan",
+      "/tmp/plan.txt",
+    );
+    expect(JSON.stringify(frames)).not.toMatch(/therapie|plan/);
+    expect(frames?.[0]).toMatchObject({
+      filename: "[outside the build]",
+      lineno: 1,
+    });
   });
 });
