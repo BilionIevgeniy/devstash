@@ -85,6 +85,7 @@ type StepData = Partial<
   Pick<
     DeclarationRow,
     | "userId"
+    | "customerId"
     | "subscriptionId"
     | "effect"
     | "periodEnd"
@@ -93,6 +94,7 @@ type StepData = Partial<
     | "handedOverAt"
     | "receiptSkippedAt"
     | "forDigest"
+    | "settleBy"
   >
 >;
 
@@ -127,7 +129,13 @@ export async function recordCancelled(
       data: { effect, periodEnd },
     });
     if (count === 0) return false;
-    const others = { subscriptionId, effect: null, id: { not: row.id } };
+    // Not one the operator has: an open withdrawal is followed by its ids.
+    const others = {
+      subscriptionId,
+      effect: null,
+      handedOverAt: null,
+      id: { not: row.id },
+    };
     // The account of a signed-in declaration comes from its session, not from
     // the mark, so it stays.
     await tx.cancellationDeclaration.updateMany({
@@ -136,14 +144,21 @@ export async function recordCancelled(
     });
     await tx.cancellationDeclaration.updateMany({
       where: others,
-      data: { subscriptionId: null, periodEnd: null },
+      data: { customerId: null, subscriptionId: null, periodEnd: null },
     });
     return true;
   }, LOCKED_TRANSACTION);
   if (won) return { ...row, effect, periodEnd };
   // Throws when it was the lease that was lost, not the mark.
   const already: DeclarationEffect = "already";
-  return recordStep(row, { userId: row.userId, effect: already, periodEnd });
+  const { userId, customerId } = row;
+  return recordStep(row, {
+    userId,
+    customerId,
+    subscriptionId,
+    effect: already,
+    periodEnd,
+  });
 }
 
 /** A finished declaration is deleted: its emails and Stripe carry the rest. */
@@ -166,5 +181,22 @@ export async function purgeHandedOver(now: Date): Promise<number> {
 export async function deleteDigested(ids: string[]): Promise<void> {
   await prisma.cancellationDeclaration.deleteMany({
     where: { id: { in: ids }, forDigest: true },
+  });
+}
+
+// The writes below come after the lease: an open withdrawal is nobody's work.
+// Each names `settleBy`, so it can reach no other declaration.
+
+/** Deletes an open withdrawal that is settled, or closed by the operator. */
+export async function deleteOpenWithdrawals(ids: string[]): Promise<void> {
+  await prisma.cancellationDeclaration.deleteMany({
+    where: { id: { in: ids }, settleBy: { not: null } },
+  });
+}
+
+export async function markReminded(ids: string[], now: Date): Promise<void> {
+  await prisma.cancellationDeclaration.updateMany({
+    where: { id: { in: ids }, settleBy: { not: null } },
+    data: { remindedAt: now },
   });
 }

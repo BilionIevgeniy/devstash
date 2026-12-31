@@ -10,8 +10,11 @@ export interface WithdrawalRecord {
   /** Null when the name given is not the account's (`nameForHolder`). */
   name: string | null;
   declaredAt: Date;
-  /** A subscription was set to end, by this declaration or before it. */
-  stopsRenewal: boolean;
+  /**
+   * "stopped": it was set to end, by this declaration or before it.
+   * "unchanged": it runs on until the operator has asked the holder.
+   */
+  renewal: "stopped" | "unchanged" | "none";
 }
 
 // The acknowledgement of a withdrawal (§ 356a (4) BGB): its content, and the
@@ -29,9 +32,10 @@ export function buildWithdrawalEmail(record: WithdrawalRecord): BuiltEmail {
     record.name
       ? t("withdrawal.name", { name: record.name })
       : t("withdrawal.nameOnRecord"),
-    ...(record.stopsRenewal ? [t("withdrawal.noRenewal")] : []),
+    ...(record.renewal === "stopped" ? [t("withdrawal.noRenewal")] : []),
+    ...(record.renewal === "unchanged" ? [t("withdrawal.unchanged")] : []),
     t("withdrawal.next"),
     t("withdrawal.notYou", { email: OPERATOR.email }),
-    ...(record.stopsRenewal ? [t("withdrawal.resume")] : []),
+    ...(record.renewal === "stopped" ? [t("withdrawal.resume")] : []),
   ]);
 }

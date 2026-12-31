@@ -430,7 +430,7 @@ describe("a declaration that fails", () => {
 });
 
 describe("a withdrawal (§ 356a BGB)", () => {
-  it("signed out: stops the renewal, acknowledges it and tells the operator", async () => {
+  it("signed out: changes nothing in the contract, acknowledges it and tells the operator", async () => {
     const { update } = fakeStripe();
     const id = await declare(t.b.email, { ...withdrawal, name: "evil.test" });
 
@@ -438,7 +438,8 @@ describe("a withdrawal (§ 356a BGB)", () => {
       "finished",
     );
 
-    expect(update).toHaveBeenCalledOnce();
+    expect(update).not.toHaveBeenCalled();
+    expect((await getContractState(t.b.userId)).status).toBe("live");
     expect(recipients()).toEqual([t.b.email, OPERATOR.email]);
     const [holder, operator] = sent();
     expect(holder.subject).toContain("withdrawal");
@@ -447,7 +448,21 @@ describe("a withdrawal (§ 356a BGB)", () => {
     expect(operator.text).toContain("not verified");
     expect(operator.text).toContain("refundBy: 2027-01-08T10:00:00.000Z");
     expect(operator.text).toContain("sub_test_pro");
-    expect(await rows()).toEqual([]);
+    expect(operator.text).toContain("contract: untouched");
+    expect(holder.text).toContain("nothing changes in your subscription");
+    // Open until it is settled, and out of the workers' reach.
+    expect(await rows()).toMatchObject([
+      {
+        effect: "untouched",
+        customerId: "cus_test_pro",
+        subscriptionId: "sub_test_pro",
+        settleBy: new Date("2027-01-08T10:00:00.000Z"),
+      },
+    ]);
+    expect((await rows())[0].handedOverAt).not.toBeNull();
+    await expect(
+      processCancellationDeclaration(id, daysLater(1)),
+    ).resolves.toBe("skipped");
   });
 
   it("is acknowledged on a contract that already ends", async () => {
@@ -607,7 +622,8 @@ describe("declareForOwnContract", () => {
 
     await workAgainNextDay();
     expect(recipients()).toEqual([t.b.email, OPERATOR.email]);
-    expect(await rows()).toEqual([]);
+    expect(await rows()).toMatchObject([{ effect: "cancelled" }]);
+    expect((await rows())[0].settleBy).not.toBeNull();
   });
 
   it("repeats a notice of good cause that did not go out", async () => {
@@ -633,6 +649,165 @@ describe("declareForOwnContract", () => {
     });
     const result = await declareOwn(t.b.userId, withdrawal);
     expect(result.error).toBe("tooManyAttempts");
+    expect(await rows()).toEqual([]);
+  });
+});
+
+describe("an open withdrawal (ADR 0043)", () => {
+  // Declared on 2026-12-25, so the refund is due on 2027-01-08.
+  const DUE_WEEK = new Date("2027-01-02T03:00:00.000Z");
+  const EARLY = new Date("2026-12-27T03:00:00.000Z");
+  const refund = (customer: string, status = "succeeded") => ({
+    customer,
+    status,
+    created: Date.parse("2026-12-28T10:00:00.000Z") / 1000,
+  });
+
+  function stripeSays({
+    refunds = [] as object[],
+    metadata = {} as Record<string, string>,
+    list = async () => ({ data: refunds, has_more: false }),
+  } = {}) {
+    vi.mocked(getStripe).mockReturnValue({
+      refunds: { list: vi.fn(list) },
+      subscriptions: { retrieve: vi.fn(async () => ({ metadata })) },
+    } as unknown as ReturnType<typeof getStripe>);
+  }
+
+  async function open(email = t.b.email) {
+    fakeStripe();
+    const id = await declare(email, withdrawal);
+    await processCancellationDeclaration(id, new Date());
+    vi.mocked(sendEmail).mockClear();
+    return id;
+  }
+
+  const endContract = () =>
+    prisma.subscription.update({
+      where: { userId: t.b.userId },
+      data: { status: "canceled", stripeSubscriptionId: null },
+    });
+
+  it("is settled by the end of the contract and a refund, and not by one of them", async () => {
+    await open();
+    stripeSays({ refunds: [refund("cus_test_pro")] });
+    expect((await runCron(EARLY)).counts.settled).toBe(0);
+
+    await endContract();
+    stripeSays({
+      refunds: [refund("cus_other"), refund("cus_test_pro", "failed")],
+    });
+    expect((await runCron(EARLY)).counts.settled).toBe(0);
+    expect(await rows()).toHaveLength(1);
+
+    stripeSays({ refunds: [refund("cus_test_pro")] });
+    expect((await runCron(EARLY)).counts.settled).toBe(1);
+    expect(await rows()).toEqual([]);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("is settled after the account was deleted, too", async () => {
+    await open();
+    await prisma.user.delete({ where: { id: t.b.userId } });
+    stripeSays({ refunds: [refund("cus_test_pro")] });
+
+    expect((await runCron(EARLY)).counts.settled).toBe(1);
+  });
+
+  it("is not kept open by a new order of the same user", async () => {
+    await open();
+    await prisma.subscription.update({
+      where: { userId: t.b.userId },
+      data: { stripeSubscriptionId: "sub_new" },
+    });
+    stripeSays({ refunds: [refund("cus_test_pro")] });
+
+    expect((await runCron(EARLY)).counts.settled).toBe(1);
+  });
+
+  it("reminds the operator from a week before, once a day at most, with what is missing", async () => {
+    const id = await open();
+    stripeSays();
+    expect((await runCron(EARLY)).counts.reminded).toBe(0);
+
+    expect((await runCron(DUE_WEEK)).counts.reminded).toBe(1);
+    expect((await runCron(DUE_WEEK)).counts.reminded).toBe(0);
+
+    expect(recipients()).toEqual([OPERATOR.email]);
+    const line = sent()[0]
+      .text.split("\n")
+      .find((l) => l.startsWith(id));
+    expect(JSON.parse(line!.slice(`${id}: `.length))).toMatchObject({
+      daysLeft: 6,
+      subscriptionEnded: false,
+      refunded: false,
+      signedIn: false,
+    });
+  });
+
+  it("deletes nothing and says so when Stripe does not answer", async () => {
+    await open();
+    await endContract();
+    stripeSays({
+      list: async () => {
+        throw new Error("Stripe is down");
+      },
+    });
+
+    expect((await runCron(DUE_WEEK)).counts).toMatchObject({
+      settled: 0,
+      reminded: 1,
+    });
+    expect(sent()[0].text).toContain('"refunded":"unknown"');
+    expect(await rows()).toHaveLength(1);
+  });
+
+  it("is closed by the operator's mark with its own id, not another's", async () => {
+    const id = await open();
+    stripeSays({ metadata: { withdrawalClosed: "another" } });
+    expect((await runCron(DUE_WEEK)).counts.closed).toBe(0);
+
+    stripeSays({ metadata: { withdrawalClosed: id } });
+    const later = new Date("2027-01-05T03:00:00.000Z");
+    expect((await runCron(later)).counts.closed).toBe(1);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("keeps its ids when a later declaration ends the contract", async () => {
+    const { update } = fakeStripe();
+    update.mockRejectedValue(new Error("Stripe is down"));
+    const first = await declare(t.b.email, { ...withdrawal });
+    await prisma.cancellationDeclaration.update({
+      where: { id: first },
+      data: { signedIn: true, userId: t.b.userId },
+    });
+    await processCancellationDeclaration(first, new Date());
+    await expect(
+      processCancellationDeclaration(first, daysLater(1)),
+    ).resolves.toBe("handedOver");
+
+    fakeStripe();
+    await processCancellationDeclaration(await declare(t.b.email), new Date());
+    expect(await rows()).toMatchObject([
+      { id: first, customerId: "cus_test_pro", subscriptionId: "sub_test_pro" },
+    ]);
+
+    await endContract();
+    stripeSays({ refunds: [refund("cus_test_pro")] });
+    expect((await runCron(EARLY)).counts.settled).toBe(1);
+  });
+
+  it("does not hold up a cancellation, and ends 30 days after the hand-over", async () => {
+    await open();
+    await declare(t.a.email);
+    stripeSays({
+      list: async () => {
+        throw new Error("Stripe is down");
+      },
+    });
+    expect((await runCron()).counts.finished).toBe(1);
+
+    expect((await runCron(daysLater(31))).counts.purged).toBe(1);
     expect(await rows()).toEqual([]);
   });
 });

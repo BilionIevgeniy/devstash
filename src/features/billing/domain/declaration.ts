@@ -39,15 +39,12 @@ export function declarationKind(value: string): DeclarationKind {
   return kind;
 }
 
-/** § 357 (1) BGB: the days the operator has to refund a withdrawal. */
-const REFUND_DAYS = 14;
-
-export function refundDeadline(declaredAt: Date): Date {
-  return new Date(declaredAt.getTime() + REFUND_DAYS * DAY_MS);
-}
-
-/** What a declaration did to the contract; "none": there was none to end. */
-export type DeclarationEffect = "cancelled" | "already" | "none";
+/**
+ * What a declaration did to the contract. "none": there was none to end.
+ * "untouched": there is one, and a withdrawal from the open form changes nothing
+ * in it before the operator has asked the holder (ADR 0043).
+ */
+export type DeclarationEffect = "cancelled" | "already" | "none" | "untouched";
 
 /** The columns of a subscription row a cancellation decides on. */
 export interface ContractSnapshot {
@@ -64,7 +61,7 @@ export interface ContractSnapshot {
  * "cancel": ask Stripe to end it. "cancelled": an earlier run of this
  * declaration did. "already": it was ending before. "none": nothing to end.
  */
-export type ContractStep = "cancel" | DeclarationEffect;
+export type ContractStep = "cancel" | "cancelled" | "already" | "none";
 
 // `markedId` is the subscription an earlier run was about to cancel. Then the
 // row's status says nothing, only whether that subscription is set to end: an
@@ -104,6 +101,16 @@ export function contractStep(
     return ranOn ? "already" : "none";
   }
   return status === "cancelling" ? "already" : "cancel";
+}
+
+// Whether the declaration may change the contract by itself. Anyone can fill in
+// the open form with somebody's address. A cancellation acts all the same: it is
+// effective when it arrives and can be undone in the portal (ADR 0032).
+export function mayEndContract(row: {
+  kind: string;
+  signedIn: boolean;
+}): boolean {
+  return row.kind !== "withdrawal" || row.signedIn;
 }
 
 /** The columns that say which emails a declaration still needs. */

@@ -76,6 +76,41 @@ export async function countDigestDeclarations(): Promise<number> {
   return prisma.cancellationDeclaration.count({ where: { forDigest: true } });
 }
 
+/** An open withdrawal, and whether our row still names its subscription. */
+export interface OpenWithdrawal {
+  row: DeclarationRow & { settleBy: Date };
+  isEnded: boolean;
+}
+
+// A cross-user read for the daily job only (ADR 0030, ADR 0043): the open
+// withdrawals due since `from`, the most urgent first. The contract has ended
+// when no subscription row names it any more: the sync takes the id away when
+// Stripe has ended it, and the row goes with its account.
+export async function getOpenWithdrawals(
+  from: Date,
+): Promise<OpenWithdrawal[]> {
+  const rows = await prisma.cancellationDeclaration.findMany({
+    where: { settleBy: { gte: from } },
+    orderBy: [{ settleBy: "asc" }, { id: "asc" }],
+  });
+  const ids = rows.flatMap(({ subscriptionId }) => subscriptionId ?? []);
+  const live = await prisma.subscription.findMany({
+    where: { stripeSubscriptionId: { in: ids } },
+    select: { stripeSubscriptionId: true },
+  });
+  const named = new Set(live.map((row) => row.stripeSubscriptionId));
+  return rows.flatMap((row) =>
+    row.settleBy
+      ? [
+          {
+            row: { ...row, settleBy: row.settleBy },
+            isEnded: !named.has(row.subscriptionId),
+          },
+        ]
+      : [],
+  );
+}
+
 /** A row the daily reconciliation compares with Stripe. */
 export interface ReconcileRow {
   customerId: string;

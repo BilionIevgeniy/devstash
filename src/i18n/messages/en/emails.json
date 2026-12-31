@@ -57,6 +57,7 @@
     "name": "Name: {name}",
     "nameOnRecord": "We have the name you gave on record. It is not the name of the account, so this email does not repeat it.",
     "noRenewal": "Your subscription will not renew.",
+    "unchanged": "The form was filled in without signing in, so we ask you first, at this address. Until then nothing changes in your subscription.",
     "next": "If the withdrawal is in time, we end the contract and refund your payment within fourteen days of the time above, less any share you owe for the time used. Otherwise we will get in touch.",
     "notYou": "If you did not send this, please write to {email} soon.",
     "resume": "Until your subscription ends, you can resume it under Manage Billing in the settings."

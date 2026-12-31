@@ -69,8 +69,9 @@ model Subscription {
 }
 
 // A cancellation (§ 312k BGB) or a withdrawal (§ 356a BGB, ADR 0042) that is
-// stored before its answer and deleted once it is finished (ADR 0040). Not related to User: the address may have no
-// account, and a declaration outlives the account it names.
+// stored before its answer and deleted once it is finished (ADR 0040), a
+// withdrawal once it is settled (ADR 0043). Not related to User: the address may
+// have no account, and a declaration outlives the account it names.
 model CancellationDeclaration {
   id         String   @id @default(cuid())
   email      String
@@ -102,6 +103,12 @@ model CancellationDeclaration {
   // A withdrawal from the open form that met no contract, which the daily job
   // sends to the operator with the others of its kind.
   forDigest          Boolean   @default(false)
+  // An open withdrawal: until when the refund is due, and when the operator was
+  // last reminded of it. The customer is kept here, since the subscription row
+  // goes with the account (ADR 0043).
+  customerId         String?
+  settleBy           DateTime?
+  remindedAt         DateTime?
 
   @@index([declaredAt])
   @@index([subscriptionId])
