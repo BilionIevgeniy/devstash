@@ -72,7 +72,7 @@ jobs:
           body="@$OWNER: a run started by \`$EVENT\` is red: $RUN_URL
 
           What failed is in its log. The way back from a bad deployment is Instant Rollback in Vercel's dashboard; what else can be behind it is in the README, \"After a production deploy\". Close this issue once the site is well: the next red run opens a new one."
-          number=$(gh issue list --state open --author "github-actions[bot]" --limit 50 --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty") || number=""
+          number=$(gh issue list --state open --limit 100 --json number,title,author --jq "map(select(.title == env.TITLE and .author.is_bot)) | .[0].number // empty") || number=""
           # Rather a second issue than silence, when the lookup or the comment fails.
           if [ -z "$number" ] || ! gh issue comment "$number" --body "$body"; then
             gh issue create --title "$TITLE" --assignee "$OWNER" --body "$body"

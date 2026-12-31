@@ -41,7 +41,7 @@ jobs:
           body="@$OWNER: the last weekly npm run of Dependabot was cancelled, failed or is missing, so no update comes: $RUN_URL
 
           The log of that run (Actions, the workflow \"npm_and_yarn in /.\") names the package it stopped at. context/ai-interaction.md, \"Dependency updates (Dependabot)\", says what to do."
-          number=$(gh issue list --state open --author "github-actions[bot]" --limit 50 --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty") || number=""
+          number=$(gh issue list --state open --limit 100 --json number,title,author --jq "map(select(.title == env.TITLE and .author.is_bot)) | .[0].number // empty") || number=""
           if [ -z "$number" ] || ! gh issue comment "$number" --body "$body"; then
             gh issue create --title "$TITLE" --assignee "$OWNER" --body "$body"
           fi
