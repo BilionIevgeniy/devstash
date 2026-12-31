@@ -88,7 +88,7 @@
     "doneName": "Name / Name: {name}",
     "doneEmail": "E-Mail / Email: {email}",
     "doneReason": "Grund / Reason: {reason}",
-    "doneNote": "Läuft zu dieser Adresse ein Vertrag, geht eine Bestätigung an sie. Bewahre diese Seite auf. / If a contract runs under this address, a confirmation goes to it. Keep this page.",
+    "doneNote": "Beendet diese Kündigung einen laufenden Vertrag, geht eine Bestätigung an die E-Mail-Adresse des Kontos. Bewahre diese Seite auf. / If this cancellation ends a running contract, a confirmation goes to the account's email address. Keep this page.",
     "print": "Drucken oder speichern / Print or save",
     "doneNoteOwn": "Eine Bestätigung geht an die E-Mail-Adresse des Kontos. Bewahre diese Seite auf. / A confirmation goes to the account's email address. Keep this page."
   },

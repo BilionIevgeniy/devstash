@@ -59,8 +59,9 @@ export async function getDueDeclarationIds(now: Date): Promise<string[]> {
   return rows.map(({ id }) => id);
 }
 
-// One email holds this many, and a day brings far fewer.
-const DIGEST_SIZE = 100;
+// Far more than a few IP addresses can send in a day (CANCEL_BY_IP), so made-up
+// withdrawals cannot keep a real one waiting; still a small email.
+const DIGEST_SIZE = 1_000;
 
 /** The withdrawals that wait for the daily digest, the oldest first. */
 export async function getDigestDeclarations(): Promise<DeclarationRow[]> {
@@ -69,6 +70,10 @@ export async function getDigestDeclarations(): Promise<DeclarationRow[]> {
     orderBy: [{ declaredAt: "asc" }, { id: "asc" }],
     take: DIGEST_SIZE,
   });
+}
+
+export async function countDigestDeclarations(): Promise<number> {
+  return prisma.cancellationDeclaration.count({ where: { forDigest: true } });
 }
 
 /** A row the daily reconciliation compares with Stripe. */

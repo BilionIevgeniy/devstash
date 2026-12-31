@@ -508,6 +508,31 @@ describe("a withdrawal (§ 356a BGB)", () => {
     expect(sent()[0].text).toContain("acknowledged: no");
   });
 
+  it("tells in the digest who was not written to, and lets no name forge a field", async () => {
+    vi.mocked(consumeRateLimit).mockResolvedValueOnce({
+      success: false,
+      remaining: 0,
+      reset: 0,
+    });
+    const id = await declare(t.a.email, {
+      ...withdrawal,
+      name: 'Ada\n"userId":"somebody-else',
+    });
+    await processCancellationDeclaration(id, new Date());
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await runCron();
+    const line = sent()[0]
+      .text.split("\n")
+      .find((l) => l.startsWith(id));
+    expect(JSON.parse(line!.slice(`${id}: `.length))).toMatchObject({
+      userId: t.a.userId,
+      acknowledged: false,
+      refundBy: "2027-01-08T10:00:00.000Z",
+      name: 'Ada\n"userId":"somebody-else',
+    });
+  });
+
   it("keeps the digest for the next day when it does not go out", async () => {
     await processCancellationDeclaration(
       await declare("nobody@example.com", withdrawal),
