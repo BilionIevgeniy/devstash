@@ -113,6 +113,7 @@ interface MailState {
   userId: string | null;
   effect: string | null;
   confirmedAt: Date | null;
+  receiptSkippedAt: Date | null;
 }
 
 // A cancellation from the open form is confirmed only when it ended a running
@@ -120,7 +121,7 @@ interface MailState {
 // withdrawal too, whatever it met (§ 356a (4) BGB). With no account there is
 // no address we may write to.
 export function needsConfirmation(row: MailState): boolean {
-  if (row.confirmedAt || !row.userId) return false;
+  if (row.confirmedAt || row.receiptSkippedAt || !row.userId) return false;
   return (
     row.effect === "cancelled" || row.signedIn || row.kind === "withdrawal"
   );
@@ -136,6 +137,17 @@ export function needsOperatorNotice(row: {
 }): boolean {
   if (row.operatorNotifiedAt || row.kind === "ordinary") return false;
   return row.kind !== "extraordinary" || row.effect !== "none";
+}
+
+// A withdrawal from the open form that met no contract: a mistyped address, or
+// anything a stranger made up. Each is kept for the operator, but one email a
+// day tells of all of them, so that nobody can bury the real notices.
+export function isForDigest(row: {
+  kind: string;
+  signedIn: boolean;
+  effect: string | null;
+}): boolean {
+  return row.kind === "withdrawal" && !row.signedIn && row.effect === "none";
 }
 
 /** The email of a declaration that changed nothing, asked for by a stranger? */

@@ -57,7 +57,8 @@
     "name": "Name: {name}",
     "nameOnRecord": "Den angegebenen Namen haben wir gespeichert. Er stimmt nicht mit dem Namen des Kontos überein und steht deshalb nicht in dieser E-Mail.",
     "noRenewal": "Dein Abonnement verlängert sich nicht mehr.",
-    "next": "Ist der Widerruf rechtzeitig, beenden wir den Vertrag und erstatten deine Zahlung spätestens vierzehn Tage nach diesem Eingang, abzüglich des Anteils für die Zeit, in der du Pro genutzt hast. Ist er es nicht, melden wir uns.",
-    "notYou": "Wenn du das nicht warst, schreib an {email}, bevor wir den Vertrag beenden, und setze dein Abonnement unter „Abrechnung verwalten“ in den Einstellungen fort."
+    "next": "Ist der Widerruf rechtzeitig, beenden wir den Vertrag und erstatten deine Zahlung spätestens vierzehn Tage nach diesem Eingang, abzüglich eines Anteils, den du für die genutzte Zeit schuldest. Sonst melden wir uns.",
+    "notYou": "Wenn du das nicht warst, schreib bitte bald an {email}.",
+    "resume": "Dein Abonnement kannst du unter „Abrechnung verwalten“ in den Einstellungen fortsetzen, bis es endet."
   }
 }

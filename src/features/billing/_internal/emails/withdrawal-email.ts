@@ -32,5 +32,6 @@ export function buildWithdrawalEmail(record: WithdrawalRecord): BuiltEmail {
     ...(record.stopsRenewal ? [t("withdrawal.noRenewal")] : []),
     t("withdrawal.next"),
     t("withdrawal.notYou", { email: OPERATOR.email }),
+    ...(record.stopsRenewal ? [t("withdrawal.resume")] : []),
   ]);
 }

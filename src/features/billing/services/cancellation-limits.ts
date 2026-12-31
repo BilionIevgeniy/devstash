@@ -26,14 +26,14 @@ const OUTAGE_LIMIT_FAILED = fail("tooManyAttemptsNoTime");
 // memory of this instance.
 function checkLocally(
   byEmail: RateLimitPolicy,
-  email: string,
+  sender: string,
   ip: string | null,
   now: Date,
 ) {
   const time = now.getTime();
   const allowed =
     (!ip || consumeLocalRateLimit(CANCEL_BY_IP, ip, time)) &&
-    consumeLocalRateLimit(byEmail, email, time);
+    consumeLocalRateLimit(byEmail, sender, time);
   return allowed ? ok() : OUTAGE_LIMIT_FAILED;
 }
 
@@ -47,14 +47,17 @@ export async function checkDeclarationLimit(
   ip: string | null,
   now: Date,
 ): Promise<OperationResult> {
-  const byEmail = kind === "withdrawal" ? WITHDRAW_BY_EMAIL : CANCEL_BY_EMAIL;
+  // A withdrawal has a last day, so nobody else may use up its attempts.
+  const isWithdrawal = kind === "withdrawal";
+  const byEmail = isWithdrawal ? WITHDRAW_BY_EMAIL : CANCEL_BY_EMAIL;
+  const sender = isWithdrawal ? `${ip ?? ""} ${email}` : email;
   if (!isRateLimitConfigured()) {
     throw new Error("Rate limiting is not configured");
   }
   try {
     for (const check of [
       () => consumeIpRateLimit(CANCEL_BY_IP, ip),
-      () => consumeRateLimit(byEmail, email),
+      () => consumeRateLimit(byEmail, sender),
     ]) {
       const result = await check();
       if (!result.success) {
@@ -67,7 +70,7 @@ export async function checkDeclarationLimit(
     return ok();
   } catch (error) {
     if (error instanceof RateLimitUnavailableError) {
-      return checkLocally(byEmail, email, ip, now);
+      return checkLocally(byEmail, sender, ip, now);
     }
     throw error;
   }

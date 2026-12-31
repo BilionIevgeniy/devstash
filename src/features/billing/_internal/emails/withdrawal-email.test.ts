@@ -28,6 +28,7 @@ describe("buildWithdrawalEmail", () => {
     });
     expect(text).toContain("on record");
     expect(text).not.toContain("will not renew");
+    expect(text).not.toContain("resume");
   });
 
   it("is written in German for a German request", () => {

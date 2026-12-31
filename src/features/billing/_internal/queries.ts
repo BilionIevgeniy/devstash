@@ -32,7 +32,7 @@ export async function getContractSnapshot(
   });
 }
 
-/** A stored § 312k declaration (ADR 0040). */
+/** A stored cancellation or withdrawal (ADR 0040, ADR 0042). */
 export type DeclarationRow = CancellationDeclaration;
 
 // By id, not by user: the address of a declaration may have no account. Called
@@ -50,12 +50,25 @@ export async function getDueDeclarationIds(now: Date): Promise<string[]> {
   const rows = await prisma.cancellationDeclaration.findMany({
     where: {
       handedOverAt: null,
+      forDigest: false,
       OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }],
     },
     orderBy: { declaredAt: "asc" },
     select: { id: true },
   });
   return rows.map(({ id }) => id);
+}
+
+// One email holds this many, and a day brings far fewer.
+const DIGEST_SIZE = 100;
+
+/** The withdrawals that wait for the daily digest, the oldest first. */
+export async function getDigestDeclarations(): Promise<DeclarationRow[]> {
+  return prisma.cancellationDeclaration.findMany({
+    where: { forDigest: true },
+    orderBy: [{ declaredAt: "asc" }, { id: "asc" }],
+    take: DIGEST_SIZE,
+  });
 }
 
 /** A row the daily reconciliation compares with Stripe. */

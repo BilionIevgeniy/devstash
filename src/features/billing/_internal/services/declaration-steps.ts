@@ -19,6 +19,7 @@ import {
 import {
   contractStep,
   declarationKind,
+  isForDigest,
   isReceiptLimited,
   nameForHolder,
   needsConfirmation,
@@ -84,6 +85,7 @@ function holderEmail(
     kind,
     declaredAt,
     periodEnd,
+    ...(row.signedIn && row.name ? { name: row.name } : {}),
     ...(row.signedIn && row.reason ? { reason: row.reason } : {}),
   });
 }
@@ -116,6 +118,7 @@ export async function operatorFacts(
 ): Promise<Record<string, string>> {
   const contract = row.userId ? await getContractSnapshot(row.userId) : null;
   const facts: Record<string, string | null | undefined> = {
+    declaration: row.id,
     declaredAt: row.declaredAt.toISOString(),
     kind: row.kind,
     sentBy: row.signedIn
@@ -125,6 +128,9 @@ export async function operatorFacts(
     email: row.email,
     reason: row.reason,
     contract: row.effect,
+    acknowledged: row.receiptSkippedAt
+      ? "no, too many for this address today: do it by hand"
+      : null,
     refundBy:
       row.kind === "withdrawal"
         ? refundDeadline(row.declaredAt).toISOString()
@@ -147,21 +153,23 @@ async function sendConfirmation(
   userId: string,
 ): Promise<DeclarationRow> {
   // Somebody types an address again and again: the declarations are all taken,
-  // the holder is written to a few times a day.
-  const isSilent = isReceiptLimited(row) && !(await isReceiptAllowed(userId));
-  const isDone =
-    isSilent ||
-    (await confirmToHolder(
-      userId,
-      (accountName) => holderEmail(row, accountName),
-      `cancellation/${row.id}/confirmation`,
-    ));
-  return isDone ? recordStep(row, { confirmedAt: new Date() }) : row;
+  // the holder is written to a few times a day, and the operator told of the
+  // rest.
+  if (isReceiptLimited(row) && !(await isReceiptAllowed(userId))) {
+    return recordStep(row, { receiptSkippedAt: new Date() });
+  }
+  const isSent = await confirmToHolder(
+    userId,
+    (accountName) => holderEmail(row, accountName),
+    `cancellation/${row.id}/confirmation`,
+  );
+  return isSent ? recordStep(row, { confirmedAt: new Date() }) : row;
 }
 
 // Both emails are tried, so a refused address of the holder does not keep the
 // operator from hearing of it. Each has a mark and a key of its own, so a
-// repeat within 24 hours is dropped by Resend. True when none is left to send.
+// repeat within 24 hours is dropped by Resend. True when none is left to send
+// but the daily digest (isForDigest).
 export async function sendEmails(
   declaration: DeclarationRow,
 ): Promise<boolean> {
@@ -169,7 +177,7 @@ export async function sendEmails(
   if (row.userId && needsConfirmation(row)) {
     row = await sendConfirmation(row, row.userId);
   }
-  if (needsOperatorNotice(row)) {
+  if (needsOperatorNotice(row) && !isForDigest(row)) {
     const isSent = await notifyOperator({
       subject: noticeSubject(row),
       facts: await operatorFacts(row),
@@ -178,5 +186,6 @@ export async function sendEmails(
     });
     if (isSent) row = await recordStep(row, { operatorNotifiedAt: new Date() });
   }
-  return !needsConfirmation(row) && !needsOperatorNotice(row);
+  if (needsConfirmation(row)) return false;
+  return isForDigest(row) || !needsOperatorNotice(row);
 }

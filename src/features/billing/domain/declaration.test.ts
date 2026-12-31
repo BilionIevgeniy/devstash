@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   contractStep,
   declarationKind,
+  isForDigest,
   isReceiptLimited,
   nameForHolder,
   needsConfirmation,
@@ -82,6 +83,7 @@ const FORM = {
   userId: "user-1",
   effect: "cancelled",
   confirmedAt: null,
+  receiptSkippedAt: null,
   operatorNotifiedAt: null,
 };
 
@@ -110,6 +112,11 @@ describe("needsConfirmation", () => {
       false,
     ],
     ["one confirmed before", { confirmedAt: DECLARED_AT }, false],
+    [
+      "one whose email was held back",
+      { kind: "withdrawal", receiptSkippedAt: DECLARED_AT },
+      false,
+    ],
   ])("%s", (_, row, expected) => {
     expect(needsConfirmation({ ...FORM, ...row })).toBe(expected);
   });
@@ -158,6 +165,14 @@ describe("what a stranger can do through the open form", () => {
       isReceiptLimited({ ...FORM, effect: "already", signedIn: true }),
     ).toBe(false);
   });
+});
+
+it("keeps for the digest only what the open form sent and met nothing", () => {
+  const nothing = { kind: "withdrawal", signedIn: false, effect: "none" };
+  expect(isForDigest(nothing)).toBe(true);
+  expect(isForDigest({ ...nothing, signedIn: true })).toBe(false);
+  expect(isForDigest({ ...nothing, effect: "already" })).toBe(false);
+  expect(isForDigest({ ...nothing, kind: "extraordinary" })).toBe(false);
 });
 
 it("refuses a kind it does not know", () => {

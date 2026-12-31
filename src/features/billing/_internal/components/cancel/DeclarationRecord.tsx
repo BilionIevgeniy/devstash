@@ -38,7 +38,7 @@ export function DeclarationRecord({
     <DeclarationReceipt
       title={t("doneTitle")}
       lines={lines}
-      note={t("doneNote")}
+      note={t(signedIn ? "doneNoteOwn" : "doneNote")}
     />
   );
 }

@@ -15,7 +15,7 @@ import {
 } from "@/lib/postgres/advisory-lock";
 import { prisma } from "@/lib/postgres/prisma";
 
-// The writes of a stored § 312k declaration (ADR 0040). They are scoped by the
+// The writes of a stored declaration (ADR 0040, ADR 0042). They are scoped by the
 // row's id, never by a user: the address may have no account. After the claim
 // every write also names the lease its worker holds, so a worker that lost it
 // writes nothing.
@@ -69,6 +69,7 @@ export async function claimDeclaration(
     where: {
       id,
       handedOverAt: null,
+      forDigest: false,
       OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }],
     },
     data: { leaseUntil: leaseEnd(now), attempts: { increment: 1 } },
@@ -90,6 +91,8 @@ type StepData = Partial<
     | "confirmedAt"
     | "operatorNotifiedAt"
     | "handedOverAt"
+    | "receiptSkippedAt"
+    | "forDigest"
   >
 >;
 
@@ -157,4 +160,11 @@ export async function purgeHandedOver(now: Date): Promise<number> {
     where: { handedOverAt: { lt: handedOverCutoff(now) } },
   });
   return count;
+}
+
+/** Deletes the withdrawals a digest carried. */
+export async function deleteDigested(ids: string[]): Promise<void> {
+  await prisma.cancellationDeclaration.deleteMany({
+    where: { id: { in: ids }, forDigest: true },
+  });
 }

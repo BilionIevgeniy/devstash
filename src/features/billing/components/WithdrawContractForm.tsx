@@ -24,9 +24,11 @@ interface WithdrawContractFormProps {
 function WithdrawalReceipt({
   values,
   declaredAt,
+  signedIn,
 }: {
   values: WithdrawalValues;
   declaredAt: string;
+  signedIn: boolean;
 }) {
   const t = useTranslations("billing");
   return (
@@ -38,7 +40,7 @@ function WithdrawalReceipt({
         t("cancel.doneName", { name: values.name }),
         t("cancel.doneEmail", { email: values.email }),
       ]}
-      note={t("withdraw.doneNote")}
+      note={t(signedIn ? "withdraw.doneNoteOwn" : "withdraw.doneNote")}
     />
   );
 }
@@ -106,7 +108,11 @@ export function WithdrawContractForm({ account }: WithdrawContractFormProps) {
 
   if (state.declaredAt) {
     return (
-      <WithdrawalReceipt values={state.values} declaredAt={state.declaredAt} />
+      <WithdrawalReceipt
+        values={state.values}
+        declaredAt={state.declaredAt}
+        signedIn={account !== null}
+      />
     );
   }
 

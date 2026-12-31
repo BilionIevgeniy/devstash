@@ -31,8 +31,9 @@ export const CANCEL_BY_USER = {
   windowSeconds: HOUR_SECONDS,
 } as const;
 
-// The withdrawal (§ 356a BGB, ADR 0042) has counters of its own, so that a
-// cancellation and a withdrawal do not use up each other's.
+// The withdrawal (§ 356a BGB, ADR 0042) has counters of its own beside the one by
+// IP address, which the two open forms share. This one counts an address as
+// typed from one IP address: a stranger must not use up the holder's right.
 export const WITHDRAW_BY_EMAIL = {
   name: "withdraw:email",
   limit: 3,

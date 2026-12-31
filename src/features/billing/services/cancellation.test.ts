@@ -228,9 +228,12 @@ describe("checkDeclarationLimit", () => {
   it("counts a withdrawal apart from a cancellation", async () => {
     await checkDeclarationLimit(
       { kind: "withdrawal", email: "a@b.c" },
-      null,
+      "203.0.113.1",
       NOW,
     );
-    expect(mocks.consumeRateLimit.mock.calls[0][0].name).toBe("withdraw:email");
+    // By the sender too: a stranger must not use up the holder's attempts.
+    const [policy, sender] = mocks.consumeRateLimit.mock.calls[0];
+    expect(policy.name).toBe("withdraw:email");
+    expect(sender).toBe("203.0.113.1 a@b.c");
   });
 });

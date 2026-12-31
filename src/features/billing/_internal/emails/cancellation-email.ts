@@ -9,7 +9,7 @@ export interface CancellationRecord {
   locale: Locale;
   kind: CancellationKind;
   reason?: string;
-  /** The holder's own name, never a stranger's (`nameForHolder`). */
+  /** Only of a holder who was signed in, never a stranger's (ADR 0032). */
   name?: string;
   declaredAt: Date;
   /** When the cancelled subscription ends, if known. */

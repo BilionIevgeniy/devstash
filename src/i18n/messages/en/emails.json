@@ -57,7 +57,8 @@
     "name": "Name: {name}",
     "nameOnRecord": "We have the name you gave on record. It is not the name of the account, so this email does not repeat it.",
     "noRenewal": "Your subscription will not renew.",
-    "next": "If the withdrawal is in time, we end the contract and refund your payment within fourteen days of the time above, less the share for the time you used Pro. If it is not, we will get in touch.",
-    "notYou": "If you did not send this, write to {email} before we end the contract, and resume your subscription under Manage Billing in the settings."
+    "next": "If the withdrawal is in time, we end the contract and refund your payment within fourteen days of the time above, less any share you owe for the time used. Otherwise we will get in touch.",
+    "notYou": "If you did not send this, please write to {email} soon.",
+    "resume": "Until your subscription ends, you can resume it under Manage Billing in the settings."
   }
 }

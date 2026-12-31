@@ -477,9 +477,17 @@ describe("a withdrawal (§ 356a BGB)", () => {
       );
     }
 
-    expect(recipients()).toEqual([OPERATOR.email, t.a.email, OPERATOR.email]);
+    // The account that exists hears at once; the operator once a day.
+    expect(recipients()).toEqual([t.a.email]);
     expect(update).not.toHaveBeenCalled();
     expect(await snapshotTenant(t.b.userId)).toEqual(before);
+
+    vi.mocked(sendEmail).mockClear();
+    const report = await runCron();
+    expect(report.counts).toMatchObject({ digest: 2, finished: 0 });
+    expect(recipients()).toEqual([OPERATOR.email]);
+    expect(sent()[0].text).toContain("nobody@example.com");
+    expect(sent()[0].text).toContain(t.a.userId);
     expect(await rows()).toEqual([]);
   });
 
@@ -497,6 +505,20 @@ describe("a withdrawal (§ 356a BGB)", () => {
       "finished",
     );
     expect(recipients()).toEqual([OPERATOR.email]);
+    expect(sent()[0].text).toContain("acknowledged: no");
+  });
+
+  it("keeps the digest for the next day when it does not go out", async () => {
+    await processCancellationDeclaration(
+      await declare("nobody@example.com", withdrawal),
+      new Date(),
+    );
+    vi.mocked(sendEmail).mockResolvedValueOnce(NOT_SENT);
+
+    expect((await runCron()).counts.digest).toBe(0);
+    expect(await rows()).toHaveLength(1);
+    expect((await runCron()).counts.digest).toBe(1);
+    expect(await rows()).toEqual([]);
   });
 
   it("goes to the operator when the code does not know its kind", async () => {

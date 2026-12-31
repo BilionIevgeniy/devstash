@@ -37,6 +37,8 @@ describe("WithdrawContractForm", () => {
     expect(declareWithdrawal).toHaveBeenCalledWith(ACCOUNT);
     const heading = await screen.findByRole("heading", { name: RECEIVED });
     expect(heading).toHaveFocus();
+    // Nobody promises an email to an address that may have no account.
+    expect(screen.getByText(/If an account has this address/)).toBeVisible();
     expect(
       screen.getByText(/Received on December 31, 2026 at 10:00:00 AM/),
     ).toBeInTheDocument();

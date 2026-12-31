@@ -16,6 +16,7 @@ import {
   operatorFacts,
   sendEmails,
 } from "@/features/billing/_internal/services/declaration-steps";
+import { sendDigest } from "@/features/billing/_internal/services/declaration-digest";
 import {
   claimDeclaration,
   deleteDeclaration,
@@ -27,6 +28,7 @@ import {
 } from "@/features/billing/_internal/services/declaration-store";
 import {
   DECLARATION_MAX_ATTEMPTS,
+  isForDigest,
   type DeclarationKind,
 } from "@/features/billing/domain/declaration";
 import {
@@ -96,14 +98,18 @@ export async function declareForOwnContract(
   return ok({ declaredAt: now.toISOString() });
 }
 
-/** True when the declaration is finished and its row deleted. */
+/** True when nothing is left to do: the row is deleted, or kept for the digest. */
 async function runSteps(
   row: DeclarationRow,
   request: StripeRequestOptions,
 ): Promise<boolean> {
   const ended = row.effect ? row : await endContract(row, request);
   if (!(await sendEmails(ended))) return false;
-  await deleteDeclaration(row);
+  if (isForDigest(ended)) {
+    await recordStep(ended, { forDigest: true });
+  } else {
+    await deleteDeclaration(row);
+  }
   return true;
 }
 
@@ -118,6 +124,7 @@ async function handOver(claimed: DeclarationRow): Promise<DeclarationOutcome> {
       ...(await operatorFacts(row)),
       endedInStripe: row.effect ?? "unknown, check the subscription",
       confirmedToHolder: row.confirmedAt?.toISOString() ?? "no",
+      noticeSentBefore: row.operatorNotifiedAt?.toISOString() ?? "no",
     },
     idempotencyKey: `cancellation/${row.id}/hand-over`,
   });
@@ -154,8 +161,8 @@ async function work(
   return row.attempts >= DECLARATION_MAX_ATTEMPTS ? handOver(row) : "failed";
 }
 
-// Works on one stored declaration: after the answer (the action's after()) and
-// in the daily job. Safe to call twice: only the worker that claims the row goes
+// Works on one stored declaration: after the answer (the action's after()),
+// before it for a holder signed in, and in the daily job. Safe to call twice: only the worker that claims the row goes
 // on, and it goes on from the steps the row records. A failed row keeps its
 // lease, so a second delivery of the cron does not use up the next attempt.
 export async function processCancellationDeclaration(
@@ -182,7 +189,7 @@ export async function processCancellationDeclaration(
 }
 
 // The daily job (app/api/cron/daily, ADR 0040): deletes what the operator got
-// long ago, then finishes the declarations a lost instance or a failure left
+// long ago, sends the digest, then finishes the declarations a lost instance or a failure left
 // open.
 export async function finishDeclarations({
   now,
@@ -190,6 +197,7 @@ export async function finishDeclarations({
 }: CronContext): Promise<CronJobReport> {
   const counts = {
     purged: await purgeHandedOver(now),
+    digest: await sendDigest(),
     finished: 0,
     failed: 0,
     handedOver: 0,
