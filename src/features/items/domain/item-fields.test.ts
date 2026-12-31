@@ -194,6 +194,11 @@ describe("parseTagInput", () => {
     expect(parseTagInput("react, hooks, react")).toEqual(["react", "hooks"]);
   });
 
+  // The accent as a character of its own, as a text from a Mac may hold it.
+  it("takes two spellings of the same letters as one tag", () => {
+    expect(parseTagInput("Caf\u00e9, Cafe\u0301")).toEqual(["Caf\u00e9"]);
+  });
+
   it("returns an empty list for an empty or blank input", () => {
     expect(parseTagInput("")).toEqual([]);
     expect(parseTagInput("  ,  ")).toEqual([]);

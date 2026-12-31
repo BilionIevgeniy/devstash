@@ -235,11 +235,12 @@ export function copyValueOf(item: {
 }
 
 // "react, hooks, ,react" becomes ["react", "hooks"]: trimmed, no empty entries,
-// the first of each duplicate kept.
+// the first of each duplicate kept. NFC like the schema, so the marks and the
+// changes compare what will be stored.
 export function parseTagInput(input: string): string[] {
   const tags = input
     .split(TAG_SEPARATOR)
-    .map((tag) => tag.trim())
+    .map((tag) => tag.trim().normalize("NFC"))
     .filter((tag) => tag !== "");
   return [...new Set(tags)];
 }
@@ -249,7 +250,7 @@ export const TAG_JOINER = ", ";
 // Case-insensitive, so a suggested "react" counts as there when the field
 // holds "React": two spellings would become two tags on save.
 export function hasTag(input: string, tag: string): boolean {
-  const wanted = tag.trim().toLowerCase();
+  const wanted = tag.trim().normalize("NFC").toLowerCase();
   return parseTagInput(input).some((item) => item.toLowerCase() === wanted);
 }
 

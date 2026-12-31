@@ -89,9 +89,17 @@ const optionalUrl = storedText()
   .nullable()
   .optional();
 
-// Counted after duplicates are dropped, so a tag typed twice is not refused.
+// Counted after duplicates are dropped, so a tag typed twice is not refused. In
+// one Unicode form (NFC): "Café" pasted from a Mac may hold the accent as a
+// character of its own, and would be a second tag that looks the same.
 const tagList = z
-  .array(storedText().trim().min(1, "tagEmpty").max(TAG_MAX, "tagTooLong"))
+  .array(
+    storedText()
+      .trim()
+      .normalize("NFC")
+      .min(1, "tagEmpty")
+      .max(TAG_MAX, "tagTooLong"),
+  )
   .transform((tags) => [...new Set(tags)])
   .pipe(z.array(unstoredText()).max(TAGS_MAX, "tooManyTags"));
 
@@ -108,7 +116,12 @@ const aiGeneratedClaimsSchema = z
     description: z.boolean("invalidRequest").default(false),
     content: z.boolean("invalidRequest").default(false),
     tags: z
-      .array(storedText("invalidRequest").trim().max(TAG_MAX, "invalidRequest"))
+      .array(
+        storedText("invalidRequest")
+          .trim()
+          .normalize("NFC")
+          .max(TAG_MAX, "invalidRequest"),
+      )
       .max(TAGS_MAX, "invalidRequest")
       .default([]),
   })
