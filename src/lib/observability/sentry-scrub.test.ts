@@ -57,7 +57,7 @@ function leakyEvent(overrides: Partial<ErrorEvent> = {}): ErrorEvent {
           stacktrace: {
             frames: [
               {
-                filename: "/app/src/item.ts?v=VERSION123",
+                filename: "/app/.next/server/item.js?v=VERSION123",
                 function: "createItem",
                 lineno: 41,
                 colno: 9,
@@ -121,7 +121,7 @@ describe("scrubEvent", () => {
       stacktrace: {
         frames: [
           {
-            filename: "/app/src/item.ts",
+            filename: "/app/.next/server/item.js",
             function: "createItem",
             lineno: 41,
             colno: 9,
@@ -293,6 +293,7 @@ describe("the frames of an event", () => {
     const files = [
       "app:///_next/static/chunks/items/ab.js",
       "app:///_next/server/chunks/ssr/ab.js",
+      "app:///monaco/0.58.0/vs/editor/editor.main.js",
       "/var/task/node_modules/@prisma/client/runtime/client.js",
       "/var/task/___next_launcher.cjs",
       "node:internal/process/task_queues",
@@ -305,6 +306,8 @@ describe("the frames of an event", () => {
       "app:///items/therapie-notizen",
       "app:///plan",
       "/tmp/plan.txt",
+      "/Users/anna/src/plan.ts",
+      "app:///items/src?from=/_next/therapie",
     );
     expect(JSON.stringify(frames)).not.toMatch(/therapie|plan/);
     expect(frames?.[0]).toMatchObject({

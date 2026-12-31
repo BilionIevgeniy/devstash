@@ -52,17 +52,17 @@ function cleanPath(url: string | undefined): string | undefined {
   return stripQuery(url)?.replace(TYPE_PAGE, "$1[type]");
 }
 
-// Where the code of a frame can lie: our build, its packages, Node, the
-// platform's launcher.
+// Where the code of a frame can lie: our build, its packages, the editor we
+// serve ourselves, Node, the platform's launcher.
 const CODE_FILE =
-  /\/_next\/|\/\.next\/|\/node_modules\/|\/src\/|^node:|^\/var\/task\//;
+  /\/_next\/|\/\.next\/|\/node_modules\/|^app:\/\/\/monaco\/|^node:|^\/var\/task\//;
 
 // Any other frame names no code of ours: an inline script has the address of
 // its page, and the SDK takes a line of the error's message for a frame when it
 // looks like one. Its file and function can be somebody's words, so only its
 // place in the list stays.
 function scrubFrame(frame: StackFrame): StackFrame {
-  if (!CODE_FILE.test(frame.filename ?? "")) {
+  if (!CODE_FILE.test(stripQuery(frame.filename) ?? "")) {
     return {
       filename: "[outside the build]",
       platform: frame.platform,
