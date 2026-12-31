@@ -18,7 +18,8 @@ const UPLOAD_FAILED: ErrorRef = { error: "uploadFailed" };
 export type UploadState =
   | { status: "idle" }
   | { status: "uploading"; file: File; progress: number }
-  | { status: "failed"; file: File | null; error: ErrorRef }
+  /** `attempt` tells two failures with the same words apart. */
+  | { status: "failed"; file: File | null; error: ErrorRef; attempt: number }
   | { status: "done"; file: File };
 
 // null when the request itself failed (the connection, a server error), so the
@@ -60,7 +61,7 @@ export function useFileUpload(
 
     const check = checkDeclaredFile(kind, file.name, file.size);
     if ("error" in check) {
-      setState({ status: "failed", file: null, error: check });
+      setState({ status: "failed", file: null, error: check, attempt });
       return;
     }
 
@@ -72,7 +73,8 @@ export function useFileUpload(
     });
     if (attempt !== attemptRef.current || signed === NAVIGATING) return;
     if (!signed?.success) {
-      setState({ status: "failed", file, error: signed ?? UPLOAD_FAILED });
+      const error = signed ?? UPLOAD_FAILED;
+      setState({ status: "failed", file, error, attempt });
       return;
     }
 
@@ -86,7 +88,7 @@ export function useFileUpload(
       onDone: (isOk) => {
         requestRef.current = null;
         if (!isOk) {
-          setState({ status: "failed", file, error: UPLOAD_FAILED });
+          setState({ status: "failed", file, error: UPLOAD_FAILED, attempt });
           return;
         }
         setState({ status: "done", file });

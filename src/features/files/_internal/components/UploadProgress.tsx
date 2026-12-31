@@ -48,7 +48,12 @@ export function UploadProgress({
           <X />
         </Button>
       </div>
-      {isUploading && <Progress value={progress} />}
+      {isUploading && (
+        <Progress
+          value={progress}
+          aria-label={t("progress", { name: file.name })}
+        />
+      )}
     </div>
   );
 }

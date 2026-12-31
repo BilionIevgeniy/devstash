@@ -1,4 +1,4 @@
-import { act, render, screen } from "../../../../../test/intl";
+import { act, render, screen, waitFor } from "../../../../../test/intl";
 import userEvent from "@testing-library/user-event";
 import { Activity } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,6 +65,13 @@ const exportFile = {
   ],
 };
 
+// The region is there from the start; the summary comes into it.
+async function findSummary() {
+  const status = screen.getByRole("status");
+  await waitFor(() => expect(status).not.toBeEmptyDOMElement());
+  return status;
+}
+
 async function choose(file: File) {
   await userEvent.upload(screen.getByLabelText("Import file"), file);
 }
@@ -88,7 +95,7 @@ describe("ImportButton", () => {
 
     await choose(jsonFile(exportFile));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect(await findSummary()).toHaveTextContent(
       "Import finished. 2 created, 0 already there, 1 file not imported.",
     );
     expect(importItems).toHaveBeenCalledWith([
@@ -112,9 +119,7 @@ describe("ImportButton", () => {
 
     await choose(jsonFile({ ...exportFile, types }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Import finished. 3 created",
-    );
+    expect(await findSummary()).toHaveTextContent("Import finished. 3 created");
     expect(importTypes).toHaveBeenCalledWith(types);
     expect(importTypes.mock.invocationCallOrder[0]).toBeLessThan(
       importCollections.mock.invocationCallOrder[0],
@@ -183,7 +188,7 @@ describe("ImportButton", () => {
 
     await choose(jsonFile(exportFile));
 
-    const status = await screen.findByRole("status");
+    const status = await findSummary();
     expect(status).toHaveTextContent("The import stopped early.");
     expect(status).toHaveTextContent("Import is a Pro feature");
     expect(status).toHaveTextContent("Bad: Enter a name");
@@ -195,7 +200,7 @@ describe("ImportButton", () => {
 
     await choose(jsonFile(exportFile));
 
-    const status = await screen.findByRole("status");
+    const status = await findSummary();
     expect(status).toHaveTextContent("The import stopped early.");
     expect(status).toHaveTextContent("the server could not be reached");
   });
@@ -211,7 +216,7 @@ describe("ImportButton", () => {
 
     expect(importCollections).toHaveBeenCalledTimes(1);
     expect(importItems).not.toHaveBeenCalled();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
@@ -235,7 +240,7 @@ describe("ImportButton", () => {
         data: { summary: summary({ created: 1 }), idMap: {} },
       });
     });
-    expect(await screen.findByRole("status")).toBeInTheDocument();
+    expect(await findSummary()).toHaveTextContent("Import finished.");
     expectReady(screen.getByRole("button", { name: "Import JSON" }));
   });
 
@@ -286,7 +291,7 @@ describe("ImportButton", () => {
     );
 
     expectReady(screen.getByRole("button", { name: "Import JSON" }));
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(refresh).not.toHaveBeenCalled();
   });
 });
