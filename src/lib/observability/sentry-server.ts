@@ -1,8 +1,15 @@
-import { httpIntegration, init } from "@sentry/nextjs";
+import {
+  httpIntegration,
+  init,
+  type ErrorEvent,
+  type EventHint,
+} from "@sentry/nextjs";
+import { shouldReport } from "@/lib/observability/report-throttle";
 import {
   type Integration,
   sentryBaseOptions,
 } from "@/lib/observability/sentry";
+import { SAFE_MESSAGE_TAG, scrubEvent } from "@/lib/observability/sentry-scrub";
 
 // The server half of the Sentry client, apart from lib/observability/sentry.ts because the
 // browser build of the SDK has no `httpIntegration` and the two halves share
@@ -20,6 +27,17 @@ const REMOVED_INTEGRATIONS: ReadonlySet<string> = new Set([
   "Dedupe",
 ]);
 
+// What our own capture functions report is throttled before it gets here. A
+// promise that rejects with nobody listening goes to the SDK directly, so it is
+// counted here.
+function throttledScrub(event: ErrorEvent, hint: EventHint): ErrorEvent | null {
+  const isOurs = event.tags?.[SAFE_MESSAGE_TAG] === "1";
+  if (!isOurs && !shouldReport("Outside our code", hint.originalException)) {
+    return null;
+  }
+  return scrubEvent(event);
+}
+
 export function initSentryServer(): void {
   // The DSN of the browser ships in the page, so anyone can post events with
   // it, and a flood of them would use up the quota and the rate limit of that
@@ -29,6 +47,7 @@ export function initSentryServer(): void {
   const dsn = process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN;
   init({
     ...sentryBaseOptions(dsn),
+    beforeSend: throttledScrub,
     integrations: (integrations: Integration[]) => [
       ...integrations.filter(({ name }) => !REMOVED_INTEGRATIONS.has(name)),
       // The replacement for the Http integration of the Next.js SDK, which

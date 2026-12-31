@@ -82,6 +82,23 @@ describe("initSentryServer", () => {
     expect(names).toEqual(["LinkedErrors", "Http"]);
   });
 
+  it("sends an error that no code of ours reported once a minute, scrubbed", () => {
+    initSentryServer();
+    const beforeSend = vi.mocked(init).mock.calls[0][0]?.beforeSend;
+    const rejection = new Error("quoted alice@example.com");
+    const send = (tags?: Record<string, string>) =>
+      beforeSend?.(
+        { type: undefined, message: "quoted alice@example.com", tags },
+        { originalException: rejection },
+      );
+
+    expect(send()).toMatchObject({ message: undefined });
+    expect(send()).toBeNull();
+    // Ours were counted when they were captured.
+    expect(send({ safeMessage: "1" })).not.toBeNull();
+    expect(send({ safeMessage: "1" })).not.toBeNull();
+  });
+
   it("replaces Http by one with no sessions and no incoming-request spans", () => {
     integrationsOf([{ name: "Http" }]);
 

@@ -16,11 +16,16 @@ function lastReported(): Map<string, number> {
   return (globalStore[STORE] ??= new Map());
 }
 
+// The first frames of an error of Prisma or pg are the library's own, the same
+// for every query; the caller comes after them.
+const KEY_FRAMES = 5;
+
 // The same failure: our sentence, the class and codes of the error, and where
-// it was thrown, so two bugs of one page do not hide each other.
+// it was thrown, so two bugs of one page rarely hide each other.
 function failureKey(message: string, error: unknown): string {
   const { name, code, status } = errorSummary(error);
-  return [message, name, code, status, errorFrames(error)[0]].join("|");
+  const frames = errorFrames(error).slice(0, KEY_FRAMES);
+  return [message, name, code, status, ...frames].join("|");
 }
 
 export function shouldReport(message: string, error: unknown): boolean {
