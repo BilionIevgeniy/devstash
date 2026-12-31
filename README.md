@@ -69,7 +69,13 @@ Before every commit: `npm run format:check`, `npm run test`, `npm run typecheck`
 
 ### After a production deploy
 
-`.github/workflows/post-deploy.yml` runs when Vercel reports a successful production deployment: `scripts/post-deploy-smoke.ts` asks the live domain for the homepage, `/de`, the sign-in and registration, Auth.js's session, the app's redirect to sign-in, the imprint and `robots.txt`, with up to five rounds while the domain moves to the new deployment. A red run means the live site is broken although the build passed; the way back is Instant Rollback in Vercel's dashboard. Run it by hand with `SMOKE_ORIGIN=https://devstash.ievgenbilion.de node scripts/post-deploy-smoke.ts`.
+`.github/workflows/post-deploy.yml` asks the live site how it is (`scripts/post-deploy-smoke.ts`, [ADR 0044](docs/adr/0044-who-learns-that-production-is-broken.md)): after each production deployment that Vercel reports, and every day at 05:17 UTC.
+
+- **What it asks:** `/api/health` (the commit of the deployment, the database, and in the daily run that the cron of the night came to its end), the homepage, `/de`, the sign-in and registration, Auth.js's session, the app's redirect to sign-in, the imprint and `robots.txt`, with up to five rounds while the domain moves
+- **When it is red** it opens an issue assigned to the owner, "The live site fails its check", or comments on the open one. Read the failed step, and close the issue once the site is well
+- **The way back** from a bad deployment is Instant Rollback in Vercel's dashboard. It does not undo a migration, and until a deployment is promoted again a new merge may not take the domain: the check then says that another commit answers. A deployment from before 2026-12-31 has no `/api/health`, so the daily check stays red on it
+- **No time of a daily run:** look at Vercel > Cron Jobs, then run the cron by hand ("Scheduled jobs" below)
+- **By hand:** `SMOKE_ORIGIN=https://devstash.ievgenbilion.de node scripts/post-deploy-smoke.ts` on your machine, or Actions > post-deploy > Run workflow. With an origin that does not answer this tests the alarm. An old run started again is red by design: its commit is no longer live
 
 ### Integration tests
 

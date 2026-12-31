@@ -1,0 +1,38 @@
+# 0044. Who learns that production is broken, and what an old tab says
+
+- Status: accepted
+- Date: 2026-12-31
+- Amends: [ADR 0016](0016-error-monitoring-with-sentry.md) (the filter of the alert), [ADR 0043](0043-withdrawal-until-settled.md) (who watches the daily run), rule 6 of the architecture rules
+
+## Context
+
+Every merge deploys production, and a check of the live site ran after each deploy. On a production build with no database it was green: every page it asked for is static or stops at the session, and an app page streams its shell with a 200 before the first query fails. It could also meet the deployment before. And a red run would have told nobody: GitHub mails the user who triggered a run, which here is `vercel[bot]`.
+
+The daily cron finishes declarations with a legal deadline. A job that throws reaches Sentry; a run that never starts leaves no line and no event, and ADR 0043 said that it is watched.
+
+A tab that stays open over a deploy calls Server Actions of the build before. Next.js makes their ids from a key that it keeps in the build cache for 14 days. While the key lives, the call works and the page then loads anew. With another key, or after an action was moved or renamed, the server answers 409, and the app said "Couldn't create the item" to every try.
+
+## Options
+
+1. **An uptime service** (or Sentry's uptime and cron monitors). A check a minute from outside. One more setting that lives with a vendor and not in the repository, a query a minute that keeps Neon from suspending on the free plan, and for the cron one more kind of data that leaves (ADR 0016).
+2. **A route that says how the site is, asked by the workflow that exists,** after each deploy and once a day.
+3. For the old tab: **Vercel's Skew Protection** (Pro plan), **a fixed `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`** (keeps the ids over the 14 days, not over a rename, and is one more secret to renew), or **words that say what helps**.
+
+## Decision
+
+Option 2, and the words.
+
+- **`GET /api/health`** answers the commit (`VERCEL_GIT_COMMIT_SHA`), whether the database answers a `SELECT 1` within five seconds, and when the daily run last ended. 200, or 503 without the database. It is public and holds nothing of a user; the commit is public in GitHub. An instance asks its vendors at most once in ten seconds, and one address gets 30 answers a minute from its memory, never from Upstash. It has no gate against foreign pages (ADR 0041), so a person can open it. It calls `lib` alone, with no feature behind it: the third exception of rule 6
+- **The daily run leaves its time** in Upstash once no job threw, under a key that names the environment, since Preview shares the database. It proves that the run came to its end, not that every row went well: a declaration that failed inside a job is reported to Sentry by that job
+- **`post-deploy.yml`** asks for the commit of the deployment, the database and the pages; every day at 05:17 UTC also for a daily run younger than 24 hours. The cron starts between 03:00 and 03:59, so the run of the day before is at least 25 hours old by then
+- **A red run opens an issue** assigned to the owner, or comments on the open one. The issue is public, as the repository and its logs are: it holds a link to the run and no detail. By hand the workflow takes another origin, which is how the alarm is tested
+- **The error code `newVersion`**: "DevStash was updated while this page was open. Copy any text you haven't saved, then reload the page." `thrownCode` (`lib/errors/thrown-code.ts`) gives it for the error Next.js throws; a guard test fails for a catch around an action that does not ask it
+- **`InvalidProvider` of Auth.js is a refused request.** `GET /api/auth/callback/credentials`, which anybody can send, was an event in Sentry and a mail
+
+## What stays unseen
+
+- **Up to a day** of a site that is down without a deploy and without an error of ours (the domain, Vercel itself). A database that fails under real visitors reaches Sentry at once
+- **The schedule itself.** GitHub may start it late, and it switches schedules off in a public repository after 60 days without activity
+- **What needs a session.** Nobody signs in on the live site: that would need an account and its password in GitHub
+- **A rollback** to a deployment before this one has no `/api/health`: the daily check is red until the site moves on
+- **The alert in Sentry has no filter on `production`** (read on 2026-12-31). ADR 0016 said it has one. An error of a developer's machine with a DSN in its `.env` can send a mail too; the filter is a setting in Sentry and the owner's to make
