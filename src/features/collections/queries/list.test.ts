@@ -32,12 +32,22 @@ describe("getCollectionOptions", () => {
 
   // The item forms read this as ItemCollectionRef (ADR 0008), and the route
   // sends it as it is, so an added column would reach the browser.
-  it("selects only the id and name, ordered by name", async () => {
+  it("selects only the id and name", async () => {
     await getCollectionOptions("user-1");
 
-    const { select, orderBy } = findMany.mock.calls[0][0];
-    expect(select).toEqual({ id: true, name: true });
-    expect(orderBy).toEqual({ name: "asc" });
+    expect(findMany.mock.calls[0][0].select).toEqual({ id: true, name: true });
+  });
+
+  it("orders the names as a person reads them", async () => {
+    const named = (name: string) => ({ id: name, name });
+    findMany.mockResolvedValue(["Zebra", "apple", "Äpfel"].map(named));
+
+    const options = await getCollectionOptions("user-1");
+    expect(options.map(({ name }) => name)).toEqual([
+      "Äpfel",
+      "apple",
+      "Zebra",
+    ]);
   });
 });
 

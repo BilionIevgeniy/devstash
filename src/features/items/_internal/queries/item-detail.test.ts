@@ -55,6 +55,25 @@ describe("getItemDetail", () => {
     await expect(getItemDetail("user-1", "item-1")).resolves.toBeNull();
   });
 
+  // The database's order is that of the ids: its collation differs from the
+  // one of the test database (C.UTF-8 on Neon).
+  it("orders the collections as a person reads them", async () => {
+    findFirst.mockResolvedValue({
+      ...rawItem,
+      collections: ["Zebra", "apple", "Äpfel", "banana"].map((name, id) => ({
+        collection: { id: `col-${id}`, name },
+      })),
+    });
+
+    const detail = await getItemDetail("user-1", "item-1");
+    expect(detail?.collections.map(({ name }) => name)).toEqual([
+      "Äpfel",
+      "apple",
+      "banana",
+      "Zebra",
+    ]);
+  });
+
   it("flattens tags and collections into the detail DTO", async () => {
     findFirst.mockResolvedValue(rawItem);
 
