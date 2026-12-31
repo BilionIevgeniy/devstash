@@ -1,9 +1,9 @@
-// What a production deployment must answer once it is live: run by
-// .github/workflows/post-deploy.yml after Vercel reports a successful
-// production deployment, against the live domain. A red run means the site is
-// broken for visitors although the build passed (a missing variable, a route
-// that throws at runtime). No imports, so Node runs it as it is, with no
-// install: the checks are pure and unit-tested.
+// What the live site must answer: run by .github/workflows/post-deploy.yml after
+// Vercel reports a successful production deployment and once a day, against the
+// live domain (ADR 0044). A red run means the site is broken for visitors
+// although the build passed (a missing variable, a database that does not
+// answer), or that the daily run did not come. No imports, so Node runs it as it
+// is, with no install: the checks are pure and unit-tested.
 
 export interface Expectation {
   path: string;
@@ -33,7 +33,8 @@ export const EXPECTATIONS: Expectation[] = [
   { path: "/sign-in", status: 200, body: "<form" },
   { path: "/register", status: 200, body: "<form" },
   { path: "/dashboard", status: 307, location: "/sign-in" },
-  // Auth.js answers with its secret and database in place.
+  // Auth.js answers with its secret in place. Without a cookie it reads no
+  // database: that is what /api/health is asked for.
   { path: "/api/auth/session", status: 200, body: "null" },
   { path: "/impressum", status: 200 },
   { path: "/robots.txt", status: 200, body: "Sitemap:" },
@@ -65,11 +66,60 @@ export function problemsOf(expected: Expectation, answer: Answer): string[] {
   return problems;
 }
 
+/** What src/app/api/health/route.ts answers. */
+export interface Health {
+  version: string | null;
+  database: string;
+  dailyRunAt: string | null;
+}
+
+export interface HealthDemands {
+  /** The commit whose deployment was reported; unset, any version is fine. */
+  sha?: string;
+  /** Whether the daily run must have come, and what time it is. */
+  dailyRunBefore?: Date;
+}
+
+// The cron starts between 03:00 and 03:59 UTC (Hobby) and the daily check comes
+// at 05:17 or later: a run that came is some hours old, the one of the day
+// before is at least 25 hours old. 26 would let most missed runs pass.
+const DAILY_RUN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+export function healthProblems(
+  health: Health,
+  { sha, dailyRunBefore }: HealthDemands,
+): string[] {
+  const problems: string[] = [];
+  if (health.database !== "ok") problems.push("the database does not answer");
+  if (sha && health.version !== sha) {
+    problems.push(
+      `commit ${health.version} answers, expected ${sha}: not live yet, rolled back, or not promoted`,
+    );
+  }
+  if (dailyRunBefore) {
+    const age = dailyRunBefore.getTime() - Date.parse(health.dailyRunAt ?? "");
+    if (Number.isNaN(age)) {
+      problems.push(
+        "no time of a daily run: it never ended, or Upstash does not answer",
+      );
+    } else if (age > DAILY_RUN_MAX_AGE_MS) {
+      problems.push(`the last daily run ended at ${health.dailyRunAt}`);
+    }
+  }
+  return problems;
+}
+
+const HEALTH_PATH = "/api/health";
 const ATTEMPTS = 5;
 const WAIT_MS = 15_000;
+// A site that takes the connection and never answers is broken too.
+const ANSWER_TIMEOUT_MS = 10_000;
 
 async function answerOf(origin: string, path: string): Promise<Answer> {
-  const response = await fetch(new URL(path, origin), { redirect: "manual" });
+  const response = await fetch(new URL(path, origin), {
+    redirect: "manual",
+    signal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
+  });
   return {
     status: response.status,
     headers: Object.fromEntries(response.headers),
@@ -77,20 +127,43 @@ async function answerOf(origin: string, path: string): Promise<Answer> {
   };
 }
 
-async function failures(origin: string): Promise<string[]> {
-  const found: string[] = [];
-  for (const expected of EXPECTATIONS) {
-    try {
-      const problems = problemsOf(
-        expected,
-        await answerOf(origin, expected.path),
-      );
-      found.push(...problems.map((problem) => `${expected.path}: ${problem}`));
-    } catch (error) {
-      found.push(`${expected.path}: ${(error as Error).message}`);
-    }
+async function healthFailures(
+  origin: string,
+  demands: HealthDemands,
+): Promise<string[]> {
+  const { status, body } = await answerOf(origin, HEALTH_PATH);
+  // 503 is its answer without a database, with the same body.
+  if (status !== 200 && status !== 503) return [`status ${status}`];
+  return healthProblems(JSON.parse(body) as Health, demands);
+}
+
+async function named(
+  path: string,
+  check: () => Promise<string[]>,
+): Promise<string[]> {
+  try {
+    return (await check()).map((problem) => `${path}: ${problem}`);
+  } catch (error) {
+    return [`${path}: ${(error as Error).message}`];
   }
-  return found;
+}
+
+async function failures(
+  origin: string,
+  demands: HealthDemands,
+): Promise<string[]> {
+  // First and alone: the pages asked after it come from the version it names.
+  const health = await named(HEALTH_PATH, () =>
+    healthFailures(origin, demands),
+  );
+  const pages = await Promise.all(
+    EXPECTATIONS.map((expected) =>
+      named(expected.path, async () =>
+        problemsOf(expected, await answerOf(origin, expected.path)),
+      ),
+    ),
+  );
+  return [...health, ...pages.flat()];
 }
 
 // The domain may still point at the deployment before for a few seconds, and
@@ -98,18 +171,24 @@ async function failures(origin: string): Promise<string[]> {
 async function main(): Promise<void> {
   const origin = process.env.SMOKE_ORIGIN;
   if (!origin) throw new Error("SMOKE_ORIGIN is not set");
+  const demands: HealthDemands = {
+    sha: process.env.SMOKE_SHA || undefined,
+    dailyRunBefore:
+      process.env.SMOKE_DAILY_RUN === "1" ? new Date() : undefined,
+  };
   for (let attempt = 1; ; attempt++) {
-    const found = await failures(origin);
+    const found = await failures(origin, demands);
     if (found.length === 0) {
-      console.log(`${origin}: all ${EXPECTATIONS.length} checks passed`);
+      console.log(`${origin}: all ${EXPECTATIONS.length + 1} checks passed`);
       return;
     }
+    // Each round, also the ones that a later round makes good.
+    console.log(`Attempt ${attempt}: ${found.length} failed`);
+    for (const failure of found) console.error(failure);
     if (attempt === ATTEMPTS) {
-      for (const failure of found) console.error(failure);
       process.exitCode = 1;
       return;
     }
-    console.log(`Attempt ${attempt}: ${found.length} failed, again soon`);
     await new Promise((resolve) => setTimeout(resolve, WAIT_MS));
   }
 }

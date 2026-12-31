@@ -1,13 +1,25 @@
-# After Vercel reports a successful production deployment (the deployment
-# status it sends to GitHub), the live site must answer: the homepage, the
-# sign-in, Auth.js, a redirect of the app (scripts/post-deploy-smoke.ts). The
-# build and the suite passed before the merge; this catches what only the
-# live environment can break, such as a missing variable or a route that
-# throws at runtime. A red run is an email to the owner; Vercel keeps the
-# deployment, so the way back is Instant Rollback in its dashboard.
+# The live site must answer (scripts/post-deploy-smoke.ts, ADR 0044):
+# - after Vercel reports a successful production deployment (the deployment
+#   status it sends to GitHub), and then in the commit of that deployment. The
+#   build and the suite passed before the merge; this catches what only the live
+#   environment can break, such as a missing variable or a route that throws
+# - once a day, after the daily cron (vercel.json, 03:00 to 03:59 UTC): whether
+#   the site still answers, and whether that run came to its end
+# - by hand, also against another origin: the drill of the alarm
+# A red run opens an issue assigned to the owner. GitHub mails a red run only to
+# the user who triggered it, and here that is vercel[bot]. Vercel keeps the
+# deployment before, so the way back is Instant Rollback in its dashboard.
 name: post-deploy
 
-on: deployment_status
+on:
+  deployment_status:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      origin:
+        description: The site to check (an origin that fails tests the alarm)
+        default: https://devstash.ievgenbilion.de
 
 permissions:
   contents: read
@@ -15,18 +27,53 @@ permissions:
 jobs:
   smoke:
     if: >-
-      github.event.deployment_status.state == 'success' &&
-      github.event.deployment.environment == 'Production'
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Production')
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    env:
-      SMOKE_ORIGIN: https://devstash.ievgenbilion.de
+    timeout-minutes: 8
+    # A newer deployment takes the domain from an older one, whose check would
+    # then wait for a commit that never answers.
+    concurrency:
+      group: post-deploy-${{ github.event_name }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.deployment.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       # Node runs the TypeScript as it is (erasable syntax only): no install.
+      # Its limit is below the one of the job: a job that runs out of time is
+      # cancelled, and a cancelled job raises no alarm.
       - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/post-deploy-smoke.ts
+        timeout-minutes: 5
+        env:
+          SMOKE_ORIGIN: ${{ inputs.origin || 'https://devstash.ievgenbilion.de' }}
+          SMOKE_SHA: ${{ github.event.deployment.sha }}
+          SMOKE_DAILY_RUN: ${{ github.event_name == 'schedule' && '1' || '' }}
+      # One open issue at a time: a second red run is a comment on it.
+      - name: Tell the owner
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          TITLE: The live site fails its check
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          body="A run started by \`$EVENT\` is red: $RUN_URL
+
+          What failed is in its log. The way back from a bad deployment is Instant Rollback in Vercel's dashboard; what else can be behind it is in the README, \"After a production deploy\". Close this issue once the site is well: the next red run opens a new one."
+          number=$(gh issue list --state open --author "app/github-actions" --limit 50 --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$TITLE" --assignee "$OWNER" --body "$body"
+          fi
