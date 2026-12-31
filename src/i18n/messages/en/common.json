@@ -19,7 +19,7 @@
     "previousPage": "Previous page",
     "next": "Next",
     "nextPage": "Next page",
-    "page": "Page {page}"
+    "page": "Page {page, number}"
   },
   "list": {
     "loadMore": "Load more",

@@ -9,13 +9,13 @@
   "import": "Import JSON",
   "importFile": "Import file",
   "reading": "Reading the file…",
-  "importing": "Importing… {done} of {total}",
+  "importing": "Importing… {done, number} of {total, number}",
   "finishing": "Finishing…",
   "stopped": "The import stopped early.",
   "finished": "Import finished.",
-  "counts": "{created} created, {duplicates} already there.",
-  "countsWithFiles": "{created} created, {duplicates} already there, {files, plural, one {# file} other {# files}} not imported.",
+  "counts": "{created, number} created, {duplicates, number} already there.",
+  "countsWithFiles": "{created, number} created, {duplicates, number} already there, {files, plural, one {# file} other {# files}} not imported.",
   "filesNote": "Files and images are not part of an export. Download them from the links in the file and upload them again.",
-  "failed": "{count} could not be imported",
+  "failed": "{count, number} could not be imported",
   "untitled": "Untitled"
 }

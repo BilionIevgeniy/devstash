@@ -40,7 +40,7 @@ export function usePlanText() {
       note:
         yearlyTotal === null
           ? t("plans.billedMonthly")
-          : t("plans.billedYearly", { total: price(yearlyTotal) }),
+          : t("plans.billedYearly", { price: price(yearlyTotal) }),
     };
   }
 

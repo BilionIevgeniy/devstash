@@ -19,12 +19,12 @@
     "previousPage": "Vorherige Seite",
     "next": "Weiter",
     "nextPage": "Nächste Seite",
-    "page": "Seite {page}"
+    "page": "Seite {page, number}"
   },
   "list": {
     "loadMore": "Mehr laden",
     "showMore": "Mehr anzeigen",
-    "loading": "Wird geladen…",
+    "loading": "Wird geladen …",
     "loadFailed": "Weitere Einträge konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
     "loaded": "{count, plural, one {# weiterer Eintrag geladen} other {# weitere Einträge geladen}}",
