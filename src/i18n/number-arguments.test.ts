@@ -15,10 +15,10 @@ function messagesOf(tree: Tree, prefix = ""): [string, string][] {
   );
 }
 
-// next-intl (FormatJS) prints a bare `{max}` as it is ("100000"); `{max, number}`
-// groups it for the locale ("100,000", "100.000"). So a bare argument is a text, and its name
-// is on this list; an unknown one fails and has to be decided. Dates and prices
-// come formatted from the component. `year` and `version` are numbers nobody
+// next-intl (FormatJS) prints a bare `{max}` as it is ("100000");
+// `{max, number}` groups it for the locale ("100,000", "100.000"). So a bare
+// argument is a text, and its name is on this list; an unknown one fails and
+// has to be decided. Dates and prices come formatted from the component. `year` and `version` are numbers nobody
 // groups ("© 2,026").
 const TEXT_ARGUMENTS = new Set([
   "address",
