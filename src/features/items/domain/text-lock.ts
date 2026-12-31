@@ -20,9 +20,11 @@ export interface UpdateText {
   tags: string[];
 }
 
+// In NFC on both sides: a tag stored before the schema normalized may hold an
+// accent as a character of its own, and the update never does.
 function sameTags(a: string[], b: string[]): boolean {
   const lower = (tags: string[]) =>
-    new Set(tags.map((tag) => tag.toLowerCase()));
+    new Set(tags.map((tag) => tag.normalize("NFC").toLowerCase()));
   const left = lower(a);
   const right = lower(b);
   return left.size === right.size && [...left].every((tag) => right.has(tag));

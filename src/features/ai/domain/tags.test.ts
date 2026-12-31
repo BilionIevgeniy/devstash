@@ -8,6 +8,10 @@ import {
 } from "@/features/ai/domain/tags";
 
 describe("normalizeTags", () => {
+  it("gives an accent one form", () => {
+    expect(normalizeTags(["Cafe\u0301"])).toEqual(["caf\u00e9"]);
+  });
+
   it("lowercases and trims", () => {
     expect(normalizeTags(["  React ", "TypeScript"])).toEqual([
       "react",

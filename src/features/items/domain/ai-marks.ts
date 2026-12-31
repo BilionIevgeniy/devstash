@@ -63,7 +63,11 @@ export function nextAiMarks(
   claims: AiGeneratedClaims,
 ): AiMarks {
   const claimedTags = new Set(claims.tags);
-  const markedTags = new Set(previous?.aiTags ?? []);
+  // NFC like the saved ones: a tag from before the schema normalized keeps its
+  // mark.
+  const markedTags = new Set(
+    (previous?.aiTags ?? []).map((tag) => tag.normalize("NFC")),
+  );
   return {
     descriptionAiGenerated: fieldMark(
       previous && {
