@@ -19,6 +19,8 @@ export interface E2eServerEnvInput {
   databaseUrl: string;
 }
 
+export const E2E_COMMIT = "e2e-build-has-no-commit";
+
 const DUMMY = "e2e-dummy-not-a-real-key";
 
 export function buildE2eServerEnv({
@@ -33,6 +35,8 @@ export function buildE2eServerEnv({
     // Not "production", which a pulled .env.production may carry: the legal
     // pages fail the build while they hold placeholders, and only then.
     VERCEL_ENV: "development",
+    // What /api/health names as its version (e2e/health.spec.ts).
+    VERCEL_GIT_COMMIT_SHA: E2E_COMMIT,
     DATABASE_URL: databaseUrl,
     DIRECT_URL: databaseUrl,
     SEED_DEMO_PASSWORD: DUMMY,

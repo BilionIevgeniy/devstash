@@ -14,10 +14,10 @@ const MAX_KEYS = 10_000;
 
 const windows = new Map<string, Window>();
 
-// A fixed-window counter in the memory of this instance. Two callers: the
-// § 312k form while Upstash is down (ADR 0032), still bounded, not unbounded;
-// and the Web Vitals route (api/vitals), whose beacons are not worth an
-// Upstash call each. Weaker than Upstash (one counter per instance, gone on a
+// A fixed-window counter in the memory of this instance. Its callers:
+// the § 312k form while Upstash is down (ADR 0032), still bounded, not
+// unbounded; the Web Vitals route (api/vitals), whose beacons are not worth an
+// Upstash call each; and the health route, which must answer without Upstash. Weaker than Upstash (one counter per instance, gone on a
 // cold start) on purpose. Keys are hashed, so the memory holds no address.
 export function consumeLocalRateLimit(
   policy: RateLimitPolicy,
