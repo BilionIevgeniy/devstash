@@ -37,6 +37,13 @@ export function getInitials(name: string): string {
     .toUpperCase();
 }
 
+// The ways a name can stand in the database: names are stored in NFC
+// (storedName), and rows from before may hold an accent as a character of its
+// own (NFD). For an `in` of a query until those rows are rewritten (spec 52).
+export function storedForms(names: readonly string[]): string[] {
+  return [...new Set(names.flatMap((name) => [name, name.normalize("NFD")]))];
+}
+
 // Postgres text cannot hold U+0000: a query with one throws. Here and not in
 // stored-text.ts, since domain files import only this file of lib.
 export function isStorableText(text: string): boolean {

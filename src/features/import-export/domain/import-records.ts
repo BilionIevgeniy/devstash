@@ -78,12 +78,13 @@ export function toCreateItemCandidate(record: ImportRecord) {
 // match: two snippets with one title but different code are both kept.
 // The type name is compared by its key: a custom type's name is unique per user
 // by it, and a record may write the name in another way than the account stores
-// it (system names are lower case already).
+// it (system names are lower case already). A title stored before titles were
+// normalized is the same title.
 export function itemDuplicateKey(item: ItemIdentity): string {
   const fields = editableFields(item.typeName);
   return JSON.stringify([
     typeNameKey(item.typeName),
-    item.title,
+    item.title.normalize("NFC"),
     fields.content ? item.content : null,
     fields.url ? item.url : null,
   ]);

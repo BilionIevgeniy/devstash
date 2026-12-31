@@ -11,6 +11,12 @@ import {
 } from "@/features/import-export/domain/import-records";
 
 describe("itemDuplicateKey", () => {
+  it("is one key for a title in either Unicode form", () => {
+    expect(itemDuplicateKey({ ...snippet, title: "Cafe\u0301" })).toBe(
+      itemDuplicateKey({ ...snippet, title: "Caf\u00e9" }),
+    );
+  });
+
   const snippet = {
     typeName: "snippet",
     title: "useDebounce",

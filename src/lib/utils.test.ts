@@ -3,6 +3,7 @@ import {
   compareNames,
   firstCharacter,
   getInitials,
+  storedForms,
   truncateText,
 } from "@/lib/utils";
 
@@ -88,5 +89,15 @@ describe("firstCharacter", () => {
     expect(firstCharacter("ada@devstash.io")).toBe("a");
     expect(firstCharacter("😀@devstash.io")).toBe("😀");
     expect(firstCharacter("")).toBe("");
+  });
+});
+
+describe("storedForms", () => {
+  it("adds the form with the accent apart, once", () => {
+    expect(storedForms(["Caf\u00e9", "api"])).toEqual([
+      "Caf\u00e9",
+      "Cafe\u0301",
+      "api",
+    ]);
   });
 });
