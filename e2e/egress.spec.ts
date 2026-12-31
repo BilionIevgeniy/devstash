@@ -30,7 +30,10 @@ function probeSecrets() {
 type Secrets = ReturnType<typeof probeSecrets>;
 
 function probeUrl(path: string, secrets: Secrets): string {
-  return `/e2e-throw/${path}?${new URLSearchParams(secrets).toString()}`;
+  // A code of its own, so the throttle takes no failure for an earlier one.
+  const run = `E2E_${randomUUID().slice(0, 8)}`;
+  const params = new URLSearchParams({ ...secrets, run });
+  return `/e2e-throw/${path}?${params.toString()}`;
 }
 
 async function expectOneEvent(name: string): Promise<void> {
@@ -99,9 +102,7 @@ test("each server error is one event, without its message, and the log keeps it 
   }).toPass();
 
   // A caught error, logged by the app: its fixed message, an id, no text.
-  await request.get(
-    `${probeUrl("logged", secrets)}&run=E2E_${randomUUID().slice(0, 8)}`,
-  );
+  await request.get(probeUrl("logged", secrets));
   await expectOneEvent("The end-to-end probe failed");
 
   await waitForServerLog("E2eServerProbeError");

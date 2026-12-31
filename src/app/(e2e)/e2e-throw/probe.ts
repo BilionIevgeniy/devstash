@@ -14,6 +14,12 @@ export interface ProbeSecrets {
   token: string;
   email: string;
   title: string;
+  /**
+   * No secret: the code of the error, one of its own per test. The same failure
+   * is reported once a minute (report-throttle.ts), so a repeated test would
+   * meet its own earlier report.
+   */
+  run: string;
 }
 
 export function readProbeSecrets(params: URLSearchParams): ProbeSecrets {
@@ -21,6 +27,7 @@ export function readProbeSecrets(params: URLSearchParams): ProbeSecrets {
     token: params.get("token") ?? "",
     email: params.get("email") ?? "",
     title: params.get("title") ?? "",
+    run: params.get("run") ?? "E2E_PROBE",
   };
 }
 
@@ -29,5 +36,5 @@ export function probeError(kind: ProbeKind, secrets: ProbeSecrets): Error {
     `Invalid invocation { data: { email: "${secrets.email}", title: "${secrets.title}" } } token=${secrets.token}`,
   );
   error.name = `E2e${kind}ProbeError`;
-  return error;
+  return Object.assign(error, { code: secrets.run });
 }

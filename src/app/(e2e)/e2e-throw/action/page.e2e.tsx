@@ -9,6 +9,7 @@ async function failAction(formData: FormData): Promise<void> {
     token: String(formData.get("token") ?? ""),
     email: String(formData.get("email") ?? ""),
     title: String(formData.get("title") ?? ""),
+    run: String(formData.get("run") ?? ""),
   });
 }
 
@@ -23,6 +24,7 @@ async function ActionForm({
       <input type="hidden" name="token" value={secrets.token} />
       <input type="hidden" name="email" value={secrets.email} />
       <input type="hidden" name="title" value={secrets.title} />
+      <input type="hidden" name="run" value={secrets.run} />
       <button type="submit">Run the action</button>
     </form>
   );
