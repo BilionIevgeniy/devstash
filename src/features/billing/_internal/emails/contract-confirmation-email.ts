@@ -10,7 +10,7 @@ import { escapeHtml, type BuiltEmail } from "@/lib/html";
 import { legalTextHtml, legalTextPlain } from "@/lib/legal/email-text";
 import { fillLegalText } from "@/lib/legal/fill";
 import { OPERATOR } from "@/lib/legal/operator";
-import { contractTextsFor } from "@/lib/legal/terms";
+import { contractTextsFor, waivesWithdrawal } from "@/lib/legal/terms";
 
 export interface ContractConfirmation {
   locale: Locale;
@@ -19,9 +19,25 @@ export interface ContractConfirmation {
   consent: SubscriptionConsent;
 }
 
+// The request to begin at once with its time, or the waiver of an older order,
+// as it was given (ADR 0042).
+function consentLine(
+  { withdrawalWaiverAt, termsVersion }: SubscriptionConsent,
+  locale: Locale,
+): string {
+  const date = emailFormatter(locale).dateTime(withdrawalWaiverAt, {
+    dateStyle: "long",
+    timeStyle: "short",
+  });
+  return emailTranslator(locale)(
+    waivesWithdrawal(termsVersion) ? "contract.waiver" : "contract.request",
+    { date, version: termsVersion },
+  );
+}
+
 // The contract confirmation on a durable medium (§ 312f BGB, ADR 0032): the
-// provider, what was ordered at what price, the stored § 356 (5) consent with
-// its time, and the terms and withdrawal information in full, never a link.
+// provider, what was ordered at what price, the request to begin at once with
+// its time (or the waiver of an older order, as it was given), and the terms and withdrawal information in full, never a link.
 // The texts are those of the version the customer accepted.
 export function buildContractConfirmationEmail({
   locale,
@@ -45,13 +61,7 @@ export function buildContractConfirmationEmail({
     }),
     t("contract.start", { date: format.dateTime(startedAt, "long") }),
     t("contract.renewal", { period }),
-    t("contract.consent", {
-      date: format.dateTime(consent.withdrawalWaiverAt, {
-        dateStyle: "long",
-        timeStyle: "short",
-      }),
-      version: consent.termsVersion,
-    }),
+    consentLine(consent, locale),
   ];
   const texts = contractTextsFor(consent.termsVersion, locale).map((text) =>
     fillLegalText(text, locale, termsValues(price)),

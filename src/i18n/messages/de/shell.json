@@ -28,5 +28,6 @@
     "pro": "Pro",
     "free": "Free"
   },
-  "cancelContracts": "Verträge hier kündigen"
+  "cancelContracts": "Verträge hier kündigen",
+  "withdrawContract": "Vertrag widerrufen"
 }

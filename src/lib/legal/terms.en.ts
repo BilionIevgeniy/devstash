@@ -30,7 +30,7 @@ export const TERMS_EN: PlainLegalDocument = {
       id: "contract",
       heading: "3. How the contract is made",
       blocks: [
-        "You choose the monthly or yearly Pro plan on the upgrade page or in the settings. Before you order, you see the plan, the total price, the term and the renewal, accept these terms and, if you wish, the immediate start (section 8).",
+        "You choose the monthly or yearly Pro plan on the upgrade page or in the settings. Before you order, you see the plan, the total price, the term and the renewal, accept these terms and ask for the immediate start (section 8).",
         "Clicking “Order and pay” takes you to the payment page of our payment provider Stripe. There you enter your payment details; submitting the payment is your binding offer. The contract is made once the payment is confirmed. You receive the contract confirmation with these terms and the withdrawal information by email.",
         "The contract language is German or English. We do not keep the contract text for you to retrieve; the confirmation email contains it in full.",
       ],
@@ -77,8 +77,8 @@ export const TERMS_EN: PlainLegalDocument = {
       id: "withdrawal",
       heading: "8. Right of withdrawal",
       blocks: [
-        "As a consumer you have a right of withdrawal as set out in the withdrawal information below.",
-        "Pro starts right after the payment if, before ordering, you expressly agree that we begin the service before the withdrawal period ends and confirm that you know your right of withdrawal ends with that (§ 356 (5) BGB). An order is not possible without this consent.",
+        "As a consumer you can withdraw from the contract within fourteen days, as the withdrawal information below describes: most easily through “Vertrag widerrufen” (withdraw from the contract), linked at the bottom of every page.",
+        "Pro starts right after the payment. That is why, before ordering, you expressly ask us to begin the service before the withdrawal period ends; an order is not possible without this request. Your right of withdrawal stays. If you withdraw, you pay only the share for the time until then (§ 357a (2) BGB), and we refund the rest.",
       ],
     },
     {

@@ -22,7 +22,7 @@
     "ignore": "Wenn du das nicht angefordert hast, ignoriere diese E-Mail: Ohne Bestätigung wird nichts gelöscht."
   },
   "checkout": {
-    "submitNote": "Mit Klick auf „Kostenpflichtig abonnieren“ bestellst du zahlungspflichtig. Pro beginnt sofort; du hast zugestimmt, dass dein Widerrufsrecht damit erlischt."
+    "submitNote": "Mit Klick auf „Kostenpflichtig abonnieren“ bestellst du zahlungspflichtig. Pro beginnt sofort, wie du es verlangt hast. Du kannst den Vertrag binnen 14 Tagen widerrufen."
   },
   "contract": {
     "subject": "Dein Vertrag über DevStash Pro",
@@ -33,7 +33,8 @@
     "price": "Preis: {price} {period, select, yearly {pro Jahr} other {pro Monat}}, inklusive Umsatzsteuer",
     "start": "Beginn: {date}",
     "renewal": "Der Vertrag verlängert sich {period, select, yearly {jedes Jahr} other {jeden Monat}}, bis du kündigst. Du kannst jederzeit zum Ende der laufenden Laufzeit kündigen: über „Verträge hier kündigen“ unten auf jeder Seite von DevStash oder über „Abrechnung verwalten“ in den Einstellungen.",
-    "consent": "Am {date} hast du ausdrücklich zugestimmt, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen, und bestätigt, dass du weißt, dass dein Widerrufsrecht damit erlischt (§ 356 Abs. 5 BGB). Version der AGB: {version}.",
+    "request": "Am {date} hast du ausdrücklich verlangt, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen. Du kannst den Vertrag trotzdem binnen vierzehn Tagen widerrufen: über „Vertrag widerrufen“ unten auf jeder Seite von DevStash. Dann zahlst du nur den Anteil für die Zeit bis dahin. Version der AGB: {version}.",
+    "waiver": "Am {date} hast du ausdrücklich zugestimmt, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen, und bestätigt, dass du weißt, dass dein Widerrufsrecht damit erlischt (§ 356 Abs. 5 BGB). Version der AGB: {version}.",
     "texts": "Die AGB und die Widerrufsbelehrung, die du akzeptiert hast:"
   },
   "cancellation": {
@@ -47,5 +48,16 @@
     "endsOn": "Dein Abonnement endet am {date}. Bis dahin behältst du Pro, danach wird nichts mehr abgerechnet.",
     "endsAtTerm": "Dein Abonnement endet zum Ende der laufenden Laufzeit, danach wird nichts mehr abgerechnet.",
     "resume": "Wenn du das nicht warst, öffne „Abrechnung verwalten“ in den Einstellungen von DevStash und setze dein Abonnement fort, bevor es endet."
+  },
+  "withdrawal": {
+    "subject": "Dein Widerruf des Vertrags über DevStash Pro",
+    "heading": "Wir haben deinen Widerruf erhalten",
+    "received": "Deine Widerrufserklärung ist am {date} bei uns eingegangen.",
+    "contract": "Vertrag: DevStash Pro",
+    "name": "Name: {name}",
+    "nameOnRecord": "Den angegebenen Namen haben wir gespeichert. Er stimmt nicht mit dem Namen des Kontos überein und steht deshalb nicht in dieser E-Mail.",
+    "noRenewal": "Dein Abonnement verlängert sich nicht mehr.",
+    "next": "Ist der Widerruf rechtzeitig, beenden wir den Vertrag und erstatten deine Zahlung spätestens vierzehn Tage nach diesem Eingang, abzüglich des Anteils für die Zeit, in der du Pro genutzt hast. Ist er es nicht, melden wir uns.",
+    "notYou": "Wenn du das nicht warst, schreib an {email}, bevor wir den Vertrag beenden, und setze dein Abonnement unter „Abrechnung verwalten“ in den Einstellungen fort."
   }
 }

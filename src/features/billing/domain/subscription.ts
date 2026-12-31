@@ -2,7 +2,11 @@ import { isProStatus } from "@/features/billing/domain/limits";
 
 const ENDED_STATUSES = ["canceled", "incomplete_expired"];
 
-/** The § 356 (5) BGB consent the order step stored on the Stripe subscription. */
+/**
+ * The request to begin at once that the order step stored on the Stripe
+ * subscription. `withdrawalWaiverAt` is its time: the name is older than
+ * ADR 0042 and stays, since the metadata in Stripe carries it.
+ */
 export interface SubscriptionConsent {
   withdrawalWaiverAt: Date;
   termsVersion: string;

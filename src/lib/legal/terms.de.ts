@@ -1,6 +1,6 @@
 import type { PlainLegalDocument } from "@/lib/legal/types";
 
-// Version 2026-11-18 (TERMS_VERSION in terms.ts). A change of meaning is a new
+// Version 2026-12-31 (TERMS_VERSION in terms.ts). A change of meaning is a new
 // version: the old text moves to terms-archive/ with its values written out.
 export const TERMS_DE: PlainLegalDocument = {
   title: "Allgemeine Geschäftsbedingungen",
@@ -30,7 +30,7 @@ export const TERMS_DE: PlainLegalDocument = {
       id: "contract",
       heading: "3. Vertragsschluss",
       blocks: [
-        "Du wählst auf der Upgrade-Seite oder in den Einstellungen den monatlichen oder jährlichen Pro-Plan. Vor der Bestellung siehst du Plan, Gesamtpreis, Laufzeit und Verlängerung, bestätigst diese Bedingungen und, falls gewünscht, den sofortigen Beginn (Ziffer 8).",
+        "Du wählst auf der Upgrade-Seite oder in den Einstellungen den monatlichen oder jährlichen Pro-Plan. Vor der Bestellung siehst du Plan, Gesamtpreis, Laufzeit und Verlängerung, bestätigst diese Bedingungen und verlangst den sofortigen Beginn (Ziffer 8).",
         "Mit dem Klick auf „Zahlungspflichtig bestellen“ gelangst du zur Bezahlseite unseres Zahlungsdienstleisters Stripe. Dort gibst du deine Zahlungsdaten ein; mit dem Absenden der Zahlung gibst du ein verbindliches Angebot ab. Der Vertrag kommt zustande, sobald die Zahlung bestätigt ist. Die Vertragsbestätigung mit diesen Bedingungen und der Widerrufsbelehrung erhältst du per E-Mail.",
         "Die Vertragssprache ist Deutsch oder Englisch. Wir speichern den Vertragstext nicht für dich zum Abruf; er ist in der Bestätigungs-E-Mail vollständig enthalten.",
       ],
@@ -77,8 +77,8 @@ export const TERMS_DE: PlainLegalDocument = {
       id: "withdrawal",
       heading: "8. Widerrufsrecht",
       blocks: [
-        "Als Verbraucher hast du ein Widerrufsrecht nach der unten stehenden Widerrufsbelehrung.",
-        "Pro beginnt sofort nach der Zahlung, wenn du vor der Bestellung ausdrücklich zustimmst, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen, und bestätigst, dass du weißt, dass dein Widerrufsrecht damit erlischt (§ 356 Abs. 5 BGB). Ohne diese Zustimmung ist eine Bestellung nicht möglich.",
+        "Als Verbraucher kannst du den Vertrag binnen vierzehn Tagen widerrufen, wie es die unten stehende Widerrufsbelehrung beschreibt: am einfachsten über „Vertrag widerrufen“, unten auf jeder Seite verlinkt.",
+        "Pro beginnt sofort nach der Zahlung. Deshalb verlangst du vor der Bestellung ausdrücklich, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen; ohne dieses Verlangen ist eine Bestellung nicht möglich. Dein Widerrufsrecht bleibt bestehen. Widerrufst du, zahlst du nur den Anteil für die Zeit bis zum Widerruf (§ 357a Abs. 2 BGB), den Rest erstatten wir.",
       ],
     },
     {

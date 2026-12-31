@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildContractConfirmationEmail } from "@/features/billing/_internal/emails/contract-confirmation-email";
 import { OPERATOR } from "@/lib/legal/operator";
+import { TERMS_VERSION } from "@/lib/legal/terms";
 
 const CONFIRMATION = {
   locale: "en" as const,
@@ -9,7 +10,7 @@ const CONFIRMATION = {
   startedAt: new Date("2026-11-18T09:01:00Z"),
   consent: {
     withdrawalWaiverAt: new Date("2026-11-18T09:00:00Z"),
-    termsVersion: "2026-11-18",
+    termsVersion: TERMS_VERSION,
   },
 };
 
@@ -29,7 +30,7 @@ describe("buildContractConfirmationEmail", () => {
     expect(email.text).toContain(OPERATOR.name);
     expect(email.text).toContain("€8 per month, including VAT");
     expect(email.text).toContain("November 18, 2026 at 10:00 AM");
-    expect(email.text).toContain("Terms version: 2026-11-18");
+    expect(email.text).toContain(`Terms version: ${TERMS_VERSION}`);
   });
 
   it("is written in German for a German order", () => {
@@ -41,5 +42,23 @@ describe("buildContractConfirmationEmail", () => {
     expect(german.subject).toBe("Dein Vertrag über DevStash Pro");
     expect(german.text).toMatch(/72\s€ pro Jahr/u);
     expect(german.text).toContain("Widerrufsbelehrung");
+  });
+
+  it("says that the right of withdrawal stays", () => {
+    expect(email.text).toContain("You can still withdraw");
+    expect(email.text).not.toMatch(/right of withdrawal ends/);
+  });
+
+  it("confirms an older order with the words and terms of its version", () => {
+    const old = buildContractConfirmationEmail({
+      ...CONFIRMATION,
+      locale: "de",
+      consent: { ...CONFIRMATION.consent, termsVersion: "2026-11-18" },
+    });
+    expect(old.text).toContain("dass dein Widerrufsrecht damit erlischt");
+    expect(old.text).toContain("Erlöschen des Widerrufsrechts");
+    expect(old.text).toContain(
+      "für 8\u00a0€ pro Monat oder 72\u00a0€ pro Jahr",
+    );
   });
 });

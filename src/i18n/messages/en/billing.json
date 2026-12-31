@@ -60,7 +60,7 @@
     "vat": "Total including VAT. The tax for your country is shown on the payment page.",
     "renewal": "Renews every {period, select, yearly {year} other {month}} until you cancel. You can cancel at any time, with effect at the end of the current term.",
     "acceptTerms": "I accept the <terms>terms and conditions</terms> and have read the <withdrawal>withdrawal information</withdrawal>.",
-    "waiveWithdrawal": "I want Pro to start right away. I agree that the service begins before the withdrawal period ends, and I know that my right of withdrawal ends with that.",
+    "startNow": "I ask for Pro to start right away, before the withdrawal period ends. I can still withdraw within 14 days, and then pay only the share for the time until then.",
     "submit": "Order and pay",
     "pending": "Opening payment…",
     "next": "Next, you enter your card on Stripe's payment page; the order is placed when you click “Subscribe with obligation to pay” there."
@@ -90,5 +90,17 @@
     "doneReason": "Grund / Reason: {reason}",
     "doneNote": "Eine Bestätigung geht an die E-Mail-Adresse des Kontos. Bewahre diese Seite auf. / A confirmation goes to the account's email address. Keep this page.",
     "print": "Drucken oder speichern / Print or save"
+  },
+  "withdraw": {
+    "title": "Vertrag widerrufen / Withdraw from the contract",
+    "lead": "Hier widerrufst du deinen Vertrag über DevStash Pro, binnen vierzehn Tagen und ohne Angabe von Gründen. / Withdraw from your DevStash Pro contract here, within fourteen days and without giving a reason.",
+    "contract": "Vertrag / Contract: DevStash Pro",
+    "name": "Dein Name / Your name",
+    "email": "E-Mail-Adresse deines Kontos / Email address of your account",
+    "receipt": "Die Eingangsbestätigung geht an {email}. / The acknowledgement goes to {email}.",
+    "submit": "Widerruf bestätigen / Confirm withdrawal",
+    "pending": "Wird gesendet… / Sending…",
+    "doneTitle": "Widerruf eingegangen / Withdrawal received",
+    "doneNote": "Eine Eingangsbestätigung geht an die E-Mail-Adresse des Kontos. Bewahre diese Seite auf. Ist der Widerruf rechtzeitig, erstatten wir deine Zahlung binnen vierzehn Tagen, abzüglich des Anteils für die genutzte Zeit. / An acknowledgement goes to the account's email address. Keep this page. If the withdrawal is in time, we refund your payment within fourteen days, less the share for the time used."
   }
 }

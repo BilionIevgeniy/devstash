@@ -5,16 +5,18 @@ import {
   checkoutOrderSchema,
   ownCancellationSchema,
   checkoutSessionIdSchema,
+  ownWithdrawalSchema,
+  withdrawalDeclarationSchema,
 } from "@/features/billing/schemas";
 
-const ORDER = { plan: "monthly", acceptTerms: true, waiveWithdrawal: true };
+const ORDER = { plan: "monthly", acceptTerms: true, startNow: true };
 
 describe("checkoutOrderSchema", () => {
   it("takes an order with both consents", () => {
     expect(checkoutOrderSchema.parse(ORDER)).toEqual(ORDER);
   });
 
-  it.each(["acceptTerms", "waiveWithdrawal"])(
+  it.each(["acceptTerms", "startNow"])(
     "refuses an order without %s",
     (field) => {
       const result = checkoutOrderSchema.safeParse({
@@ -106,5 +108,24 @@ describe("the limits of the cancellation forms", () => {
     const id = (length: number) => "cs_".padEnd(length, "x");
     expect(checkoutSessionIdSchema.safeParse(id(255)).success).toBe(true);
     expect(checkoutSessionIdSchema.safeParse(id(256)).success).toBe(false);
+  });
+});
+
+describe("the withdrawal forms", () => {
+  it("take the name, and signed out the email, and nothing else", () => {
+    expect(ownWithdrawalSchema.parse({ name: " Ada ", kind: "x" })).toEqual({
+      name: "Ada",
+    });
+    expect(
+      withdrawalDeclarationSchema.parse({
+        name: "Ada",
+        email: " Ada@Example.com ",
+      }),
+    ).toEqual({ name: "Ada", email: "ada@example.com" });
+  });
+
+  it("ask for the name", () => {
+    const result = ownWithdrawalSchema.safeParse({ name: " " });
+    expect(result.error?.issues[0].message).toBe("cancellationNameRequired");
   });
 });
