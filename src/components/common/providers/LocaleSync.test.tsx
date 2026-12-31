@@ -75,11 +75,29 @@ describe("LocaleSync", () => {
   it("follows a choice made while it was away", async () => {
     const { LocaleSync, announceLocale } = await load();
     announceLocale("de");
-    expect(FakeChannel.sent).toEqual(["de"]);
+    expect(FakeChannel.sent).toEqual(["which", "de"]);
     expect(refresh).not.toHaveBeenCalled();
 
     render(<LocaleSync />);
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  // Its HTML has the old language, and the message came before its scripts.
+  it("asks the other tabs what was chosen while it loaded", async () => {
+    const { LocaleSync } = await load();
+    render(<LocaleSync />);
+    expect(FakeChannel.sent).toEqual(["which"]);
+  });
+
+  it("answers a tab that asks, once there was a choice", async () => {
+    const { LocaleSync, announceLocale } = await load();
+    render(<LocaleSync />, { locale: "de" });
+    hear("which");
+    expect(FakeChannel.sent).toEqual(["which"]);
+
+    act(() => announceLocale("de"));
+    hear("which");
+    expect(FakeChannel.sent).toEqual(["which", "de", "de"]);
   });
 
   it("does not refresh the tab that chose", async () => {

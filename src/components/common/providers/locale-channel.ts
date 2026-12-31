@@ -9,6 +9,8 @@ import { isLocale, type Locale } from "@/i18n/config";
 // disagree with it, and would be one more stored value to declare.
 
 const CHANNEL_NAME = "devstash-locale";
+/** A new document asks, since a choice made while it loaded was not heard. */
+const ASK = "which";
 
 let channel: BroadcastChannel | undefined;
 let chosen: Locale | undefined;
@@ -21,10 +23,12 @@ function open(): BroadcastChannel | undefined {
   if (channel || typeof BroadcastChannel === "undefined") return channel;
   channel = new BroadcastChannel(CHANNEL_NAME);
   channel.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
+    if (data === ASK && chosen !== undefined) channel?.postMessage(chosen);
     if (!isLocale(data)) return;
     chosen = data;
     tellThisDocument();
   });
+  channel.postMessage(ASK);
   return channel;
 }
 

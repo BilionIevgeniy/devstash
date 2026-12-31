@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./support/test";
 import { E2E_USER_PASSWORD, requireE2eUserEmail } from "../scripts/e2e-user";
 import { signInFreshUser } from "./support/fresh-user";
@@ -259,6 +260,14 @@ test.describe("the language switch", () => {
   });
 });
 
+async function openUserMenu(page: Page): Promise<void> {
+  // The first click can land before React has hydrated the menu.
+  await expect(async () => {
+    await page.getByRole("button", { name: /@/ }).click();
+    await expect(page.getByRole("menu")).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+}
+
 // A layout stays mounted and keeps its messages, so a choice made anywhere else
 // has to reach it, or the next page is German inside an English frame.
 test.describe("a language chosen elsewhere", () => {
@@ -278,16 +287,34 @@ test.describe("a language chosen elsewhere", () => {
     }).toPass();
     await dialog.getByLabel("Title", { exact: true }).fill("Halb getippt");
 
-    await expect(async () => {
-      await page.getByRole("button", { name: /@/ }).click();
-      await expect(page.getByRole("menu")).toBeVisible({ timeout: 1_000 });
-    }).toPass();
+    await openUserMenu(page);
     await page.getByRole("menuitemradio", { name: "Deutsch" }).click();
 
     await expect(other.locator("html")).toHaveAttribute("lang", "de");
     await expect(dialog.getByLabel("Titel", { exact: true })).toHaveValue(
       "Halb getippt",
     );
+  });
+
+  // Its HTML has the old language already, and no script hears the message.
+  test("reaches a tab that was still loading", async ({ page, context }) => {
+    await signInFreshUser(page, "free");
+    const other = await context.newPage();
+    const scripts = Promise.withResolvers<void>();
+    await other.route("**/_next/static/**/*.js*", async (route) => {
+      await scripts.promise;
+      await route.continue();
+    });
+    await other.goto("/items/notes", { waitUntil: "commit" });
+    await expect(other.getByText("New Note").first()).toBeVisible();
+
+    await openUserMenu(page);
+    await page.getByRole("menuitemradio", { name: "Deutsch" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "de");
+
+    scripts.resolve();
+    await expect(other.locator("html")).toHaveAttribute("lang", "de");
+    await expect(other.getByText("Neu: Notiz").first()).toBeVisible();
   });
 
   test.describe("in the same tab", () => {
