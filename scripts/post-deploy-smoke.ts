@@ -80,10 +80,18 @@ export interface HealthDemands {
   dailyRunBefore?: Date;
 }
 
-// The cron starts between 03:00 and 03:59 UTC (Hobby) and the daily check comes
-// at 05:17 or later: a run that came is some hours old, the one of the day
-// before is at least 25 hours old. 26 would let most missed runs pass.
-const DAILY_RUN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// The hour (UTC) of the cron in vercel.json, which Hobby starts within it. The
+// run must be of this day and not younger than so many hours: one by hand the
+// morning before would vouch for a night that never came.
+const CRON_HOUR = 3;
+
+function lastCronStart(now: Date): number {
+  const start = new Date(now);
+  start.setUTCHours(CRON_HOUR, 0, 0, 0);
+  // Asked before the hour of the cron: the night before is the last one due.
+  if (start > now) start.setUTCDate(start.getUTCDate() - 1);
+  return start.getTime();
+}
 
 export function healthProblems(
   health: Health,
@@ -97,12 +105,12 @@ export function healthProblems(
     );
   }
   if (dailyRunBefore) {
-    const age = dailyRunBefore.getTime() - Date.parse(health.dailyRunAt ?? "");
-    if (Number.isNaN(age)) {
+    const ranAt = Date.parse(health.dailyRunAt ?? "");
+    if (Number.isNaN(ranAt)) {
       problems.push(
         "no time of a daily run: it never ended, or Upstash does not answer",
       );
-    } else if (age > DAILY_RUN_MAX_AGE_MS) {
+    } else if (ranAt < lastCronStart(dailyRunBefore)) {
       problems.push(`the last daily run ended at ${health.dailyRunAt}`);
     }
   }

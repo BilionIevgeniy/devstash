@@ -88,6 +88,15 @@ describe("healthProblems", () => {
     ]);
   });
 
+  it("does not let a run by hand vouch for the next night", () => {
+    const byHand = { ...healthy, dailyRunAt: "2026-12-30T08:00:00.000Z" };
+    expect(
+      healthProblems(byHand, {
+        dailyRunBefore: new Date("2026-12-31T05:17:00Z"),
+      }),
+    ).toHaveLength(1);
+  });
+
   it("does not take a missing time for a good one", () => {
     expect(
       healthProblems(
