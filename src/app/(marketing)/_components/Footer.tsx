@@ -8,7 +8,9 @@ import {
   CANCEL_CONTRACTS_PATH,
   IMPRINT_PATH,
   PRIVACY_PATH,
+  readsSession,
   TERMS_PATH,
+  WITHDRAW_CONTRACT_PATH,
 } from "@/lib/http/legal-paths";
 
 import { PrivacySettingsButton } from "@/components/common/consent/PrivacySettingsButton";
@@ -57,7 +59,7 @@ function FooterColumn({
               href={href}
               lang={lang}
               className={FOOTER_LINK}
-              prefetch={href === CANCEL_CONTRACTS_PATH ? false : null}
+              prefetch={readsSession(href) ? false : null}
             >
               {label}
             </Link>
@@ -99,6 +101,12 @@ export async function Footer({ locale }: { locale: Locale }) {
         {
           label: t("footer.cancelContracts"),
           href: CANCEL_CONTRACTS_PATH,
+          lang: "de",
+        },
+        // § 356a BGB, the same way.
+        {
+          label: t("footer.withdrawContract"),
+          href: WITHDRAW_CONTRACT_PATH,
           lang: "de",
         },
       ],

@@ -54,16 +54,16 @@ export const GENERAL_DE: LegalSection[] = [
           <strong>E-Mails:</strong> Wir senden Ihnen eine E-Mail, um Ihre
           Adresse zu bestätigen oder Ihr Passwort zurückzusetzen
           (Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO), und nach einer
-          Bestellung oder Kündigung die gesetzlich vorgeschriebene Bestätigung
-          mit ihrem Inhalt (§§ 312f, 312k BGB; Rechtsgrundlage: Art. 6 Abs. 1
-          lit. c DSGVO).
+          Bestellung, einer Kündigung oder einem Widerruf die gesetzlich
+          vorgeschriebene Bestätigung mit ihrem Inhalt (§§ 312f, 312k, 356a BGB;
+          Rechtsgrundlage: Art. 6 Abs. 1 lit. c DSGVO).
         </li>
         <li>
           <strong>Abrechnung:</strong> Stripe-Kundendaten (E-Mail-Adresse,
-          Nutzer-ID) und der Status Ihres Abonnements, dazu Ihre Zustimmung zum
-          sofortigen Beginn (§ 356 Abs. 5 BGB) mit Zeitpunkt und der Version der
-          AGB. Zahlungsdaten geben Sie direkt bei Stripe ein. Derzeit Testmodus.
-          Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
+          Nutzer-ID) und der Status Ihres Abonnements, dazu Ihr Verlangen nach
+          dem sofortigen Beginn (§ 357a Abs. 2 BGB) mit Zeitpunkt und der
+          Version der AGB. Zahlungsdaten geben Sie direkt bei Stripe ein.
+          Derzeit Testmodus. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.
         </li>
         <li>
           <strong>Kündigung:</strong> Wenn Sie über „Verträge hier kündigen“
@@ -75,8 +75,18 @@ export const GENERAL_DE: LegalSection[] = [
           von Hand und löschen sie 30 Tage nach der Übergabe, auch wenn das
           Konto inzwischen gelöscht wurde. Danach steht sie nur in den E-Mails
           dazu und bei Stripe. Eine außerordentliche Kündigung geht mit ihrem
-          Grund an unsere E-Mail-Adresse. Rechtsgrundlage: Art. 6 Abs. 1 lit. c
-          DSGVO (§ 312k BGB).
+          Grund an unsere E-Mail-Adresse; wir speichern sie ebenso, auch wenn
+          Sie angemeldet sind. Rechtsgrundlage: Art. 6 Abs. 1 lit. c DSGVO (§
+          312k BGB).
+        </li>
+        <li>
+          <strong>Widerruf:</strong> Wenn Sie über „Vertrag widerrufen“ Ihren
+          Vertrag widerrufen, verarbeiten wir Name, E-Mail-Adresse und
+          Zeitpunkt, um den Eingang zu bestätigen, den Vertrag zu beenden und
+          Ihre Zahlung zu erstatten. Der Widerruf geht mit den Kennungen des
+          Vertrags an unsere E-Mail-Adresse; gespeichert wird er wie eine
+          Kündigung. Rechtsgrundlage: Art. 6 Abs. 1 lit. c DSGVO (§§ 355, 356a
+          BGB).
         </li>
         <li>
           <strong>Sicherheit und Missbrauchsschutz:</strong> Wir begrenzen

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 // than the lease of a declaration (DECLARATION_LEASE_MS, ADR 0040).
 export const maxDuration = 60;
 
-// The one page of the legal group that reads the request (ADR 0032): the
+// One of the two pages of the legal group that read the request (ADR 0032): the
 // session, so a signed-in user cancels their own contract without typing it.
 // The read sits under Suspense, so the title and the lead are the static
 // shell and the form streams in (ADR 0037); a read at the top left the

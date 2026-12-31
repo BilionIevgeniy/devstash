@@ -7,15 +7,17 @@ import {
   IMPRINT_PATH,
   PRIVACY_PATH,
   TERMS_PATH,
+  WITHDRAW_CONTRACT_PATH,
 } from "@/lib/http/legal-paths";
 
-// The legal pages, German and English on one URL each, and the § 312k
-// cancellation page (ADR 0032), which is public and indexed like them.
+// The legal pages, German and English on one URL each, and the pages to
+// cancel (ADR 0032) and to withdraw (ADR 0042), public and indexed like them.
 const LEGAL_PATHS = [
   IMPRINT_PATH,
   PRIVACY_PATH,
   TERMS_PATH,
   CANCEL_CONTRACTS_PATH,
+  WITHDRAW_CONTRACT_PATH,
 ];
 
 // The public pages only; everything behind sign-in is noindex. Built once at

@@ -2,9 +2,16 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { PrivacySettingsButton } from "@/components/common/consent/PrivacySettingsButton";
-import { CANCEL_CONTRACTS_PATH } from "@/lib/http/legal-paths";
+import {
+  CANCEL_CONTRACTS_PATH,
+  WITHDRAW_CONTRACT_PATH,
+} from "@/lib/http/legal-paths";
 
-// Below every page of the app, so the § 312k BGB link and the privacy settings
+const FOOTER_LINK =
+  "inline-flex items-center underline-offset-4 hover:text-foreground hover:underline max-md:min-h-11";
+
+// Below every page of the app, so the links to cancel (§ 312k BGB) and to
+// withdraw (§ 356a BGB) and the privacy settings
 // (the consent banner again, ADR 0034) are always in reach, also on a phone,
 // where the sidebar and its user menu stay closed.
 export function AppFooter() {
@@ -15,11 +22,19 @@ export function AppFooter() {
         href={CANCEL_CONTRACTS_PATH}
         prefetch={false}
         lang="de"
-        className="inline-flex items-center underline-offset-4 hover:text-foreground hover:underline max-md:min-h-11"
+        className={FOOTER_LINK}
       >
         {t("cancelContracts")}
       </Link>
-      <PrivacySettingsButton className="inline-flex items-center underline-offset-4 hover:text-foreground hover:underline max-md:min-h-11" />
+      <Link
+        href={WITHDRAW_CONTRACT_PATH}
+        prefetch={false}
+        lang="de"
+        className={FOOTER_LINK}
+      >
+        {t("withdrawContract")}
+      </Link>
+      <PrivacySettingsButton className={FOOTER_LINK} />
     </footer>
   );
 }
