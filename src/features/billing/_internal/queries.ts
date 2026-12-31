@@ -27,11 +27,12 @@ export async function getContractSnapshot(
       stripeCustomerId: true,
       stripeSubscriptionId: true,
       withdrawalWaiverAt: true,
+      termsVersion: true,
     },
   });
 }
 
-/** A stored § 312k declaration (ADR 0040). */
+/** A stored cancellation or withdrawal (ADR 0040, ADR 0042). */
 export type DeclarationRow = CancellationDeclaration;
 
 // By id, not by user: the address of a declaration may have no account. Called
@@ -49,12 +50,30 @@ export async function getDueDeclarationIds(now: Date): Promise<string[]> {
   const rows = await prisma.cancellationDeclaration.findMany({
     where: {
       handedOverAt: null,
+      forDigest: false,
       OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }],
     },
     orderBy: { declaredAt: "asc" },
     select: { id: true },
   });
   return rows.map(({ id }) => id);
+}
+
+// Far more than a few IP addresses can send in a day (CANCEL_BY_IP), so made-up
+// withdrawals cannot keep a real one waiting; still a small email.
+const DIGEST_SIZE = 1_000;
+
+/** The withdrawals that wait for the daily digest, the oldest first. */
+export async function getDigestDeclarations(): Promise<DeclarationRow[]> {
+  return prisma.cancellationDeclaration.findMany({
+    where: { forDigest: true },
+    orderBy: [{ declaredAt: "asc" }, { id: "asc" }],
+    take: DIGEST_SIZE,
+  });
+}
+
+export async function countDigestDeclarations(): Promise<number> {
+  return prisma.cancellationDeclaration.count({ where: { forDigest: true } });
 }
 
 /** A row the daily reconciliation compares with Stripe. */

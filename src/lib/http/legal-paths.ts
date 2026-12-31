@@ -10,6 +10,16 @@ export const TERMS_PATH = "/agb";
  * (ADR 0037), and a page few visit gains nothing from it.
  */
 export const CANCEL_CONTRACTS_PATH = "/vertraege-kuendigen";
+/**
+ * § 356a BGB (ADR 0042): linked beside the cancellation, labelled "Vertrag
+ * widerrufen", and never prefetched either.
+ */
+export const WITHDRAW_CONTRACT_PATH = "/vertrag-widerrufen";
+
+/** The pages of the legal group that read the session: their links wait. */
+export function readsSession(path: string): boolean {
+  return path === CANCEL_CONTRACTS_PATH || path === WITHDRAW_CONTRACT_PATH;
+}
 
 // The withdrawal information on /agb, in the document of one language
 // (LegalDocument gives each section the id <page>-<lang>-<section>).

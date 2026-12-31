@@ -273,30 +273,32 @@ for (const viewport of VIEWPORTS) {
       // skeleton is measured as a signed-in visitor sees it, the form as a
       // guest. A signed-in visitor gets their contract instead of it, which
       // is shorter: two documents, so no shift is measured.
-      test("the skeleton has the boxes of a guest's form", async ({
-        page,
-        browser,
-        holdReads,
-      }) => {
-        const signedIn = await browser.newContext({
-          storageState: VISUAL_AUTH_FILE,
-          viewport: viewport.size,
-          baseURL: E2E_ORIGIN,
-        });
-        const held = await signedIn.newPage();
-        const release = await holdReads("User");
-        const root: Target = (target) =>
-          target.getByRole("main").locator(":scope > div");
-        await held.goto("/vertraege-kuendigen", { waitUntil: "commit" });
-        const before = await measureHeld(held, root(held));
-        await release();
-        await signedIn.close();
+      for (const path of ["/vertraege-kuendigen", "/vertrag-widerrufen"]) {
+        test(`the skeleton of ${path} has the boxes of a guest's form`, async ({
+          page,
+          browser,
+          holdReads,
+        }) => {
+          const signedIn = await browser.newContext({
+            storageState: VISUAL_AUTH_FILE,
+            viewport: viewport.size,
+            baseURL: E2E_ORIGIN,
+          });
+          const held = await signedIn.newPage();
+          const release = await holdReads("User");
+          const root: Target = (target) =>
+            target.getByRole("main").locator(":scope > div");
+          await held.goto(path, { waitUntil: "commit" });
+          const before = await measureHeld(held, root(held));
+          await release();
+          await signedIn.close();
 
-        await page.goto("/vertraege-kuendigen");
-        await expect(page.getByRole("radio").first()).toBeVisible();
-        const after = await measureSettled(page, root(page));
-        expectSameBlocks(page, before, after);
-      });
+          await page.goto(path);
+          await expect(page.getByRole("textbox").first()).toBeVisible();
+          const after = await measureSettled(page, root(page));
+          expectSameBlocks(page, before, after);
+        });
+      }
     });
 
     test.describe("the drawer of the items", () => {

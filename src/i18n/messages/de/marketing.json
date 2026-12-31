@@ -28,7 +28,8 @@
     "privacy": "Datenschutz",
     "imprint": "Impressum",
     "rights": "© {year} DevStash. Alle Rechte vorbehalten.",
-    "cancelContracts": "Verträge hier kündigen"
+    "cancelContracts": "Verträge hier kündigen",
+    "withdrawContract": "Vertrag widerrufen"
   },
   "hero": {
     "titleStart": "Verlier nie wieder dein",

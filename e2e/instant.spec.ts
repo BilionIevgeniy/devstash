@@ -112,6 +112,7 @@ test.describe("signed out", () => {
       "/datenschutz",
       "/agb",
       "/vertraege-kuendigen",
+      "/vertrag-widerrufen",
       "/sign-in",
       "/register",
       "/forgot-password",

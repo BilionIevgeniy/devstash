@@ -9,6 +9,7 @@ import {
   CANCEL_CONTRACTS_PATH,
   IMPRINT_PATH,
   PRIVACY_PATH,
+  WITHDRAW_CONTRACT_PATH,
 } from "@/lib/http/legal-paths";
 
 const LEGAL_LINK =
@@ -46,7 +47,7 @@ export function AuthCard({ title, description, children }: AuthCardProps) {
         </div>
         <nav
           aria-label={t("legal")}
-          className="flex justify-center gap-6 text-xs text-muted-foreground"
+          className="flex flex-wrap justify-center gap-x-6 text-xs text-muted-foreground"
         >
           <Link href={PRIVACY_PATH} className={LEGAL_LINK}>
             {t("privacy")}
@@ -61,6 +62,14 @@ export function AuthCard({ title, description, children }: AuthCardProps) {
             lang="de"
           >
             {t("cancelContracts")}
+          </Link>
+          <Link
+            href={WITHDRAW_CONTRACT_PATH}
+            prefetch={false}
+            className={LEGAL_LINK}
+            lang="de"
+          >
+            {t("withdrawContract")}
           </Link>
         </nav>
       </div>

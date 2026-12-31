@@ -54,8 +54,9 @@ model Subscription {
   stripeSubscriptionId    String?   @unique
   currentPeriodEnd        DateTime?
   cancelAtPeriodEnd       Boolean   @default(false)
-  // The § 356 (5) BGB consent and the AGB version of the live subscription,
-  // copied from its Stripe metadata by the sync (ADR 0032).
+  // When the order step asked for the immediate start, and the AGB version, of
+  // the live subscription, copied from its Stripe metadata by the sync
+  // (ADR 0032). The name is older than ADR 0042: nobody waives anything now.
   withdrawalWaiverAt      DateTime?
   termsVersion            String?
   // The subscription whose § 312f confirmation was sent: claimed once (ADR 0032).
@@ -67,8 +68,8 @@ model Subscription {
   updatedAt DateTime @updatedAt
 }
 
-// A signed-out § 312k BGB declaration, stored before its answer and deleted once
-// it is finished (ADR 0040). Not related to User: the address may have no
+// A cancellation (§ 312k BGB) or a withdrawal (§ 356a BGB, ADR 0042) that is
+// stored before its answer and deleted once it is finished (ADR 0040). Not related to User: the address may have no
 // account, and a declaration outlives the account it names.
 model CancellationDeclaration {
   id         String   @id @default(cuid())
@@ -79,6 +80,8 @@ model CancellationDeclaration {
   reason     String?
   locale     String
   declaredAt DateTime
+  // The session named the account, so the holder wrote this (ADR 0042).
+  signedIn   Boolean  @default(false)
 
   // Who works on the row: nobody else takes it before leaseUntil.
   attempts   Int       @default(0)
@@ -93,6 +96,12 @@ model CancellationDeclaration {
   confirmedAt        DateTime?
   operatorNotifiedAt DateTime?
   handedOverAt       DateTime?
+  // Instead of confirmedAt: somebody typed this address too often today, so the
+  // holder was not written to, and the operator is told so (ADR 0042).
+  receiptSkippedAt   DateTime?
+  // A withdrawal from the open form that met no contract, which the daily job
+  // sends to the operator with the others of its kind.
+  forDigest          Boolean   @default(false)
 
   @@index([declaredAt])
   @@index([subscriptionId])

@@ -23,13 +23,36 @@ export const CANCEL_BY_EMAIL = {
   windowSeconds: HOUR_SECONDS,
 } as const;
 
-// The signed-in declaration for good cause on a contract that already ends: it
-// changes nothing by itself, so each one is only mail, to the operator and the
-// holder.
+// The signed-in cancellation for good cause: each one is mail to the operator
+// and the holder.
 export const CANCEL_BY_USER = {
   name: "cancel:user",
   limit: 3,
   windowSeconds: HOUR_SECONDS,
+} as const;
+
+// The withdrawal (§ 356a BGB, ADR 0042) has counters of its own beside the one by
+// IP address, which the two open forms share. This one counts an address as
+// typed from one IP address: a stranger must not use up the holder's right.
+export const WITHDRAW_BY_EMAIL = {
+  name: "withdraw:email",
+  limit: 3,
+  windowSeconds: HOUR_SECONDS,
+} as const;
+
+export const WITHDRAW_BY_USER = {
+  name: "withdraw:user",
+  limit: 3,
+  windowSeconds: HOUR_SECONDS,
+} as const;
+
+// How often a holder is written to because somebody typed their address, when
+// the withdrawal changed nothing. It is the email that is limited, never the
+// declaration: a stranger must not use up the holder's right.
+export const WITHDRAWAL_RECEIPT = {
+  name: "withdraw:receipt",
+  limit: 3,
+  windowSeconds: 24 * HOUR_SECONDS,
 } as const;
 
 export type ContractStatus = "none" | "live" | "cancelling";

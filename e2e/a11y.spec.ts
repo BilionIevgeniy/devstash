@@ -159,6 +159,7 @@ for (const theme of PAINTED_THEMES) {
         "/datenschutz",
         "/impressum",
         "/vertraege-kuendigen",
+        "/vertrag-widerrufen",
       ]) {
         test(`${path} has no serious violations`, async ({ page }) => {
           await page.goto(path);

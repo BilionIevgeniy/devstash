@@ -24,6 +24,7 @@ describe("sitemap", () => {
       `${ORIGIN}/datenschutz`,
       `${ORIGIN}/agb`,
       `${ORIGIN}/vertraege-kuendigen`,
+      `${ORIGIN}/vertrag-widerrufen`,
     ]);
     expect(entries[1].alternates?.languages).toEqual({
       en: `${ORIGIN}/`,

@@ -1,10 +1,9 @@
 "use client";
 
-import { Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
 import { bilingualDate } from "@/features/billing/_internal/components/cancel/bilingual-date";
+import { DeclarationReceipt } from "@/features/billing/_internal/components/cancel/DeclarationReceipt";
 import type { CancellationValues } from "@/features/billing/_internal/components/hooks/use-cancellation";
 
 interface DeclarationRecordProps {
@@ -13,8 +12,7 @@ interface DeclarationRecordProps {
   signedIn: boolean;
 }
 
-// What the consumer declared and when (§ 312k (3) BGB), on screen to print or
-// save: the email confirmation may not reach an address that has no account.
+// The record of a cancellation (§ 312k (3) BGB).
 export function DeclarationRecord({
   values,
   declaredAt,
@@ -37,27 +35,10 @@ export function DeclarationRecord({
   ];
 
   return (
-    <section
-      aria-labelledby="cancel-done"
-      className="space-y-3 rounded-lg border p-6"
-    >
-      <h2 id="cancel-done" className="text-xl font-semibold">
-        {t("doneTitle")}
-      </h2>
-      {lines.map((line) => (
-        <p key={line} className="wrap-break-word">
-          {line}
-        </p>
-      ))}
-      <p className="text-sm text-muted-foreground">{t("doneNote")}</p>
-      <Button
-        variant="outline"
-        onClick={() => window.print()}
-        className="print:hidden"
-      >
-        <Printer aria-hidden="true" />
-        {t("print")}
-      </Button>
-    </section>
+    <DeclarationReceipt
+      title={t("doneTitle")}
+      lines={lines}
+      note={t(signedIn ? "doneNoteOwn" : "doneNote")}
+    />
   );
 }

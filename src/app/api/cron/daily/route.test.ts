@@ -99,13 +99,17 @@ describe("GET /api/cron/daily", () => {
   });
 
   it("keeps the lease of a declaration longer than its workers live", async () => {
-    const page = await readFile(
-      "src/app/(marketing)/(en)/vertraege-kuendigen/page.tsx",
-      "utf8",
+    const pageSeconds = await Promise.all(
+      ["vertraege-kuendigen", "vertrag-widerrufen"].map(async (page) => {
+        const source = await readFile(
+          `src/app/(marketing)/(en)/${page}/page.tsx`,
+          "utf8",
+        );
+        return Number(/maxDuration = (\d+);/.exec(source)?.[1]);
+      }),
     );
-    const pageSeconds = Number(/maxDuration = (\d+);/.exec(page)?.[1]);
 
-    for (const seconds of [maxDuration, pageSeconds]) {
+    for (const seconds of [maxDuration, ...pageSeconds]) {
       expect(DECLARATION_LEASE_MS).toBeGreaterThan(seconds * 1000);
     }
   });

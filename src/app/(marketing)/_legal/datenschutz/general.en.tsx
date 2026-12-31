@@ -54,13 +54,14 @@ export const GENERAL_EN: LegalSection[] = [
         <li>
           <strong>Emails:</strong> we email you to confirm your address or to
           reset your password (legal basis: Art. 6 (1) b GDPR), and after an
-          order or a cancellation the confirmation the law requires, with its
-          content (§§ 312f, 312k BGB; legal basis: Art. 6 (1) c GDPR).
+          order, a cancellation or a withdrawal the confirmation the law
+          requires, with its content (§§ 312f, 312k, 356a BGB; legal basis: Art.
+          6 (1) c GDPR).
         </li>
         <li>
           <strong>Billing:</strong> Stripe customer data (email address, user
-          id) and the status of your subscription, with your consent to the
-          immediate start (§ 356 (5) BGB), its time and the version of the
+          id) and the status of your subscription, with your request for the
+          immediate start (§ 357a (2) BGB), its time and the version of the
           terms. You enter payment details directly at Stripe. Currently test
           mode. Legal basis: Art. 6 (1) b GDPR.
         </li>
@@ -74,8 +75,16 @@ export const GENERAL_EN: LegalSection[] = [
           it by hand and delete it 30 days after it was handed over, even if the
           account has been deleted in the meantime. Afterwards it exists only in
           the emails about it and at Stripe. A cancellation for good cause goes
-          to our email address with its reason. Legal basis: Art. 6 (1) c GDPR
-          (§ 312k BGB).
+          to our email address with its reason; we store it the same way, also
+          when you are signed in. Legal basis: Art. 6 (1) c GDPR (§ 312k BGB).
+        </li>
+        <li>
+          <strong>Withdrawal:</strong> when you withdraw from your contract
+          through “Vertrag widerrufen”, we process your name, your email address
+          and the time to acknowledge it, to end the contract and to refund your
+          payment. The withdrawal goes to our email address with the ids of the
+          contract; it is stored like a cancellation. Legal basis: Art. 6 (1) c
+          GDPR (§§ 355, 356a BGB).
         </li>
         <li>
           <strong>Security and abuse protection:</strong> we limit sign-ins,

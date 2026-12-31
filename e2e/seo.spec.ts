@@ -18,6 +18,7 @@ test.describe("as a visitor", () => {
       "/datenschutz",
       "/agb",
       "/vertraege-kuendigen",
+      "/vertrag-widerrufen",
     ]) {
       expect(body).toContain(`<loc>${baseURL}${path}</loc>`);
     }

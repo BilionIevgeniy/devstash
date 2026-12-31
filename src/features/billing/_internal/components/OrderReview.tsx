@@ -78,8 +78,8 @@ function OrderSummary({ plan }: { plan: Plan }) {
   );
 }
 
-// The step before Stripe (§ 312j BGB, § 356 (5) BGB, ADR 0032): what is
-// ordered and what it costs, the terms, and the consent to the immediate
+// The step before Stripe (§ 312j BGB, § 357a (2) BGB, ADR 0032, ADR 0042): what
+// is ordered and what it costs, the terms, and the request for the immediate
 // start, then a button that says the order is payable. The server refuses an
 // order without both consents too.
 export function OrderReview({ plan, onClose, testMode }: OrderReviewProps) {
@@ -87,7 +87,7 @@ export function OrderReview({ plan, onClose, testMode }: OrderReviewProps) {
   const lang = useLocale() === "de" ? "de" : "en";
   const { isPending, run } = useBillingRedirect();
   const [acceptTerms, setAcceptTerms] = useState(false);
-  const [waiveWithdrawal, setWaiveWithdrawal] = useState(false);
+  const [startNow, setStartNow] = useState(false);
   // The last plan stays in the dialog while it slides out, so a yearly order
   // does not close on the monthly price.
   const [lastPlan, setLastPlan] = useState<Plan>(plan ?? "monthly");
@@ -99,13 +99,13 @@ export function OrderReview({ plan, onClose, testMode }: OrderReviewProps) {
   function handleOpenChange(open: boolean) {
     if (open || isPending) return;
     setAcceptTerms(false);
-    setWaiveWithdrawal(false);
+    setStartNow(false);
     onClose();
   }
 
   function order() {
     if (!plan) return;
-    run(() => startCheckout({ plan, acceptTerms, waiveWithdrawal }));
+    run(() => startCheckout({ plan, acceptTerms, startNow }));
   }
 
   return (
@@ -140,11 +140,11 @@ export function OrderReview({ plan, onClose, testMode }: OrderReviewProps) {
             })}
           </ConsentBox>
           <ConsentBox
-            checked={waiveWithdrawal}
-            onChange={setWaiveWithdrawal}
+            checked={startNow}
+            onChange={setStartNow}
             disabled={isPending}
           >
-            {t("waiveWithdrawal")}
+            {t("startNow")}
           </ConsentBox>
         </div>
         <p className="text-xs text-muted-foreground">{t("next")}</p>
@@ -153,7 +153,7 @@ export function OrderReview({ plan, onClose, testMode }: OrderReviewProps) {
           <Button
             onClick={order}
             pending={isPending}
-            disabled={!acceptTerms || !waiveWithdrawal}
+            disabled={!acceptTerms || !startNow}
           >
             {isPending && (
               <Loader2 className="animate-spin" aria-hidden="true" />

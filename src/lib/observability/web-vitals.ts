@@ -16,6 +16,7 @@ const STATIC_GROUPS = [
   "/datenschutz",
   "/agb",
   "/vertraege-kuendigen",
+  "/vertrag-widerrufen",
   "/sign-in",
   "/register",
   "/forgot-password",

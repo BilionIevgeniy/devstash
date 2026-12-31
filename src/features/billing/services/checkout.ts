@@ -162,7 +162,7 @@ export async function createCheckoutSession(
     plan: order.plan,
     locale: order.locale,
     origin,
-    // The schema let the order through only with the consent ticked.
+    // The schema let the order through only with the request ticked.
     consent: { withdrawalWaiverAt: now, termsVersion: TERMS_VERSION },
     submitNote: emailTranslator(order.locale)("checkout.submitNote"),
     now,

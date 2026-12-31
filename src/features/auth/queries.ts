@@ -33,8 +33,8 @@ export async function getUserProfile(
 }
 
 // The one read by email alone (ADR 0032, rule 4 of architecture-rules.md):
-// the signed-out § 312k cancellation names its contract by the account's
-// email. Only the id comes back; the caller never tells the requester whether
+// the signed-out cancellation (§ 312k BGB) and withdrawal (§ 356a BGB) name
+// their contract by the account's email. Only the id comes back; the caller never tells the requester whether
 // it found one. The email is normalised by emailSchema, as at registration.
 export async function getUserIdByEmail(email: string): Promise<string | null> {
   const user = await prisma.user.findUnique({

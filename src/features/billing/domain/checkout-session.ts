@@ -5,7 +5,7 @@
 export const CHECKOUT_SESSION_LIFETIME_MS = 60 * 60 * 1000;
 
 export interface CheckoutConsent {
-  /** When the § 356 (5) BGB consent was given at the order step. */
+  /** When the order step asked for the immediate start (named before ADR 0042). */
   withdrawalWaiverAt: Date;
   /** The version of the terms accepted with it (`TERMS_VERSION`). */
   termsVersion: string;

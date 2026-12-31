@@ -163,7 +163,7 @@ The shop sells in EUR with VAT included and Stripe Tax ([ADR 0033](docs/adr/0033
 2. Stripe Tax: the origin address, the product tax code for SaaS, and a registration. Without the origin address Checkout refuses every session
 3. The customer portal allows reactivating a subscription set to end, which the § 312k cancellation email points to
 
-The consumer flow (order step, AGB, § 312f confirmation, § 312k cancellation at `/vertraege-kuendigen`) is in [ADR 0032](docs/adr/0032-consumer-flow.md).
+The consumer flow (order step, AGB, § 312f confirmation, § 312k cancellation at `/vertraege-kuendigen`) is in [ADR 0032](docs/adr/0032-consumer-flow.md). A withdrawal (§ 356a BGB, `/vertrag-widerrufen`) comes to the operator by email and is refunded by hand in the Dashboard; the runbook is in [ADR 0042](docs/adr/0042-right-of-withdrawal.md).
 
 ### Scheduled jobs
 

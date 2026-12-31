@@ -6,8 +6,8 @@ import {
   handedOverCutoff,
   leaseEnd,
   type DeclarationEffect,
+  type DeclarationKind,
 } from "@/features/billing/domain/declaration";
-import type { CancellationDeclarationInput } from "@/features/billing/schemas";
 import type { Locale } from "@/i18n/config";
 import {
   LOCKED_TRANSACTION,
@@ -15,7 +15,7 @@ import {
 } from "@/lib/postgres/advisory-lock";
 import { prisma } from "@/lib/postgres/prisma";
 
-// The writes of a stored § 312k declaration (ADR 0040). They are scoped by the
+// The writes of a stored declaration (ADR 0040, ADR 0042). They are scoped by the
 // row's id, never by a user: the address may have no account. After the claim
 // every write also names the lease its worker holds, so a worker that lost it
 // writes nothing.
@@ -28,10 +28,19 @@ export class LeaseLostError extends Error {
   }
 }
 
+export interface NewDeclaration {
+  email: string;
+  name: string;
+  kind: DeclarationKind;
+  reason?: string;
+}
+
+/** `ownerId` is the user of the session, when the declaration is their own. */
 export async function insertDeclaration(
-  input: CancellationDeclarationInput,
+  input: NewDeclaration,
   locale: Locale,
   declaredAt: Date,
+  ownerId: string | null = null,
 ): Promise<string> {
   const { email, name, kind, reason } = input;
   const row = await prisma.cancellationDeclaration.create({
@@ -42,6 +51,8 @@ export async function insertDeclaration(
       reason: kind === "extraordinary" ? reason : null,
       locale,
       declaredAt,
+      signedIn: ownerId !== null,
+      userId: ownerId,
     },
     select: { id: true },
   });
@@ -58,6 +69,7 @@ export async function claimDeclaration(
     where: {
       id,
       handedOverAt: null,
+      forDigest: false,
       OR: [{ leaseUntil: null }, { leaseUntil: { lt: now } }],
     },
     data: { leaseUntil: leaseEnd(now), attempts: { increment: 1 } },
@@ -79,6 +91,8 @@ type StepData = Partial<
     | "confirmedAt"
     | "operatorNotifiedAt"
     | "handedOverAt"
+    | "receiptSkippedAt"
+    | "forDigest"
   >
 >;
 
@@ -113,9 +127,16 @@ export async function recordCancelled(
       data: { effect, periodEnd },
     });
     if (count === 0) return false;
+    const others = { subscriptionId, effect: null, id: { not: row.id } };
+    // The account of a signed-in declaration comes from its session, not from
+    // the mark, so it stays.
     await tx.cancellationDeclaration.updateMany({
-      where: { subscriptionId, effect: null, id: { not: row.id } },
-      data: { subscriptionId: null, userId: null, periodEnd: null },
+      where: { ...others, signedIn: false },
+      data: { userId: null },
+    });
+    await tx.cancellationDeclaration.updateMany({
+      where: others,
+      data: { subscriptionId: null, periodEnd: null },
     });
     return true;
   }, LOCKED_TRANSACTION);
@@ -139,4 +160,11 @@ export async function purgeHandedOver(now: Date): Promise<number> {
     where: { handedOverAt: { lt: handedOverCutoff(now) } },
   });
   return count;
+}
+
+/** Deletes the withdrawals a digest carried. */
+export async function deleteDigested(ids: string[]): Promise<void> {
+  await prisma.cancellationDeclaration.deleteMany({
+    where: { id: { in: ids }, forDigest: true },
+  });
 }

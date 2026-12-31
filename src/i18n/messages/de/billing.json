@@ -60,7 +60,7 @@
     "vat": "Gesamtpreis inklusive Umsatzsteuer. Die Steuer für dein Land steht auf der Bezahlseite.",
     "renewal": "Verlängert sich {period, select, yearly {jedes Jahr} other {jeden Monat}}, bis du kündigst. Du kannst jederzeit zum Ende der laufenden Laufzeit kündigen.",
     "acceptTerms": "Ich akzeptiere die <terms>AGB</terms> und habe die <withdrawal>Widerrufsbelehrung</withdrawal> gelesen.",
-    "waiveWithdrawal": "Ich möchte, dass Pro sofort beginnt. Ich stimme zu, dass die Leistung vor Ablauf der Widerrufsfrist beginnt, und weiß, dass mein Widerrufsrecht damit erlischt.",
+    "startNow": "Ich verlange, dass Pro sofort beginnt, also vor Ablauf der Widerrufsfrist. Ich kann den Vertrag trotzdem binnen 14 Tagen widerrufen und zahle dann nur den Anteil für die Zeit bis dahin.",
     "submit": "Zahlungspflichtig bestellen",
     "pending": "Bezahlseite wird geöffnet…",
     "next": "Danach gibst du auf der Bezahlseite von Stripe deine Karte ein; mit Klick auf „Kostenpflichtig abonnieren“ dort bestellst du."
@@ -88,7 +88,21 @@
     "doneName": "Name / Name: {name}",
     "doneEmail": "E-Mail / Email: {email}",
     "doneReason": "Grund / Reason: {reason}",
-    "doneNote": "Eine Bestätigung geht an die E-Mail-Adresse des Kontos. Bewahre diese Seite auf. / A confirmation goes to the account's email address. Keep this page.",
-    "print": "Drucken oder speichern / Print or save"
+    "doneNote": "Beendet diese Kündigung einen laufenden Vertrag, geht eine Bestätigung an die E-Mail-Adresse des Kontos. Bewahre diese Seite auf. / If this cancellation ends a running contract, a confirmation goes to the account's email address. Keep this page.",
+    "print": "Drucken oder speichern / Print or save",
+    "doneNoteOwn": "Eine Bestätigung geht an die E-Mail-Adresse des Kontos. Bewahre diese Seite auf. / A confirmation goes to the account's email address. Keep this page."
+  },
+  "withdraw": {
+    "title": "Vertrag widerrufen / Withdraw from the contract",
+    "lead": "Hier widerrufst du deinen Vertrag über DevStash Pro, ohne Angabe von Gründen. Du hast dafür vierzehn Tage ab dem Vertragsschluss, in manchen Fällen länger. / Withdraw from your DevStash Pro contract here, without giving a reason. You have fourteen days from the day of the contract, in some cases longer.",
+    "contract": "Vertrag / Contract: DevStash Pro",
+    "name": "Dein Name / Your name",
+    "email": "E-Mail-Adresse deines Kontos / Email address of your account",
+    "receipt": "Die Eingangsbestätigung geht an {email}. / The acknowledgement goes to {email}.",
+    "submit": "Widerruf bestätigen / Confirm withdrawal",
+    "pending": "Wird gesendet… / Sending…",
+    "doneTitle": "Widerruf eingegangen / Withdrawal received",
+    "doneNote": "Gibt es zu dieser Adresse ein Konto, geht eine Eingangsbestätigung an sie. Bewahre diese Seite auf. Ist der Widerruf rechtzeitig, erstatten wir deine Zahlung binnen vierzehn Tagen, abzüglich eines Anteils, den du für die genutzte Zeit schuldest. / If an account has this address, an acknowledgement goes to it. Keep this page. If the withdrawal is in time, we refund your payment within fourteen days, less any share you owe for the time used.",
+    "doneNoteOwn": "Eine Eingangsbestätigung geht an die E-Mail-Adresse deines Kontos. Bewahre diese Seite auf. Ist der Widerruf rechtzeitig, erstatten wir deine Zahlung binnen vierzehn Tagen, abzüglich eines Anteils, den du für die genutzte Zeit schuldest. / An acknowledgement goes to your account's email address. Keep this page. If the withdrawal is in time, we refund your payment within fourteen days, less any share you owe for the time used."
   }
 }

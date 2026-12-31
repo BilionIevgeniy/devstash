@@ -22,7 +22,7 @@
     "ignore": "If you didn't ask for this, ignore this email: nothing is deleted without the confirmation."
   },
   "checkout": {
-    "submitNote": "By clicking “Subscribe with obligation to pay” you place an order you must pay for. Pro starts at once; you agreed that your right of withdrawal ends with that."
+    "submitNote": "By clicking “Subscribe with obligation to pay” you place an order you must pay for. Pro starts at once, as you asked. You can withdraw from the contract within 14 days."
   },
   "contract": {
     "subject": "Your DevStash Pro contract",
@@ -33,7 +33,8 @@
     "price": "Price: {price} {period, select, yearly {per year} other {per month}}, including VAT",
     "start": "Start: {date}",
     "renewal": "It renews every {period, select, yearly {year} other {month}} until you cancel. You can cancel at any time with effect at the end of the current term: through “Verträge hier kündigen” (cancel contracts here) at the bottom of every DevStash page, or Manage Billing in the settings.",
-    "consent": "On {date} you expressly agreed that we begin the service before the withdrawal period ends, and confirmed that you know your right of withdrawal ends with that (§ 356 (5) BGB). Terms version: {version}.",
+    "request": "On {date} you expressly asked us to begin the service before the withdrawal period ends. You can still withdraw from the contract within fourteen days: through “Vertrag widerrufen” (withdraw from the contract) at the bottom of every DevStash page. You then pay only the share for the time until then. Terms version: {version}.",
+    "waiver": "On {date} you expressly agreed that we begin the service before the withdrawal period ends, and confirmed that you know your right of withdrawal ends with that (§ 356 (5) BGB). Terms version: {version}.",
     "texts": "The terms and the withdrawal information you accepted:"
   },
   "cancellation": {
@@ -47,5 +48,17 @@
     "endsOn": "Your subscription ends on {date}. You keep Pro until then, and nothing more is billed.",
     "endsAtTerm": "Your subscription ends at the end of the current term, and nothing more is billed.",
     "resume": "If you did not send this, open Manage Billing in the DevStash settings and resume your subscription before it ends."
+  },
+  "withdrawal": {
+    "subject": "Your withdrawal from the DevStash Pro contract",
+    "heading": "We received your withdrawal",
+    "received": "We received your withdrawal statement on {date}.",
+    "contract": "Contract: DevStash Pro",
+    "name": "Name: {name}",
+    "nameOnRecord": "We have the name you gave on record. It is not the name of the account, so this email does not repeat it.",
+    "noRenewal": "Your subscription will not renew.",
+    "next": "If the withdrawal is in time, we end the contract and refund your payment within fourteen days of the time above, less any share you owe for the time used. Otherwise we will get in touch.",
+    "notYou": "If you did not send this, please write to {email} soon.",
+    "resume": "Until your subscription ends, you can resume it under Manage Billing in the settings."
   }
 }

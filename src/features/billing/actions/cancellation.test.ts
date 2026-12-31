@@ -17,7 +17,7 @@ vi.mock("@/features/billing/services/cancellation", () => ({
   cancelOwnSubscription: vi.fn(),
 }));
 vi.mock("@/features/billing/services/cancellation-declaration", () => ({
-  acceptCancellationDeclaration: mocks.accept,
+  acceptDeclaration: mocks.accept,
   processCancellationDeclaration: mocks.process,
 }));
 vi.mock("@/lib/observability/logger", () => ({

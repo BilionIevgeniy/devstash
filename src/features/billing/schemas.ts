@@ -16,11 +16,12 @@ export const checkoutSessionIdSchema = unstoredText()
   .max(255);
 
 // The order step (ADR 0032): an order is refused unless the terms and the
-// § 356 (5) BGB consent were both ticked.
+// request to begin before the withdrawal period ends (§ 357a (2) BGB, ADR 0042)
+// were both ticked.
 export const checkoutOrderSchema = z.object({
   plan: planSchema,
   acceptTerms: z.literal(true, { error: "orderConsentRequired" }),
-  waiveWithdrawal: z.literal(true, { error: "orderConsentRequired" }),
+  startNow: z.literal(true, { error: "orderConsentRequired" }),
 });
 const cancellationFields = {
   kind: z.enum(CANCELLATION_KINDS),
@@ -47,17 +48,28 @@ export const ownCancellationSchema = z
   .superRefine(requireReason);
 export type OwnCancellationInput = z.infer<typeof ownCancellationSchema>;
 
+const holderName = storedText()
+  .trim()
+  .min(1, "cancellationNameRequired")
+  .max(CANCELLATION_NAME_MAX);
+
 /** The signed-out form: the consumer identifies the contract by name and email. */
 export const cancellationDeclarationSchema = z
   .object({
     ...cancellationFields,
-    name: storedText()
-      .trim()
-      .min(1, "cancellationNameRequired")
-      .max(CANCELLATION_NAME_MAX),
+    name: holderName,
     email: emailSchema,
   })
   .superRefine(requireReason);
 export type CancellationDeclarationInput = z.infer<
   typeof cancellationDeclarationSchema
 >;
+
+/** A withdrawal (§ 356a (2) BGB): signed in, the name to confirm. */
+export const ownWithdrawalSchema = z.object({ name: holderName });
+
+/** Signed out, the name and the account's email, which names the contract. */
+export const withdrawalDeclarationSchema = z.object({
+  name: holderName,
+  email: emailSchema,
+});

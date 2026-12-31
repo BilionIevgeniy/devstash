@@ -40,7 +40,7 @@ describe("OrderReview", () => {
     expect(startCheckout).toHaveBeenCalledWith({
       plan: "monthly",
       acceptTerms: true,
-      waiveWithdrawal: true,
+      startNow: true,
     });
   });
 
