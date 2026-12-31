@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { healthProblems, problemsOf, type Answer } from "./post-deploy-smoke";
+import {
+  firstScript,
+  healthProblems,
+  problemsOf,
+  type Answer,
+} from "./post-deploy-smoke";
 
 const answer = (extra: Partial<Answer>): Answer => ({
   status: 200,
@@ -55,6 +60,7 @@ describe("healthProblems", () => {
   const healthy = {
     version: "new",
     database: "ok",
+    rateLimit: "ok",
     dailyRunAt: "2026-12-30T03:59:00.000Z",
   };
 
@@ -74,6 +80,12 @@ describe("healthProblems", () => {
   it("names a database that does not answer", () => {
     expect(healthProblems({ ...healthy, database: "down" }, {})).toEqual([
       "the database does not answer",
+    ]);
+  });
+
+  it("names a rate limiter that does not answer", () => {
+    expect(healthProblems({ ...healthy, rateLimit: "down" }, {})).toEqual([
+      "the rate limiter does not answer, so nobody can sign in",
     ]);
   });
 
@@ -106,5 +118,21 @@ describe("healthProblems", () => {
     ).toEqual([
       "no time of a daily run: it never ended, or Upstash does not answer",
     ]);
+  });
+});
+
+describe("firstScript", () => {
+  it("finds the script of a page, with its query", () => {
+    expect(
+      firstScript(
+        '<script>x</script><script async="" src="/_next/static/a/b.js?dpl=1"></script>',
+      ),
+    ).toBe("/_next/static/a/b.js?dpl=1");
+  });
+
+  it("takes no script of another place", () => {
+    expect(firstScript('<script src="https://x.test/a.js"></script>')).toBe(
+      undefined,
+    );
   });
 });

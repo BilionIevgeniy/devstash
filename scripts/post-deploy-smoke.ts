@@ -70,6 +70,7 @@ export function problemsOf(expected: Expectation, answer: Answer): string[] {
 export interface Health {
   version: string | null;
   database: string;
+  rateLimit: string;
   dailyRunAt: string | null;
 }
 
@@ -99,6 +100,9 @@ export function healthProblems(
 ): string[] {
   const problems: string[] = [];
   if (health.database !== "ok") problems.push("the database does not answer");
+  if (health.rateLimit !== "ok") {
+    problems.push("the rate limiter does not answer, so nobody can sign in");
+  }
   if (sha && health.version !== sha) {
     problems.push(
       `commit ${health.version} answers, expected ${sha}: not live yet, rolled back, or not promoted`,
@@ -140,7 +144,7 @@ async function healthFailures(
   demands: HealthDemands,
 ): Promise<string[]> {
   const { status, body } = await answerOf(origin, HEALTH_PATH);
-  // 503 is its answer without a database, with the same body.
+  // 503 is its answer without one of the two, with the same body.
   if (status !== 200 && status !== 503) return [`status ${status}`];
   return healthProblems(JSON.parse(body) as Health, demands);
 }
@@ -154,6 +158,22 @@ async function named(
   } catch (error) {
     return [`${path}: ${(error as Error).message}`];
   }
+}
+
+// The first script the page names. A page answers 200 with its HTML whole while
+// the scripts behind it are gone, and then no button works.
+export function firstScript(html: string): string | undefined {
+  return /<script[^>]+src="(\/_next\/static\/[^"]+\.js[^"]*)"/.exec(html)?.[1];
+}
+
+const SCRIPT_PAGE = "/sign-in";
+
+async function scriptFailures(origin: string): Promise<string[]> {
+  const path = firstScript((await answerOf(origin, SCRIPT_PAGE)).body);
+  if (!path) return ["names no script"];
+  const { status, headers } = await answerOf(origin, path);
+  const isScript = headers["content-type"]?.includes("javascript");
+  return status === 200 && isScript ? [] : [`its script answers ${status}`];
 }
 
 async function failures(
@@ -171,7 +191,8 @@ async function failures(
       ),
     ),
   );
-  return [...health, ...pages.flat()];
+  const script = await named(SCRIPT_PAGE, () => scriptFailures(origin));
+  return [...health, ...pages.flat(), ...script];
 }
 
 // The domain may still point at the deployment before for a few seconds, and
@@ -187,7 +208,7 @@ async function main(): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     const found = await failures(origin, demands);
     if (found.length === 0) {
-      console.log(`${origin}: all ${EXPECTATIONS.length + 1} checks passed`);
+      console.log(`${origin}: all ${EXPECTATIONS.length + 2} checks passed`);
       return;
     }
     // Each round, also the ones that a later round makes good.

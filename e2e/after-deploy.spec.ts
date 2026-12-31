@@ -15,6 +15,7 @@ test("the health route names its commit and the database, and is never cached", 
   expect(await response.json()).toMatchObject({
     version: E2E_COMMIT,
     database: "ok",
+    rateLimit: "ok",
   });
 });
 
@@ -38,7 +39,7 @@ test("a tab from before a deploy says to reload, and keeps the text", async ({
   await expect(
     page.getByText("DevStash was updated while this page was open."),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Close toast" }).click();
+  await page.getByRole("button", { name: "Close notification" }).click();
   await expect(dialog.getByLabel("Title", { exact: true })).toHaveValue(title);
 
   await page.unroute("**/items/snippets");

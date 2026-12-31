@@ -29,12 +29,13 @@ export async function recordDailyRun(now: Date): Promise<void> {
   }
 }
 
-/** An ISO time, or null: no run in 30 days, or Upstash does not answer. */
-export async function getLastDailyRun(): Promise<string | null> {
+/** `at` is an ISO time, or null after 30 days without a run. */
+export async function getLastDailyRun(): Promise<{ at: string | null } | null> {
   try {
-    return await withTimeLimit(getRedis().get<string>(key()), TIMEOUT_MS);
+    const at = await withTimeLimit(getRedis().get<string>(key()), TIMEOUT_MS);
+    return { at };
   } catch (error) {
     await logger.error("Reading the daily run failed", { error });
-    return null;
+    return null; // Upstash does not answer.
   }
 }

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { queryRaw, getLastDailyRun } = vi.hoisted(() => ({
+const { queryRaw, getLastDailyRun, isRateLimitConfigured } = vi.hoisted(() => ({
+  isRateLimitConfigured: vi.fn(),
   queryRaw: vi.fn(),
   getLastDailyRun: vi.fn(),
 }));
 vi.mock("@/lib/postgres/prisma", () => ({ prisma: { $queryRaw: queryRaw } }));
+vi.mock("@/lib/vendors/rate-limit", () => ({ isRateLimitConfigured }));
 vi.mock("@/lib/http/daily-run", () => ({ getLastDailyRun }));
 vi.mock("@/lib/observability/logger", () => ({
   logger: { error: vi.fn(async () => {}) },
@@ -30,7 +32,8 @@ describe("GET /api/health", () => {
     vi.useFakeTimers({ now: Date.parse("2026-12-31T05:17:00Z") });
     vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "abc123");
     queryRaw.mockResolvedValue([{ "?column?": 1 }]);
-    getLastDailyRun.mockResolvedValue(RUN);
+    getLastDailyRun.mockResolvedValue({ at: RUN });
+    isRateLimitConfigured.mockReturnValue(true);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -45,6 +48,7 @@ describe("GET /api/health", () => {
     await expect(response.json()).resolves.toEqual({
       version: "abc123",
       database: "ok",
+      rateLimit: "ok",
       dailyRunAt: RUN,
     });
   });
@@ -65,6 +69,24 @@ describe("GET /api/health", () => {
     expect((await answer).status).toBe(503);
   });
 
+  it("answers 503 when nobody could sign in: Upstash silent, or its key missing", async () => {
+    getLastDailyRun.mockResolvedValueOnce(null);
+    const silent = await (await load())();
+    expect(silent.status).toBe(503);
+    await expect(silent.json()).resolves.toMatchObject({
+      database: "ok",
+      rateLimit: "down",
+    });
+
+    isRateLimitConfigured.mockReturnValue(false);
+    expect((await (await load())()).status).toBe(503);
+  });
+
+  it("is well with a daily run that never came: that is the smoke's to say", async () => {
+    getLastDailyRun.mockResolvedValue({ at: null });
+    expect((await (await load())()).status).toBe(200);
+  });
+
   it("asks the vendors once in ten seconds, however many ask", async () => {
     const ask = await load();
     await Promise.all([ask("203.0.113.1"), ask("203.0.113.2")]);
@@ -79,7 +101,7 @@ describe("GET /api/health", () => {
   });
 
   it("keeps the time of the daily run for ten minutes, but not a missing one", async () => {
-    getLastDailyRun.mockResolvedValueOnce(null);
+    getLastDailyRun.mockResolvedValueOnce({ at: null });
     const ask = await load();
     await ask();
     await vi.advanceTimersByTimeAsync(10_000);

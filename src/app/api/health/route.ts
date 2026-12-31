@@ -1,11 +1,12 @@
 import { fail } from "@/lib/errors/action-result";
 import { jsonError, NO_STORE } from "@/lib/http/api-response";
 import { getClientIp } from "@/lib/http/client-ip";
-import { HEALTH_BY_IP, readHealth } from "@/lib/http/health";
+import { HEALTH_BY_IP, isWell, readHealth } from "@/lib/http/health";
 import { consumeLocalRateLimit } from "@/lib/http/local-rate-limit";
 
 // What scripts/post-deploy-smoke.ts asks the live site (ADR 0044): which commit
-// answers, whether the database does, and when the daily run last ended. A page
+// answers, whether the database and the rate limiter do, and when the daily run last
+// ended. A page
 // cannot say it: the app streams its shell with a 200 before the first query
 // fails. No session and nothing of a user. Like api/vitals it calls lib alone
 // (the exception of rule 6 that ADR 0044 records). The answer is plain, not the
@@ -22,7 +23,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const health = await readHealth(now);
   return Response.json(health, {
-    status: health.database === "ok" ? 200 : 503,
+    status: isWell(health) ? 200 : 503,
     headers: NO_STORE,
   });
 }
