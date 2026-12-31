@@ -97,6 +97,7 @@ describe("authLogger.error", () => {
 
   it.each([
     "UnknownAction",
+    "InvalidProvider",
     "MissingCSRF",
     "InvalidCheck",
     "JWTSessionError",
