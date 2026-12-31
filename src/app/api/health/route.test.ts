@@ -75,7 +75,24 @@ describe("GET /api/health", () => {
     await vi.advanceTimersByTimeAsync(1);
     await ask("203.0.113.4");
     expect(queryRaw).toHaveBeenCalledTimes(2);
+    expect(getLastDailyRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the time of the daily run for ten minutes, but not a missing one", async () => {
+    getLastDailyRun.mockResolvedValueOnce(null);
+    const ask = await load();
+    await ask();
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect((await ask()).json()).resolves.toMatchObject({
+      dailyRunAt: RUN,
+    });
+
+    await vi.advanceTimersByTimeAsync(10 * 60_000 - 1);
+    await ask();
     expect(getLastDailyRun).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await ask();
+    expect(getLastDailyRun).toHaveBeenCalledTimes(3);
   });
 
   it("refuses the 31st request of one address in a minute", async () => {

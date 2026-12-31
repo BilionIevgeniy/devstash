@@ -9,7 +9,8 @@ import { consumeLocalRateLimit } from "@/lib/http/local-rate-limit";
 // cannot say it: the app streams its shell with a 200 before the first query
 // fails. No session and nothing of a user. Like api/vitals it calls lib alone
 // (the exception of rule 6 that ADR 0044 records). The answer is plain, not the
-// envelope of ActionResult: an uptime monitor reads the status only. No gate
+// envelope of ActionResult: the status says enough. Not for a
+// monitor that asks every few minutes: each query keeps Neon from suspending. No gate
 // against foreign pages (ADR 0041): a person opens it in the address bar, and
 // readHealth asks once in ten seconds however many call.
 export async function GET(request: Request): Promise<Response> {
