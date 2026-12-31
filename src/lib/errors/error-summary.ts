@@ -12,6 +12,8 @@ export interface ErrorSummary {
   requestId?: string;
   /** Why a model gave no usable output: a short word such as content_filter. */
   reason?: string;
+  /** What an error page shows as its reference: it finds the line of the log. */
+  digest?: string;
 }
 
 type Fields = Record<string, unknown>;
@@ -85,6 +87,7 @@ export function errorSummary(error: unknown): ErrorSummary {
     IDENTIFIER,
   );
   const reason = readToken(fields, ["reason"], TOKEN);
+  const digest = errorDigest(error);
   return {
     name:
       readToken(fields, ["name"], TOKEN) ??
@@ -94,6 +97,7 @@ export function errorSummary(error: unknown): ErrorSummary {
     ...(status !== undefined && { status }),
     ...(requestId !== undefined && { requestId }),
     ...(reason !== undefined && { reason }),
+    ...(digest !== undefined && { digest }),
   };
 }
 

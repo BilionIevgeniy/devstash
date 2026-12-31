@@ -46,8 +46,9 @@ describe("the default integrations of the server SDK", () => {
     expect(names).toEqual(NODE_DEFAULTS);
   });
 
-  it("still include the two that initSentryServer removes by name", () => {
+  it("still include the three that initSentryServer removes by name", () => {
     expect(names).toContain("Http");
     expect(names).toContain("ProcessSession");
+    expect(names).toContain("Dedupe");
   });
 });

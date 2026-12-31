@@ -70,7 +70,7 @@ describe("initSentryServer", () => {
     }
   });
 
-  it("drops the integrations that count requests as sessions", () => {
+  it("drops what counts requests as sessions, and the dedupe that forgets nothing", () => {
     const names = integrationsOf([
       { name: "Dedupe" },
       { name: "Http" },
@@ -79,8 +79,7 @@ describe("initSentryServer", () => {
     ]).map(({ name }) => name);
 
     // `Http` comes back once, as the replacement that has sessions off.
-    expect(names).toEqual(["Dedupe", "LinkedErrors", "Http"]);
-    expect(names).not.toContain("ProcessSession");
+    expect(names).toEqual(["LinkedErrors", "Http"]);
   });
 
   it("replaces Http by one with no sessions and no incoming-request spans", () => {

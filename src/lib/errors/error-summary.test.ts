@@ -78,6 +78,14 @@ describe("errorSummary", () => {
     });
   });
 
+  it("keeps the digest, so the reference of an error page finds its line", () => {
+    const failure = Object.assign(new Error("x"), { digest: "1234567890" });
+    expect(errorSummary(failure)).toEqual({
+      name: "Error",
+      digest: "1234567890",
+    });
+  });
+
   it("drops a reason that is a sentence", () => {
     const error = errorWith("Error", { reason: "quoted alice@example.com" });
 

@@ -254,6 +254,45 @@ describe("onRequestError", () => {
   });
 });
 
+describe("how often onRequestError reports", () => {
+  const request = { path: "/dashboard", method: "GET", headers: {} };
+  const context = (routePath: string) => ({
+    routerKind: "App Router",
+    routePath,
+    routeType: "render",
+  });
+  const refused = () =>
+    Object.assign(new Error("x"), {
+      code: "ECONNREFUSED",
+      stack: "Error: x\n    at query (/app/db.js:1:2)",
+    });
+
+  it("is once a minute for the same failure of a page, and again after it", () => {
+    vi.useFakeTimers();
+    for (let i = 0; i < 20; i++) {
+      onRequestError(refused(), request, context("/throttle/a"));
+    }
+    expect(captureRequestError).toHaveBeenCalledTimes(1);
+    expect(scope.setTags).toHaveBeenCalledWith({ errorCode: "ECONNREFUSED" });
+
+    onRequestError(refused(), request, context("/throttle/b"));
+    vi.advanceTimersByTime(60_000);
+    onRequestError(refused(), request, context("/throttle/a"));
+    expect(captureRequestError).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  it("does not let one bug of a page hide another", () => {
+    const at = (line: number) =>
+      Object.assign(new TypeError("x"), {
+        stack: `TypeError: x\n    at render (/app/page.js:${line}:2)`,
+      });
+    onRequestError(at(1), request, context("/throttle/c"));
+    onRequestError(at(2), request, context("/throttle/c"));
+    expect(captureRequestError).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("flushSentry", () => {
   it("waits for the queue for two seconds at most", async () => {
     await flushSentry();
