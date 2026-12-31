@@ -49,34 +49,39 @@ function ImportControl() {
   }
 
   return (
-    <div className="space-y-3">
-      <input
-        ref={inputRef}
-        type="file"
-        accept="application/json,.json"
-        aria-label={t("importFile")}
-        tabIndex={-1}
-        className="sr-only"
-        disabled={isBusy}
-        onChange={chooseFile}
-      />
-      <Button
-        type="button"
-        variant="outline"
-        pending={isBusy}
-        onClick={() => inputRef.current?.click()}
-      >
-        <Upload />
-        {buttonLabel(t, state, isRefreshing)}
-      </Button>
-      {state.status === "invalid" && (
-        <p role="alert" className="text-sm text-destructive">
-          {errorText(state.error)}
-        </p>
-      )}
-      {state.status === "done" && (
-        <ImportSummaryView summary={state.summary} error={state.error} />
-      )}
+    <div>
+      <div className="space-y-3">
+        <input
+          ref={inputRef}
+          type="file"
+          accept="application/json,.json"
+          aria-label={t("importFile")}
+          tabIndex={-1}
+          className="sr-only"
+          disabled={isBusy}
+          onChange={chooseFile}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          pending={isBusy}
+          onClick={() => inputRef.current?.click()}
+        >
+          <Upload />
+          {buttonLabel(t, state, isRefreshing)}
+        </Button>
+        {state.status === "invalid" && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorText(state.error)}
+          </p>
+        )}
+      </div>
+      {/* Here before the summary is: a live region speaks for what comes into it. */}
+      <div role="status">
+        {state.status === "done" && (
+          <ImportSummaryView summary={state.summary} error={state.error} />
+        )}
+      </div>
     </div>
   );
 }

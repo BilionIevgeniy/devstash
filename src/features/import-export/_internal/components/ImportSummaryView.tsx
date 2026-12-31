@@ -13,7 +13,7 @@ export function ImportSummaryView({ summary, error }: ImportSummaryViewProps) {
   const t = useTranslations("importExport");
   const errorText = useErrorText();
   return (
-    <div role="status" className="space-y-2 rounded-md border p-4 text-sm">
+    <div className="mt-3 space-y-2 rounded-md border p-4 text-sm">
       <p>
         <span className="font-medium">
           {error ? t("stopped") : t("finished")}
