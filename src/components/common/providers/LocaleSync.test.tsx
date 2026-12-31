@@ -39,6 +39,12 @@ function hear(data: unknown) {
   act(() => FakeChannel.last?.hear(data));
 }
 
+// Later than any choice of the test before it, unless it says when.
+let clock = 1;
+function choice(locale: string, at = clock++) {
+  return { locale, at };
+}
+
 beforeEach(() => {
   vi.resetModules();
   FakeChannel.sent = [];
@@ -56,7 +62,7 @@ describe("LocaleSync", () => {
     render(<LocaleSync />);
     expect(refresh).not.toHaveBeenCalled();
 
-    hear("de");
+    hear(choice("de"));
     expect(refresh).toHaveBeenCalledOnce();
   });
 
@@ -64,9 +70,10 @@ describe("LocaleSync", () => {
     const { LocaleSync } = await load();
     render(<LocaleSync />);
 
-    hear("en");
-    hear("fr");
+    hear(choice("en"));
+    hear(choice("fr"));
     hear({ locale: "de" });
+    hear("de");
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -75,7 +82,10 @@ describe("LocaleSync", () => {
   it("follows a choice made while it was away", async () => {
     const { LocaleSync, announceLocale } = await load();
     announceLocale("de");
-    expect(FakeChannel.sent).toEqual(["which", "de"]);
+    expect(FakeChannel.sent).toEqual([
+      "which",
+      { locale: "de", at: expect.any(Number) },
+    ]);
     expect(refresh).not.toHaveBeenCalled();
 
     render(<LocaleSync />);
@@ -97,7 +107,18 @@ describe("LocaleSync", () => {
 
     act(() => announceLocale("de"));
     hear("which");
-    expect(FakeChannel.sent).toEqual(["which", "de", "de"]);
+    const [, told, answered] = FakeChannel.sent;
+    expect(told).toMatchObject({ locale: "de" });
+    expect(answered).toEqual(told);
+  });
+
+  // An answer to another tab's question goes to everybody, late or not.
+  it("takes no older choice over a newer one", async () => {
+    const { LocaleSync } = await load();
+    render(<LocaleSync />, { locale: "de" });
+    hear(choice("de", 20));
+    hear(choice("en", 10));
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("does not refresh the tab that chose", async () => {
@@ -141,8 +162,8 @@ describe("LocaleSync", () => {
       </NextIntlClientProvider>
     );
     const { rerender } = render(at("en"));
-    hear("de");
-    hear("en");
+    hear(choice("de"));
+    hear(choice("en"));
     expect(refresh).toHaveBeenCalledOnce();
 
     rerender(at("de"));

@@ -12,9 +12,26 @@ const CHANNEL_NAME = "devstash-locale";
 /** A new document asks, since a choice made while it loaded was not heard. */
 const ASK = "which";
 
+/** `at` orders the choices of all tabs: an old answer never beats a new one. */
+interface Choice {
+  locale: Locale;
+  at: number;
+}
+
 let channel: BroadcastChannel | undefined;
-let chosen: Locale | undefined;
+let chosen: Choice | undefined;
 const listeners = new Set<() => void>();
+
+function isChoice(data: unknown): data is Choice {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "locale" in data &&
+    isLocale(data.locale) &&
+    "at" in data &&
+    typeof data.at === "number"
+  );
+}
 
 // One channel for the document, opened with the first use and never closed: a
 // layout that is hidden (React's <Activity>) has no effects, and must still
@@ -24,7 +41,7 @@ function open(): BroadcastChannel | undefined {
   channel = new BroadcastChannel(CHANNEL_NAME);
   channel.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
     if (data === ASK && chosen !== undefined) channel?.postMessage(chosen);
-    if (!isLocale(data)) return;
+    if (!isChoice(data) || data.at <= (chosen?.at ?? 0)) return;
     chosen = data;
     tellThisDocument();
   });
@@ -34,7 +51,7 @@ function open(): BroadcastChannel | undefined {
 
 /** The last language chosen since this document began, in any tab. */
 export function chosenLocale(): Locale | undefined {
-  return chosen;
+  return chosen?.locale;
 }
 
 function tellThisDocument(): void {
@@ -50,8 +67,8 @@ export function announceLocale(
   locale: Locale,
   { hereToo = false }: { hereToo?: boolean } = {},
 ): void {
-  open()?.postMessage(locale);
-  chosen = locale;
+  chosen = { locale, at: Date.now() };
+  open()?.postMessage(chosen);
   if (hereToo) tellThisDocument();
 }
 
