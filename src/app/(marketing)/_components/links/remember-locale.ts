@@ -17,7 +17,7 @@ export function rememberLocale(locale: Locale): void {
     body: JSON.stringify({ locale }),
   })
     .then((response) => {
-      if (response.ok) announceLocale(locale);
+      if (response.ok) announceLocale(locale, { hereToo: true });
     })
     .catch(() => {});
 }

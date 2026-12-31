@@ -90,6 +90,15 @@ describe("LocaleSync", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  // The homepage's link: its request ends when the sign-in page is there.
+  it("follows a choice of this document that was stored late", async () => {
+    const { LocaleSync, announceLocale } = await load();
+    render(<LocaleSync />);
+
+    act(() => announceLocale("de", { hereToo: true }));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
   it("asks once for a page of the back-forward cache", async () => {
     const { LocaleSync } = await load();
     render(<LocaleSync />);

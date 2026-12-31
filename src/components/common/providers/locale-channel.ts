@@ -23,7 +23,7 @@ function open(): BroadcastChannel | undefined {
   channel.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
     if (!isLocale(data)) return;
     chosen = data;
-    for (const listener of listeners) listener();
+    tellThisDocument();
   });
   return channel;
 }
@@ -33,12 +33,22 @@ export function chosenLocale(): Locale | undefined {
   return chosen;
 }
 
+function tellThisDocument(): void {
+  for (const listener of listeners) listener();
+}
+
 // After the cookie is set: a tab that asked the server earlier would get the
-// old language again. This document's own listeners are not told, since the
-// choice already refreshes or leaves the page it was made on.
-export function announceLocale(locale: Locale): void {
+// old language again. The channel never answers its sender. `hereToo` tells the
+// layouts of this document as well: for the homepage's link, whose request may
+// end after the visitor has gone on to a sign-in page. The user menu leaves it
+// out, since its action has refreshed this tab already.
+export function announceLocale(
+  locale: Locale,
+  { hereToo = false }: { hereToo?: boolean } = {},
+): void {
   open()?.postMessage(locale);
   chosen = locale;
+  if (hereToo) tellThisDocument();
 }
 
 export function onLocaleAnnounced(listener: () => void): () => void {
