@@ -67,6 +67,9 @@ function getR2(): R2Config {
       region: "auto",
       ...r2Endpoint(accountId, process.env.R2_ENDPOINT),
       credentials: { accessKeyId, secretAccessKey },
+      // The SDK's default adds a checksum of the body to every PUT. A presigned
+      // one has no body yet, so the URL would claim the checksum of an empty file.
+      requestChecksumCalculation: "WHEN_REQUIRED",
     }),
     bucket,
   };
