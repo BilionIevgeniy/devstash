@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { firstCharacter, getInitials } from "@/lib/utils";
+import { firstCodePoint, getInitials } from "@/lib/utils";
 
 interface UserAvatarProps extends Pick<
   ComponentProps<typeof Avatar>,
@@ -16,7 +16,7 @@ interface UserAvatarProps extends Pick<
 function getFallbackText(name?: string | null, email?: string | null): string {
   const initials = getInitials(name?.trim() ?? "");
   if (initials) return initials;
-  return firstCharacter(email?.trim() ?? "").toUpperCase() || "?";
+  return firstCodePoint(email?.trim() ?? "").toUpperCase() || "?";
 }
 
 export function UserAvatar({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compareNames,
-  firstCharacter,
+  firstCodePoint,
   getInitials,
   storedForms,
   truncateText,
@@ -84,11 +84,11 @@ describe("truncateText at its edges", () => {
   );
 });
 
-describe("firstCharacter", () => {
+describe("firstCodePoint", () => {
   it("is a whole character, or nothing", () => {
-    expect(firstCharacter("ada@devstash.io")).toBe("a");
-    expect(firstCharacter("😀@devstash.io")).toBe("😀");
-    expect(firstCharacter("")).toBe("");
+    expect(firstCodePoint("ada@devstash.io")).toBe("a");
+    expect(firstCodePoint("😀@devstash.io")).toBe("😀");
+    expect(firstCodePoint("")).toBe("");
   });
 });
 
