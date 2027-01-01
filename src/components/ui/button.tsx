@@ -57,8 +57,9 @@ type ButtonProps = React.ComponentProps<"button"> &
          */
         pending?: boolean;
       }
-    // The child's own handler would run before the one that ignores the click.
-    | { asChild: true; pending?: never }
+    // The child's own handler would run before the one that ignores the click,
+    // and `disabled` does nothing on a link, which is what the child usually is.
+    | { asChild: true; pending?: never; disabled?: never }
   );
 
 function Button({
