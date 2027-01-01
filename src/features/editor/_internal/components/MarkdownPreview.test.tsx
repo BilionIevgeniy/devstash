@@ -31,4 +31,30 @@ describe("MarkdownPreview", () => {
     expect(link).toHaveAttribute("href", "https://docs.example.com");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
+
+  it("names footnotes in the language of the page and keeps them in it", () => {
+    render(
+      <>
+        <MarkdownPreview value={"See[^a]\n\n[^a]: The source"} />
+        <MarkdownPreview value={"Also[^a]\n\n[^a]: Another source"} />
+      </>,
+      { locale: "de" },
+    );
+
+    expect(screen.getAllByRole("heading", { name: "Fußnoten" })).toHaveLength(
+      2,
+    );
+    const [to] = screen.getAllByRole("link", { name: "1" });
+    const [back] = screen.getAllByRole("link", { name: "Zurück zu Stelle 1" });
+    for (const [link, target] of [
+      [to, "The source"],
+      [back, "1"],
+    ] as const) {
+      expect(link).not.toHaveAttribute("target");
+      const id = link.getAttribute("href")?.slice(1) ?? "";
+      const found = document.querySelectorAll(`[id="${id}"]`);
+      expect(found).toHaveLength(1);
+      expect(found[0]).toHaveTextContent(target);
+    }
+  });
 });
