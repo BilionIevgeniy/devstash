@@ -296,6 +296,57 @@ test.describe("a language chosen elsewhere", () => {
     );
   });
 
+  // The cookie is written German, then English; the script of the German choice
+  // runs last. Both tabs have to end in the language of the cookie.
+  test("two choices at once end in the language of the cookie", async ({
+    page,
+    context,
+  }) => {
+    await signInFreshUser(page, "free");
+    const other = await context.newPage();
+    await other.goto("/items/notes");
+
+    const release = Promise.withResolvers<void>();
+    const stored = Promise.withResolvers<void>();
+    await page.route("**/dashboard", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      // The fetch stores the cookie; the held answer must not write it again.
+      const answer = await route.fetch();
+      const headers = answer.headers();
+      delete headers["set-cookie"];
+      stored.resolve();
+      await release.promise;
+      await route.fulfill({ response: answer, headers });
+    });
+    await openUserMenu(page);
+    await page.getByRole("menuitemradio", { name: "Deutsch" }).click();
+    await stored.promise;
+
+    // The other tab is German after a reload, before it was told anything.
+    await other.reload();
+    await expect(other.locator("html")).toHaveAttribute("lang", "de");
+    await openUserMenu(other);
+    await other.getByRole("menuitemradio", { name: "English" }).click();
+    await expect(other.locator("html")).toHaveAttribute("lang", "en");
+    release.resolve();
+
+    for (const tab of [page, other]) {
+      await expect(tab.locator("html")).toHaveAttribute("lang", "en");
+      await expect(
+        tab.getByRole("complementary").getByText("Types", { exact: true }),
+      ).toBeVisible();
+    }
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("complementary")
+      .getByRole("link", { name: /^Notes/ })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Notes" }),
+    ).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+
   // Its HTML has the old language already, and no script hears the message.
   test("reaches a tab that was still loading", async ({ page, context }) => {
     await signInFreshUser(page, "free");

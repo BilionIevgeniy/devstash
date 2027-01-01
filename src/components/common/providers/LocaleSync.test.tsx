@@ -1,7 +1,5 @@
-import { act } from "react";
+import { act, Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import type { Locale } from "@/i18n/config";
 
 import { render } from "../../../../test/intl";
 
@@ -28,22 +26,19 @@ class FakeChannel {
   }
 }
 
-// The module keeps the choice for the document, so every test loads its own.
+// The module counts the changes of a document, so every test loads its own.
 async function load() {
   const { LocaleSync } = await import("./LocaleSync");
-  const { announceLocale } = await import("./locale-channel");
-  return { LocaleSync, announceLocale };
+  const { announceLanguageChange } = await import("./locale-channel");
+  return { LocaleSync, announceLanguageChange };
 }
 
 function hear(data: unknown) {
   act(() => FakeChannel.last?.hear(data));
 }
 
-// Later than any choice of the test before it, unless it says when.
-let clock = 1;
-function choice(locale: string, at = clock++) {
-  return { locale, at };
-}
+const LATER = Date.now() + 60_000;
+const BEFORE_LOAD = performance.timeOrigin - 1;
 
 beforeEach(() => {
   vi.resetModules();
@@ -57,116 +52,127 @@ afterEach(() => {
 });
 
 describe("LocaleSync", () => {
-  it("asks the server again when another tab chose another language", async () => {
+  it("asks the server after every change in another tab", async () => {
     const { LocaleSync } = await load();
     render(<LocaleSync />);
     expect(refresh).not.toHaveBeenCalled();
 
-    hear(choice("de"));
+    hear({ type: "changed", at: LATER });
+    expect(refresh).toHaveBeenCalledOnce();
+    // Its refresh may have left before the second cookie was written.
+    hear({ type: "changed", at: LATER });
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  // The cookie: this tab's choice, then the other's. The scripts: the other's,
+  // then this one's, so a comparison of times would keep the wrong language.
+  it("follows a tab whose clock says it chose earlier", async () => {
+    const { LocaleSync, announceLanguageChange } = await load();
+    render(<LocaleSync />, { locale: "de" });
+
+    act(() => announceLanguageChange());
+    expect(refresh).not.toHaveBeenCalled();
+    hear({ type: "changed", at: Date.now() - 5_000 });
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it("does nothing for its own language or for what is no language", async () => {
+  it("hears nothing in a message of another shape", async () => {
     const { LocaleSync } = await load();
     render(<LocaleSync />);
 
-    hear(choice("en"));
-    hear(choice("fr"));
-    hear({ locale: "de" });
-    hear("de");
+    for (const data of ["de", null, { locale: "de", at: LATER }, { at: 1 }]) {
+      hear(data);
+    }
+    hear({ type: "changed" });
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  // Hidden, or not there yet, when the choice was made: the homepage's link
-  // and then Back to a sign-in page of the same document.
-  it("follows a choice made while it was away", async () => {
-    const { LocaleSync, announceLocale } = await load();
-    announceLocale("de");
-    expect(FakeChannel.sent).toEqual([
-      "which",
-      { locale: "de", at: expect.any(Number) },
-    ]);
-    expect(refresh).not.toHaveBeenCalled();
-
+  // The homepage's link, and then a sign-in page of the same document.
+  it("follows a change made before it was there", async () => {
+    const { LocaleSync, announceLanguageChange } = await load();
+    announceLanguageChange();
     render(<LocaleSync />);
+
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  // Its HTML has the old language, and the message came before its scripts.
-  it("asks the other tabs what was chosen while it loaded", async () => {
+  it("follows on its return what it missed while it was hidden", async () => {
     const { LocaleSync } = await load();
-    render(<LocaleSync />);
-    expect(FakeChannel.sent).toEqual(["which"]);
-  });
-
-  it("answers a tab that asks, once there was a choice", async () => {
-    const { LocaleSync, announceLocale } = await load();
-    render(<LocaleSync />, { locale: "de" });
-    hear("which");
-    expect(FakeChannel.sent).toEqual(["which"]);
-
-    act(() => announceLocale("de"));
-    hear("which");
-    const [, told, answered] = FakeChannel.sent;
-    expect(told).toMatchObject({ locale: "de" });
-    expect(answered).toEqual(told);
-  });
-
-  // An answer to another tab's question goes to everybody, late or not.
-  it("takes no older choice over a newer one", async () => {
-    const { LocaleSync } = await load();
-    render(<LocaleSync />, { locale: "de" });
-    hear(choice("de", 20));
-    hear(choice("en", 10));
+    const at = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <LocaleSync />
+      </Activity>
+    );
+    const { rerender } = render(at("visible"));
+    rerender(at("hidden"));
+    hear({ type: "changed", at: LATER });
     expect(refresh).not.toHaveBeenCalled();
+
+    rerender(at("visible"));
+    expect(refresh).toHaveBeenCalledOnce();
+    rerender(at("hidden"));
+    rerender(at("visible"));
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it("does not refresh the tab that chose", async () => {
-    const { LocaleSync, announceLocale } = await load();
-    render(<LocaleSync />, { locale: "de" });
-
-    act(() => announceLocale("de"));
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
-  // The homepage's link: its request ends when the sign-in page is there.
-  it("follows a choice of this document that was stored late", async () => {
-    const { LocaleSync, announceLocale } = await load();
+  // Its request ends when the sign-in page is there.
+  it("follows a change of this document that was stored late", async () => {
+    const { LocaleSync, announceLanguageChange } = await load();
     render(<LocaleSync />);
 
-    act(() => announceLocale("de", { hereToo: true }));
+    act(() => announceLanguageChange({ hereToo: true }));
     expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("asks once for a page of the back-forward cache", async () => {
     const { LocaleSync } = await load();
     render(<LocaleSync />);
+    const show = (persisted: boolean) =>
+      act(() => {
+        window.dispatchEvent(
+          new PageTransitionEvent("pageshow", { persisted }),
+        );
+      });
 
-    window.dispatchEvent(
-      new PageTransitionEvent("pageshow", { persisted: false }),
-    );
+    show(false);
     expect(refresh).not.toHaveBeenCalled();
-    window.dispatchEvent(
-      new PageTransitionEvent("pageshow", { persisted: true }),
-    );
+    show(true);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+// Its HTML has the old language, and the message came before its scripts.
+describe("a document that was still loading", () => {
+  it("asks the other tabs", async () => {
+    const { LocaleSync } = await load();
+    render(<LocaleSync />);
+
+    expect(FakeChannel.sent).toEqual([{ type: "which" }]);
+  });
+
+  it("follows the change that came after its load began, once", async () => {
+    const { LocaleSync } = await load();
+    render(<LocaleSync />);
+
+    hear({ type: "known", at: BEFORE_LOAD });
+    expect(refresh).not.toHaveBeenCalled();
+    hear({ type: "known", at: LATER });
+    hear({ type: "known", at: LATER });
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  // en → de → en before the refresh of the first has landed.
-  it("compares again when the language it shows has changed", async () => {
-    const { LocaleSync } = await load();
-    const { NextIntlClientProvider } = await import("next-intl");
-    const at = (locale: Locale) => (
-      <NextIntlClientProvider locale={locale} messages={{}}>
-        <LocaleSync />
-      </NextIntlClientProvider>
-    );
-    const { rerender } = render(at("en"));
-    hear(choice("de"));
-    hear(choice("en"));
-    expect(refresh).toHaveBeenCalledOnce();
+  it("is answered by a tab that knows of a change, and only by one", async () => {
+    const { LocaleSync, announceLanguageChange } = await load();
+    render(<LocaleSync />);
+    FakeChannel.sent = [];
+    hear({ type: "which" });
+    expect(FakeChannel.sent).toEqual([]);
 
-    rerender(at("de"));
-    expect(refresh).toHaveBeenCalledTimes(2);
+    act(() => announceLanguageChange());
+    hear({ type: "which" });
+    expect(FakeChannel.sent).toEqual([
+      { type: "changed", at: expect.any(Number) },
+      { type: "known", at: expect.any(Number) },
+    ]);
   });
 });

@@ -8,7 +8,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
-import { announceLocale } from "@/components/common/providers/locale-channel";
+import { announceLanguageChange } from "@/components/common/providers/locale-channel";
 import { useErrorText } from "@/components/common/hooks/use-error-text";
 import { setLocale } from "@/features/app-shell/actions/locale";
 import { LOCALES, type Locale } from "@/i18n/config";
@@ -29,7 +29,7 @@ export function LanguageMenu() {
     startTransition(async () => {
       try {
         const result = await setLocale(next);
-        if (result.success) announceLocale(next);
+        if (result.success) announceLanguageChange();
         else toast.error(errorText(result));
       } catch (error) {
         // A session that ended redirects to sign-in, which must go on.
