@@ -17,6 +17,7 @@
   "view": "View",
   "footnotes": "Footnotes",
   "footnoteBack": "Back to reference {number, number}",
+  "footnoteBackRepeat": "Back to reference {number, number}-{repeat, number}",
   "nothingToPreview": "Nothing to preview",
   "taskDone": "Done",
   "taskOpen": "Not done",
