@@ -321,6 +321,7 @@ test.describe("a language chosen elsewhere", () => {
     await openUserMenu(page);
     await page.getByRole("menuitemradio", { name: "Deutsch" }).click();
     await stored.promise;
+    await expect(page.getByText("Switching…")).toBeVisible();
 
     // The other tab is German after a reload, before it was told anything.
     await other.reload();
@@ -329,6 +330,9 @@ test.describe("a language chosen elsewhere", () => {
     await other.getByRole("menuitemradio", { name: "English" }).click();
     await expect(other.locator("html")).toHaveAttribute("lang", "en");
     release.resolve();
+    // The German answer has landed and its script has run: only now is the
+    // language of this tab the one under test.
+    await expect(page.getByText(/^(Switching|Wird umgestellt)/)).toBeHidden();
 
     for (const tab of [page, other]) {
       await expect(tab.locator("html")).toHaveAttribute("lang", "en");

@@ -22,6 +22,12 @@ let channel: BroadcastChannel | undefined;
 let changes = 0;
 /** When the last one was. The clock only tells an answer that is news. */
 let changedAt: number | undefined;
+/**
+ * When this document began to load, on the clock the other tabs use.
+ * `performance.timeOrigin` may be on another: it is fixed with the process and
+ * does not follow a sleep or a clock that is set.
+ */
+let loadedFrom = 0;
 const listeners = new Set<() => void>();
 
 function isMessage(data: unknown): data is Message {
@@ -54,7 +60,7 @@ function receive({ data }: MessageEvent<unknown>): void {
   // An answer goes to every tab. It is news to one that has not heard of that
   // change, and to a new document only when the change came after the start of
   // its load: its HTML is newer than any change before.
-  const isNews = data.at > (changedAt ?? performance.timeOrigin);
+  const isNews = data.at > (changedAt ?? loadedFrom);
   if (data.type === "known" && !isNews) return;
   noteChange(data.at);
   tellThisDocument();
@@ -74,6 +80,7 @@ function onPageShow({ persisted }: PageTransitionEvent): void {
 function open(): BroadcastChannel | undefined {
   if (channel || typeof BroadcastChannel === "undefined") return channel;
   channel = new BroadcastChannel(CHANNEL_NAME);
+  loadedFrom = Date.now() - performance.now();
   channel.addEventListener("message", receive);
   window.addEventListener("pageshow", onPageShow);
   send({ type: "which" });

@@ -79,11 +79,12 @@ describe.each(LOCALES)("every %s message", (locale) => {
       timeZone: "Europe/Berlin",
     });
     const message = messageAt(messages, key);
-    const names = [...message.matchAll(/\{(\w+)/g)].map(([, name]) => name);
-    const tags = [...message.matchAll(/<(\w+)>/g)].map(([, tag]) => tag);
+    const taken = icuArguments(message);
+    const tags = taken.filter(({ format }) => format === "tag");
+    const names = taken.filter(({ format }) => format !== "tag");
     const params = Object.fromEntries([
-      ...names.map((name) => [name, 2]),
-      ...tags.map((tag) => [tag, (chunks: string) => chunks]),
+      ...names.map(({ name }) => [name, 2]),
+      ...tags.map(({ name }) => [name, (chunks: string) => chunks]),
     ]);
 
     // A message with tags (<strong>) is formatted as markup, like t.rich.

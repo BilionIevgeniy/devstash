@@ -38,7 +38,7 @@ function hear(data: unknown) {
 }
 
 const LATER = Date.now() + 60_000;
-const BEFORE_LOAD = performance.timeOrigin - 1;
+const BEFORE_LOAD = Date.now() - performance.now() - 1_000;
 
 beforeEach(() => {
   vi.resetModules();
@@ -141,6 +141,28 @@ describe("LocaleSync", () => {
   });
 });
 
+describe("LocaleSync in a hidden layout", () => {
+  it("asks on its return when the page came from the back-forward cache", async () => {
+    const { LocaleSync } = await load();
+    const at = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <LocaleSync />
+      </Activity>
+    );
+    const { rerender } = render(at("visible"));
+    rerender(at("hidden"));
+    act(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+    expect(refresh).not.toHaveBeenCalled();
+
+    rerender(at("visible"));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
 // Its HTML has the old language, and the message came before its scripts.
 describe("a document that was still loading", () => {
   it("asks the other tabs", async () => {
@@ -159,6 +181,16 @@ describe("a document that was still loading", () => {
     hear({ type: "known", at: LATER });
     hear({ type: "known", at: LATER });
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("takes no answer about a change it has followed, whatever came last", async () => {
+    const { LocaleSync } = await load();
+    render(<LocaleSync />);
+
+    hear({ type: "changed", at: LATER });
+    hear({ type: "changed", at: LATER - 1_000 });
+    hear({ type: "known", at: LATER });
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it("is answered by a tab that knows of a change, and only by one", async () => {
