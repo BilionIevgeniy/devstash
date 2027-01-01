@@ -40,7 +40,7 @@ export function TagFilter({ tags, value, onChange }: TagFilterProps) {
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent aria-label={t("filterByTag")}>
         <SelectItem value={ALL_TAGS}>{t("allTags")}</SelectItem>
         {options.map((tag) => (
           <SelectItem key={tag} value={`${TAG_PREFIX}${tag}`}>

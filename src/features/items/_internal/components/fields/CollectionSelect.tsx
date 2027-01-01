@@ -43,7 +43,8 @@ function statusKey(
 
 // The id goes on the trigger for the label, which leaves the menu's own
 // aria-labelledby pointing at nothing, so the menu is named directly. A tick
-// keeps the menu open, to pick several.
+// keeps the menu open, to pick several. The label also takes the place of the
+// button's text as its name, so the choice is its description.
 export function CollectionSelect({
   value,
   onChange,
@@ -77,8 +78,9 @@ export function CollectionSelect({
               variant="outline"
               className="w-full justify-between font-normal"
               disabled={disabled}
+              aria-describedby={`${id}-choice`}
             >
-              <span className="truncate">
+              <span id={`${id}-choice`} className="truncate">
                 {summary.kind === "none"
                   ? t("collectionSelect.choose")
                   : summary.kind === "count"
