@@ -28,13 +28,12 @@ function messageAt(tree: Tree, path: string): string {
 // yearly price). Not the format, nor the branches of a `plural`: German may
 // need one where English prints the number.
 function placeholdersOf(message: string): string[] {
-  const names = icuArguments(message).flatMap(({ name, format, branches }) =>
-    format === "select"
-      ? [name, ...branches.map((branch) => `${name}: ${branch}`)]
-      : [name],
-  );
-  const tags = [...message.matchAll(/<\w+>/g)].map(([tag]) => tag);
-  return [...new Set([...names, ...tags])].sort();
+  const names = icuArguments(message).flatMap(({ name, format, branches }) => {
+    if (format === "tag") return [`<${name}>`];
+    if (format !== "select") return [name];
+    return [name, ...branches.map((branch) => `${name}: ${branch}`)];
+  });
+  return [...new Set(names)].sort();
 }
 
 const english = messagesFor("en") as unknown as Tree;
@@ -80,11 +79,12 @@ describe.each(LOCALES)("every %s message", (locale) => {
       timeZone: "Europe/Berlin",
     });
     const message = messageAt(messages, key);
-    const names = [...message.matchAll(/\{(\w+)/g)].map(([, name]) => name);
-    const tags = [...message.matchAll(/<(\w+)>/g)].map(([, tag]) => tag);
+    const taken = icuArguments(message);
+    const tags = taken.filter(({ format }) => format === "tag");
+    const names = taken.filter(({ format }) => format !== "tag");
     const params = Object.fromEntries([
-      ...names.map((name) => [name, 2]),
-      ...tags.map((tag) => [tag, (chunks: string) => chunks]),
+      ...names.map(({ name }) => [name, 2]),
+      ...tags.map(({ name }) => [name, (chunks: string) => chunks]),
     ]);
 
     // A message with tags (<strong>) is formatted as markup, like t.rich.

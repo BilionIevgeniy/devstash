@@ -1,6 +1,6 @@
 import "client-only";
 
-import { announceLocale } from "@/components/common/providers/locale-channel";
+import { announceLanguageChange } from "@/components/common/providers/locale-channel";
 import type { Locale } from "@/i18n/config";
 
 // Tells the server which language the visitor picked on the homepage, so the
@@ -17,7 +17,7 @@ export function rememberLocale(locale: Locale): void {
     body: JSON.stringify({ locale }),
   })
     .then((response) => {
-      if (response.ok) announceLocale(locale, { hereToo: true });
+      if (response.ok) announceLanguageChange({ hereToo: true });
     })
     .catch(() => {});
 }

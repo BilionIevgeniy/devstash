@@ -14,7 +14,9 @@ const TOTALS = 2;
 // The built-in types; a user with custom types has more.
 const TYPE_ROWS = 7;
 // Client components, so a fallback reads no request (PageHeader).
-// A long date, for the line that wraps on a phone.
+// Any date does: with the month cut ("medium") the line breaks at the same
+// widths for a short date and a long one. Written out, "September 28" took a
+// second line on a phone and "May 1" did not, so the page moved by a line.
 const TYPICAL_DATE = new Date("2025-11-30T12:00:00Z");
 
 export function ProfileInfoSkeleton() {
@@ -31,7 +33,7 @@ export function ProfileInfoSkeleton() {
           <Skeleton className="h-4 w-44 max-w-full" />
         </div>
         <SkeletonText className="mt-1 text-sm">
-          {t("memberSince", { date: format.dateTime(TYPICAL_DATE, "long") })}
+          {t("memberSince", { date: format.dateTime(TYPICAL_DATE, "medium") })}
         </SkeletonText>
       </div>
     </div>

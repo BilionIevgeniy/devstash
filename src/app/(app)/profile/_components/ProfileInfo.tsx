@@ -31,7 +31,7 @@ export async function ProfileInfo() {
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("memberSince", {
-            date: format.dateTime(profile.createdAt, "long"),
+            date: format.dateTime(profile.createdAt, "medium"),
           })}
         </p>
       </div>

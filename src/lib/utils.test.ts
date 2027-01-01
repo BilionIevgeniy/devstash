@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compareNames,
-  firstCharacter,
+  firstCodePoint,
   getInitials,
   storedForms,
   truncateText,
@@ -20,7 +20,7 @@ describe("getInitials", () => {
     expect(getInitials("Ada")).toBe("A");
   });
 
-  it("never cuts a character in half", () => {
+  it("never cuts a surrogate pair in half", () => {
     expect(getInitials("😀 Max")).toBe("😀M");
     expect(getInitials("Ada 🚀")).toBe("A🚀");
     expect(getInitials("😀 😀")).toBe("😀😀");
@@ -84,11 +84,17 @@ describe("truncateText at its edges", () => {
   );
 });
 
-describe("firstCharacter", () => {
-  it("is a whole character, or nothing", () => {
-    expect(firstCharacter("ada@devstash.io")).toBe("a");
-    expect(firstCharacter("😀@devstash.io")).toBe("😀");
-    expect(firstCharacter("")).toBe("");
+describe("firstCodePoint", () => {
+  it("is a whole code point, or nothing", () => {
+    expect(firstCodePoint("ada@devstash.io")).toBe("a");
+    expect(firstCodePoint("😀@devstash.io")).toBe("😀");
+    expect(firstCodePoint("")).toBe("");
+  });
+
+  // What it does not promise: a visible character can be several code points.
+  it("can be less than a person sees as one character", () => {
+    expect(firstCodePoint("👩‍💻 Ada")).toBe("👩");
+    expect(firstCodePoint("🇩🇪 Max")).toBe("🇩");
   });
 });
 

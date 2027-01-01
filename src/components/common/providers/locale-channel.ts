@@ -1,78 +1,117 @@
 import "client-only";
 
-import { isLocale, type Locale } from "@/i18n/config";
-
-// The language chosen in this browser, told from tab to tab. The choice itself
-// is the httpOnly cookie, which no script can read (ADR 0024), so a tab learns
-// of it by a message and asks the server again (LocaleSync). A message and not
-// localStorage (createStorageStore): a second copy of the cookie could
-// disagree with it, and would be one more stored value to declare.
+// That the language changed in this browser, told from tab to tab. Never which
+// one: the choice is the httpOnly cookie, which no script can read (ADR 0024),
+// and two tabs can choose at once. The order in which their scripts run is not
+// the order in which the cookie was written, so a tab that hears of a change
+// asks the server again (LocaleSync). Each tab tells after its own cookie is
+// stored, so the last one written is always followed by a message. A message
+// and not localStorage (createStorageStore), which would be a second copy of
+// the cookie and one more stored value to declare.
 
 const CHANNEL_NAME = "devstash-locale";
-/** A new document asks, since a choice made while it loaded was not heard. */
-const ASK = "which";
 
-/** `at` orders the choices of all tabs: an old answer never beats a new one. */
-interface Choice {
-  locale: Locale;
-  at: number;
-}
+type Message =
+  | { type: "changed"; at: number }
+  /** A new document asks: a change made while it loaded was not heard. */
+  | { type: "which" }
+  | { type: "known"; at: number };
 
 let channel: BroadcastChannel | undefined;
-let chosen: Choice | undefined;
+/** How many changes this document knows of: what LocaleSync has to follow. */
+let changes = 0;
+/** When the last one was. The clock only tells an answer that is news. */
+let changedAt: number | undefined;
+/**
+ * When this document began to load, on the clock the other tabs use.
+ * `performance.timeOrigin` may be on another: it is fixed with the process and
+ * does not follow a sleep or a clock that is set.
+ */
+let loadedFrom = 0;
 const listeners = new Set<() => void>();
 
-function isChoice(data: unknown): data is Choice {
+function isMessage(data: unknown): data is Message {
+  if (typeof data !== "object" || data === null || !("type" in data)) {
+    return false;
+  }
+  if (data.type === "which") return true;
   return (
-    typeof data === "object" &&
-    data !== null &&
-    "locale" in data &&
-    isLocale(data.locale) &&
+    (data.type === "changed" || data.type === "known") &&
     "at" in data &&
     typeof data.at === "number"
   );
-}
-
-// One channel for the document, opened with the first use and never closed: a
-// layout that is hidden (React's <Activity>) has no effects, and must still
-// find out on its return what was chosen meanwhile.
-function open(): BroadcastChannel | undefined {
-  if (channel || typeof BroadcastChannel === "undefined") return channel;
-  channel = new BroadcastChannel(CHANNEL_NAME);
-  channel.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
-    if (data === ASK && chosen !== undefined) channel?.postMessage(chosen);
-    if (!isChoice(data) || data.at <= (chosen?.at ?? 0)) return;
-    chosen = data;
-    tellThisDocument();
-  });
-  channel.postMessage(ASK);
-  return channel;
-}
-
-/** The last language chosen since this document began, in any tab. */
-export function chosenLocale(): Locale | undefined {
-  return chosen?.locale;
 }
 
 function tellThisDocument(): void {
   for (const listener of listeners) listener();
 }
 
-// After the cookie is set: a tab that asked the server earlier would get the
-// old language again. The channel never answers its sender. `hereToo` tells the
-// layouts of this document as well: for the homepage's link, whose request may
-// end after the visitor has gone on to a sign-in page. The user menu leaves it
-// out, since its action has refreshed this tab already.
-export function announceLocale(
-  locale: Locale,
-  { hereToo = false }: { hereToo?: boolean } = {},
-): void {
-  chosen = { locale, at: Date.now() };
-  open()?.postMessage(chosen);
+function noteChange(at: number): void {
+  changes += 1;
+  changedAt = Math.max(at, changedAt ?? 0);
+}
+
+function receive({ data }: MessageEvent<unknown>): void {
+  if (!isMessage(data)) return;
+  if (data.type === "which") {
+    if (changedAt !== undefined) send({ type: "known", at: changedAt });
+    return;
+  }
+  // An answer goes to every tab. It is news to one that has not heard of that
+  // change, and to a new document only when the change came after the start of
+  // its load: its HTML is newer than any change before.
+  const isNews = data.at > (changedAt ?? loadedFrom);
+  if (data.type === "known" && !isNews) return;
+  noteChange(data.at);
+  tellThisDocument();
+}
+
+// A page of the back-forward cache may have missed a message, also when the
+// layout that has to follow is hidden. No change is known, so nobody is told.
+function onPageShow({ persisted }: PageTransitionEvent): void {
+  if (!persisted) return;
+  changes += 1;
+  tellThisDocument();
+}
+
+// One channel for the document, opened with the first use and never closed: a
+// layout that is hidden (React's <Activity>) has no effects, and must still
+// find out on its return that there was a change.
+function open(): BroadcastChannel | undefined {
+  if (channel || typeof BroadcastChannel === "undefined") return channel;
+  channel = new BroadcastChannel(CHANNEL_NAME);
+  loadedFrom = Date.now() - performance.now();
+  channel.addEventListener("message", receive);
+  window.addEventListener("pageshow", onPageShow);
+  send({ type: "which" });
+  return channel;
+}
+
+function send(message: Message): void {
+  channel?.postMessage(message);
+}
+
+/** The changes since this document began, in any tab. */
+export function languageChanges(): number {
+  return changes;
+}
+
+// After the cookie is stored, or a tab that asks the server at once would get
+// the old language again. The channel never answers its sender. `hereToo` tells
+// the layouts of this document as well: for the homepage's link, whose request
+// may end after the visitor has gone on to a sign-in page. The user menu leaves
+// it out, since its action has refreshed this tab already.
+export function announceLanguageChange({
+  hereToo = false,
+}: { hereToo?: boolean } = {}): void {
+  open();
+  const at = Date.now();
+  noteChange(at);
+  send({ type: "changed", at });
   if (hereToo) tellThisDocument();
 }
 
-export function onLocaleAnnounced(listener: () => void): () => void {
+export function onLanguageChange(listener: () => void): () => void {
   open();
   listeners.add(listener);
   return () => {
