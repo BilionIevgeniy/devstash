@@ -7,10 +7,13 @@ import { cn } from "cn";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { SearchIcon, CheckIcon } from "lucide-react";
 
+// `label` names the input, and is required: cmdk points the input at it with
+// aria-labelledby, which goes before an aria-label of the input. Left empty, the
+// name hangs on the browser falling back.
 function Command({
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive>) {
+}: React.ComponentProps<typeof CommandPrimitive> & { label: string }) {
   return (
     <CommandPrimitive
       data-slot="command"
@@ -46,10 +49,12 @@ function CommandInput({
   );
 }
 
+// `label` is required: without one, cmdk names the list "Suggestions", in
+// English on every page.
 function CommandList({
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.List>) {
+}: React.ComponentProps<typeof CommandPrimitive.List> & { label: string }) {
   return (
     <CommandPrimitive.List
       data-slot="command-list"

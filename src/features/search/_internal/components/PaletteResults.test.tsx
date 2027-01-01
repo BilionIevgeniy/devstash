@@ -62,9 +62,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function renderPalette() {
+function renderPalette(locale: "en" | "de" = "en") {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  render(<PaletteResults onClose={vi.fn()} onDrawerOpen={vi.fn()} />);
+  render(<PaletteResults onClose={vi.fn()} onDrawerOpen={vi.fn()} />, {
+    locale,
+  });
   return user;
 }
 
@@ -116,6 +118,14 @@ describe("PaletteResults", () => {
       "Too many searches. Wait a moment and try again.",
     );
     expect(screen.getByRole("option", { name: "Try again" })).toBeVisible();
+  });
+
+  it("names its list in the language of the page", async () => {
+    renderPalette("de");
+    await answer("", found("Recent snippet"));
+    expect(
+      screen.getByRole("listbox", { name: "Suchergebnisse" }),
+    ).toBeVisible();
   });
 
   // A listbox may own options and groups only: a message inside it is not
