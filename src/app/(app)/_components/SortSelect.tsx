@@ -33,7 +33,7 @@ export function SortSelect<T extends FavoriteItemSort>({
       <SelectTrigger aria-label={ariaLabel} className={SORT_SELECT_WIDTH}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent aria-label={ariaLabel}>
         {sorts.map((sort) => (
           <SelectItem key={sort} value={sort}>
             {t(sort as FavoriteItemSort)}

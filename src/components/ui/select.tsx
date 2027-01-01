@@ -56,13 +56,17 @@ function SelectTrigger({
   );
 }
 
+// `aria-label` is required: Radix gives the open list no name of its own, and
+// the label of the field names the trigger only.
 function SelectContent({
   className,
   children,
   position = "item-aligned",
   align = "center",
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+}: React.ComponentProps<typeof SelectPrimitive.Content> & {
+  "aria-label": string;
+}) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content

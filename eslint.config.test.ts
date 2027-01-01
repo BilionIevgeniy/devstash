@@ -341,3 +341,24 @@ describe("a button that is disabled while it waits", () => {
     expect(await button(attribute)).toEqual([]);
   });
 });
+
+// The primitives came with English words of their own (the X of a dialog).
+describe("literal text in components/ui", () => {
+  const probe = (text: string) =>
+    `import { useTranslations } from "next-intl";\nexport function Probe() {\n  const t = useTranslations("common.actions");\n  return <span title={t("close")}>${text}</span>;\n}\n`;
+  const rules = async (file: string, text: string) =>
+    (await lint(`src/components/ui/${file}`, probe(text))).map(
+      ({ rule }) => rule,
+    );
+
+  it("is refused, and a message is not", async () => {
+    expect(await rules("probe.tsx", "Close")).toContain(
+      "i18next/no-literal-string",
+    );
+    expect(await rules("probe.tsx", '{t("close")}')).toEqual([]);
+  });
+
+  it("is demo content in a story", async () => {
+    expect(await rules("probe.stories.tsx", "Close")).toEqual([]);
+  });
+});

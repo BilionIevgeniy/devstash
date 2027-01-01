@@ -47,6 +47,7 @@
   },
   "actions": {
     "cancel": "Abbrechen",
+    "close": "Schließen",
     "delete": "Löschen",
     "deleting": "Wird gelöscht …",
     "save": "Speichern",

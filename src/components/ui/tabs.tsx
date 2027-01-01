@@ -43,7 +43,7 @@ function TabsList({
   variant = "default",
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> &
-  VariantProps<typeof tabsListVariants>) {
+  VariantProps<typeof tabsListVariants> & { "aria-label": string }) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"

@@ -18,6 +18,7 @@ describe("ItemTypeSelect", () => {
     );
 
     await user.click(screen.getByRole("combobox", { name: "Type" }));
+    expect(screen.getByRole("listbox", { name: "Type" })).toBeVisible();
     const options = screen.getAllByRole("option").map((o) => o.textContent);
     expect(options.at(-1)).toBe("Recipes");
     await user.click(screen.getByRole("option", { name: "Recipes" }));

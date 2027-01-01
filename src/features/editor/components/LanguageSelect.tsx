@@ -67,26 +67,27 @@ export function LanguageSelect({ id, value, onChange }: LanguageSelectProps) {
         align="start"
         className="w-(--radix-popover-trigger-width) p-0"
       >
-        <Command defaultValue={checked ?? undefined}>
-          <CommandInput
-            aria-label={t("searchLanguages")}
-            placeholder={t("searchPlaceholder")}
-          />
-          <CommandList>
+        <Command
+          label={t("searchLanguages")}
+          defaultValue={checked ?? undefined}
+        >
+          <CommandInput placeholder={t("searchPlaceholder")} />
+          <CommandList label={t("languages")}>
             <CommandEmpty>{t("noLanguage")}</CommandEmpty>
-            {EDITOR_LANGUAGES.map((language) => (
-              <CommandItem
-                key={language.id}
-                value={language.id}
-                keywords={[language.label, ...language.aliases]}
-                data-checked={language.id === checked}
-                onSelect={() => pick(language.id)}
-              >
-                {language.id === PLAIN_TEXT_LANGUAGE
-                  ? t("plainText")
-                  : language.label}
-              </CommandItem>
-            ))}
+            {EDITOR_LANGUAGES.map((language) => {
+              const shown = label(language.id);
+              return (
+                <CommandItem
+                  key={language.id}
+                  value={language.id}
+                  keywords={[shown, language.label, ...language.aliases]}
+                  data-checked={language.id === checked}
+                  onSelect={() => pick(language.id)}
+                >
+                  {shown}
+                </CommandItem>
+              );
+            })}
           </CommandList>
         </Command>
       </PopoverContent>

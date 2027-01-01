@@ -93,7 +93,7 @@ export function MarkdownEditor({
       )}
     >
       <EditorHeader value={value} copyLabel={t("copyContent")}>
-        <TabsList variant="line" className="ml-auto h-7">
+        <TabsList variant="line" aria-label={t("view")} className="ml-auto h-7">
           <TabsTrigger value="write" className="px-2 text-xs">
             {t("write")}
           </TabsTrigger>

@@ -45,7 +45,7 @@ export function ItemTypeSelect({
           <SelectTrigger id={id} className="w-full">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent aria-label={t("type")}>
             {CREATABLE_TYPES.map((type) => {
               const isAllowed = canCreateOfType(type, isPro);
               return (

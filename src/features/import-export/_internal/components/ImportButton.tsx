@@ -58,7 +58,6 @@ function ImportControl() {
           aria-label={t("importFile")}
           tabIndex={-1}
           className="sr-only"
-          disabled={isBusy}
           onChange={chooseFile}
         />
         <Button

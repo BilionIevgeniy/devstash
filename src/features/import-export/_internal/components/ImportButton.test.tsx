@@ -296,4 +296,20 @@ describe("ImportButton", () => {
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  // A screen reader can reach the hidden input itself, and a control that turns
+  // disabled drops the focus on the body.
+  it("keeps the focus in its file field and ignores another file meanwhile", async () => {
+    importCollections.mockReturnValue(new Promise(() => undefined));
+    render(<ImportButton />);
+    const input = screen.getByLabelText<HTMLInputElement>("Import file");
+    input.focus();
+    await userEvent.upload(input, jsonFile(exportFile));
+    await waitFor(() => expect(importCollections).toHaveBeenCalledOnce());
+
+    expect(input).toBeEnabled();
+    expect(input).toHaveFocus();
+    await userEvent.upload(input, jsonFile(exportFile));
+    expect(importCollections).toHaveBeenCalledOnce();
+  });
 });

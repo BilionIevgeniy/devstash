@@ -61,7 +61,7 @@ export function EmailLinkDeletion({
           {t("linkSent", { email })}
         </p>
         <AlertDialogFooter>
-          <AlertDialogCancel autoFocus>{t("close")}</AlertDialogCancel>
+          <AlertDialogCancel autoFocus>{tActions("close")}</AlertDialogCancel>
         </AlertDialogFooter>
       </>
     );

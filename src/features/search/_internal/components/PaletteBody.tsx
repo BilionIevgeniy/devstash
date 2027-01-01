@@ -73,6 +73,7 @@ function ShowMore({ search }: { search: PaletteSearch }) {
 export function PaletteBody({ search, ...handlers }: PaletteBodyProps) {
   const { isLoading, failure, results, isEmpty } = paletteView(search);
   const { isPending } = search;
+  const t = useTranslations("search");
 
   return (
     <div className="flex h-72 flex-col">
@@ -80,6 +81,7 @@ export function PaletteBody({ search, ...handlers }: PaletteBodyProps) {
       {failure && <PaletteFailure status={failure} />}
       {isEmpty && <PaletteEmpty />}
       <CommandList
+        label={t("results")}
         className="min-h-0 flex-1"
         aria-busy={isPending || undefined}
         data-pending={isPending ? "" : undefined}

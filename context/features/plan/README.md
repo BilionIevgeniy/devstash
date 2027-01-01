@@ -70,6 +70,8 @@ Rules that apply to every file:
 | 54  | [The direction of the user's own text](54.direction-of-user-text.md)                    | SHOULD              | [ ]    |
 | 55  | [Prisma 8](55.prisma-8.md)                                                              | SHOULD              | [ ]    |
 | 56  | [After two choices, the server says the language](../56.language-the-server-decides.md) | MUST                | [x]    |
+| 57  | [Names and examples of the UI primitives](../57.button-catalogue.md)                    | SHOULD              | [x]    |
+| 58  | [The code editor in German](58.monaco-in-german.md)                                     | COULD               | [ ]    |
 
 **Dependencies:** 4 defines the test database used by 5 and 21 · 5 needs 2 and 4 · 6 needs 2 · 7 needs 3 · 12 needs 7 and 8 · 14 needs 3 and 11 · 16 runs with no other branch open · 18 needs 17 live (the drop of the `@ignore`d columns) · 19 needs 17 (cron dispatcher, HMAC rate limits) and 18 (downgrade of custom types) · 20 needs 16 (one stats component) · 21 needs 15–20 (UI before the baselines) · 22 needs 21 · 23 needs 22 (its tests come before its refactors, commit by commit) · 24 needs 23 · 25 needs 1–24 · 26 needs 25 (its inventory) · 27 needs 26 (`e2e/placeholders.spec.ts`).
 

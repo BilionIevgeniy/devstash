@@ -203,17 +203,24 @@ test.describe("reduced motion", () => {
       await page.getByRole("button", { name: "Open sidebar" }).click();
       await expect(sheet).toBeVisible({ timeout: 1_000 });
     }).toPass();
+    const readFrames = () =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              sheetFrames: { name: string; transform: string }[];
+            }
+          ).sheetFrames,
+      );
+    // Visible from its first frame, before the browser reports the animation:
+    // an Escape in between would end it unseen.
+    await expect
+      .poll(async () => (await readFrames()).length)
+      .toBeGreaterThan(0);
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
 
-    const frames = await page.evaluate(
-      () =>
-        (
-          window as unknown as {
-            sheetFrames: { name: string; transform: string }[];
-          }
-        ).sheetFrames,
-    );
+    const frames = await readFrames();
     expect(new Set(frames.map(({ name }) => name))).toEqual(
       new Set(["enter", "exit"]),
     );

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Plus } from "lucide-react";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 
@@ -67,6 +68,9 @@ export const WithIcon: Story = {
 // An icon-only button gets its name from aria-label, which the a11y check
 // requires.
 export const IconOnly: Story = {
+  argTypes: {
+    size: { options: ["icon", "icon-xs", "icon-sm", "icon-lg"] },
+  },
   args: {
     size: "icon",
     "aria-label": "New item",
@@ -74,6 +78,24 @@ export const IconOnly: Story = {
   },
 };
 
+// For what is not available, such as a form with an empty required field. A
+// button whose request runs is `pending`, below.
 export const Disabled: Story = {
-  args: { disabled: true, children: "Saving…" },
+  args: { disabled: true },
+};
+
+// Its request runs: the button keeps the keyboard focus and ignores a press.
+export const Pending: Story = {
+  args: { pending: true, children: "Saving…", onClick: fn() },
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole("button", {
+      name: "Saving…",
+    });
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+    await expect(button).not.toHaveAttribute("disabled");
+    await expect(button).toHaveFocus();
+    await expect(args.onClick).not.toHaveBeenCalled();
+  },
 };

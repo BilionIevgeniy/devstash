@@ -4,6 +4,7 @@
   "placeholder": "Search items and collections...",
   "items": "Items",
   "collections": "Collections",
+  "results": "Search results",
   "noResults": "No results found.",
   "tryAgain": "Try again",
   "loading": "Loading…",

@@ -28,6 +28,11 @@ function renderEditor(readOnly = false) {
   return ref;
 }
 
+it("names its tabs", () => {
+  renderEditor();
+  expect(screen.getByRole("tablist", { name: "View" })).toBeVisible();
+});
+
 describe("MarkdownEditor handle", () => {
   it("focuses the textarea", () => {
     const ref = renderEditor();

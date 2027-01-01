@@ -10,7 +10,6 @@
   "sendLink": "Email me a confirmation link",
   "sendingLink": "Sending…",
   "linkSent": "Check your inbox at {email}. The link is valid for one hour.",
-  "close": "Close",
   "confirmTitle": "Delete your account",
   "confirmButton": "Delete account permanently",
   "expiredTitle": "Confirmation link expired",
