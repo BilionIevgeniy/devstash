@@ -45,7 +45,7 @@ function ImportControl() {
     const file = event.target.files?.[0];
     // Cleared, so choosing the same file again runs again.
     event.target.value = "";
-    if (file) void start(file);
+    if (file && !isBusy) void start(file);
   }
 
   return (
@@ -58,7 +58,6 @@ function ImportControl() {
           aria-label={t("importFile")}
           tabIndex={-1}
           className="sr-only"
-          disabled={isBusy}
           onChange={chooseFile}
         />
         <Button
