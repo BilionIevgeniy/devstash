@@ -737,16 +737,16 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // No literal UI text in JSX (I18N_LITERALS). Left out: the shadcn
-    // primitives, the tests and the stories, whose text is demo content
-    // (ADR 0026), and what is bilingual by design (ADR 0024): the
+    // No literal UI text in JSX (I18N_LITERALS). The shadcn
+    // primitives are included: they ship an English "Close" for the screen
+    // reader. Left out: the tests and the stories, whose text is demo
+    // content (ADR 0026), and what is bilingual by design (ADR 0024): the
     // legal pages with their link between the two languages, and the root
     // error pages, which no provider reaches.
     files: ["src/**/*.tsx"],
     ignores: [
       "src/**/*.test.tsx",
       "src/**/*.stories.tsx",
-      "src/components/ui/**",
       "src/app/(marketing)/_legal/**",
       "src/app/(marketing)/_components/legal/LegalPage.tsx",
       "src/components/common/bilingual/BilingualErrorText.tsx",

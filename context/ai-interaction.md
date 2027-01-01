@@ -35,7 +35,7 @@ An agent's findings are not handed to me to decide. For each one, take it, or an
 
 - A warning in a file the feature changed is fixed in the feature
 - A warning in another file is fixed in the feature too, in its own commit, and named in the verdict ("Found work" below)
-- A warning that the IDE shows and `npm run lint` does not is a gap in the lint, so its fix comes with the guard that closes the gap, in this order: an ESLint rule, or a change of the scope of one, in `eslint.config.mjs` with its line in "What the lint enforces" in `architecture-rules.md` (example: `components/ui` is exempt from `better-tailwindcss/enforce-canonical-classes`, so a canonical-class hint there reaches the Problems panel and never the lint); else a line in the matching section of `coding-standards.md`, or in `architecture-rules.md` when it is about where code goes. A rule change that is more than a new check gets an ADR in `docs/adr/` (rule 10 of "Where does this go")
+- A warning that the IDE shows and `npm run lint` does not is a gap in the lint, so its fix comes with the guard that closes the gap, in this order: an ESLint rule, or a change of the scope of one, in `eslint.config.mjs` with its line in "What the lint enforces" in `architecture-rules.md` (example: `i18next/no-literal-string` left out `components/ui`, so the English "Close" of every dialog reached German screen readers and never the lint); else a line in the matching section of `coding-standards.md`, or in `architecture-rules.md` when it is about where code goes. A rule change that is more than a new check gets an ADR in `docs/adr/` (rule 10 of "Where does this go")
 - The final message names each warning, what fixed it and which guard was added
 
 ### Choosing the model

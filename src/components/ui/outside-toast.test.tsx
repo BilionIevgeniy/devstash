@@ -1,9 +1,9 @@
-import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { render, screen } from "../../../test/intl";
 
 // The toaster as sonner draws it: a list outside every dialog.
 function Page({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
