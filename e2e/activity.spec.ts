@@ -133,8 +133,8 @@ test.describe("a page that was left", () => {
     await expect(itemHeading(page, older)).toBeVisible();
 
     await itemLink(page, older).click();
-    await page
-      .getByRole("dialog", { name: older, exact: true })
+    const drawer = page.getByRole("dialog", { name: older, exact: true });
+    await drawer
       .getByRole("button", { name: `Delete ${older}`, exact: true })
       .click();
     await page
@@ -142,6 +142,8 @@ test.describe("a page that was left", () => {
       .getByRole("button", { name: "Delete", exact: true })
       .click();
 
+    // The drawer's title is a heading of the same name until it has closed.
+    await expect(drawer).toBeHidden();
     await expect(itemHeading(page, older)).toBeHidden();
     await expect(itemLink(page, newer)).toBeFocused();
   });
