@@ -332,11 +332,12 @@ test.describe("a language chosen elsewhere", () => {
 
     for (const tab of [page, other]) {
       await expect(tab.locator("html")).toHaveAttribute("lang", "en");
+      // The open menu hides the rest of the page from the roles.
+      await tab.keyboard.press("Escape");
       await expect(
         tab.getByRole("complementary").getByText("Types", { exact: true }),
       ).toBeVisible();
     }
-    await page.keyboard.press("Escape");
     await page
       .getByRole("complementary")
       .getByRole("link", { name: /^Notes/ })
