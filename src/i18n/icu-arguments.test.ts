@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { icuArguments } from "./icu-arguments";
+import { icuArguments } from "../../test/icu-arguments";
 
 function packageJson(path: string) {
   return JSON.parse(readFileSync(path, "utf8")) as {
