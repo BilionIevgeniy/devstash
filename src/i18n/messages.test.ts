@@ -28,13 +28,12 @@ function messageAt(tree: Tree, path: string): string {
 // yearly price). Not the format, nor the branches of a `plural`: German may
 // need one where English prints the number.
 function placeholdersOf(message: string): string[] {
-  const names = icuArguments(message).flatMap(({ name, format, branches }) =>
-    format === "select"
-      ? [name, ...branches.map((branch) => `${name}: ${branch}`)]
-      : [name],
-  );
-  const tags = [...message.matchAll(/<\w+>/g)].map(([tag]) => tag);
-  return [...new Set([...names, ...tags])].sort();
+  const names = icuArguments(message).flatMap(({ name, format, branches }) => {
+    if (format === "tag") return [`<${name}>`];
+    if (format !== "select") return [name];
+    return [name, ...branches.map((branch) => `${name}: ${branch}`)];
+  });
+  return [...new Set(names)].sort();
 }
 
 const english = messagesFor("en") as unknown as Tree;

@@ -73,6 +73,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@babel/core": "8.1.2",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@playwright/test": "1.65.1",
     "@rolldown/plugin-babel": "0.3.1",
     "@storybook/addon-a11y": "11.1.0",
